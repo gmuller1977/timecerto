@@ -37,9 +37,13 @@ export const FAIXAS_DO_CONTRATO: { faixa: FaixaPro; rotulo: string; cents: numbe
 export const faixaPara = (times: number): FaixaPro => (times <= 0 ? 0 : times <= 1 ? 1 : times <= 3 ? 3 : 99);
 export const rotuloDaFaixa = (f: number) => FAIXAS_DO_CONTRATO.find((x) => x.faixa === f)?.rotulo ?? '—';
 
-/** O total do contrato da conta: peladas × R$ 19,90 + a faixa. A mesma conta de preco_do_contrato */
+/**
+ * O total do contrato da conta: Amador (sim/não, R$ 19,90 para todas as
+ * peladas, migração 050) + a faixa do Profissional. A mesma conta de
+ * preco_do_contrato. `peladas` > 0 quer dizer "com Amador".
+ */
 export function precoDoContrato(peladas: number, faixa: number): number {
-  return Math.max(peladas, 0) * PRECO_DO_PLANO_CENTS + (FAIXAS_DO_CONTRATO.find((x) => x.faixa === faixa)?.cents ?? 0);
+  return (peladas > 0 ? PRECO_DO_PLANO_CENTS : 0) + (FAIXAS_DO_CONTRATO.find((x) => x.faixa === faixa)?.cents ?? 0);
 }
 
 export function precoDoProfissional(times: number): number {
@@ -81,22 +85,31 @@ export interface SituacaoDoPlano {
 export function situacaoDoPlano(p: PlanoDoGrupo, agora = new Date()): SituacaoDoPlano {
   const faltam = (iso: string) => Math.ceil((new Date(iso).getTime() - agora.getTime()) / 86_400_000);
   if (p.cortesia) return { tipo: 'cortesia', premium: true, ate: null, dias: null };
-  if (p.vipAte && new Date(p.vipAte) > agora) return { tipo: 'vip', premium: true, ate: p.vipAte, dias: faltam(p.vipAte) };
+  if (p.vipAte && new Date(p.vipAte) > agora)
+    return { tipo: 'vip', premium: true, ate: p.vipAte, dias: faltam(p.vipAte) };
   // Time profissional: só o Profissional libera — o Amador e o teste dele não contam
   const datas = (p.pro ? [p.vipAte, p.vipTesteAte] : [p.vipAte, p.pagoAte, p.testeAte]).filter(Boolean) as string[];
   if (p.pro) {
     if (p.vipTesteAte && new Date(p.vipTesteAte) > agora)
       return { tipo: 'teste_vip', premium: true, ate: p.vipTesteAte, dias: faltam(p.vipTesteAte) };
   } else {
-    if (p.pagoAte && new Date(p.pagoAte) > agora) return { tipo: 'pago', premium: true, ate: p.pagoAte, dias: faltam(p.pagoAte) };
-    if (p.testeAte && new Date(p.testeAte) > agora) return { tipo: 'teste', premium: true, ate: p.testeAte, dias: faltam(p.testeAte) };
+    if (p.pagoAte && new Date(p.pagoAte) > agora)
+      return { tipo: 'pago', premium: true, ate: p.pagoAte, dias: faltam(p.pagoAte) };
+    if (p.testeAte && new Date(p.testeAte) > agora)
+      return { tipo: 'teste', premium: true, ate: p.testeAte, dias: faltam(p.testeAte) };
   }
   // Venceu: a data mais recente decide a carência (a mesma conta de grupo_premium)
   const ultima = datas.sort().at(-1) ?? null;
   if (ultima) {
     const trava = new Date(new Date(ultima).getTime() + CARENCIA_DIAS * 86_400_000);
     if (trava > agora)
-      return { tipo: 'carencia', premium: true, ate: trava.toISOString(), dias: faltam(trava.toISOString()), vencidoEm: ultima };
+      return {
+        tipo: 'carencia',
+        premium: true,
+        ate: trava.toISOString(),
+        dias: faltam(trava.toISOString()),
+        vencidoEm: ultima,
+      };
   }
   return { tipo: 'gratis', premium: false, ate: null, dias: null, vencidoEm: ultima };
 }
