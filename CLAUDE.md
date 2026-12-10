@@ -422,6 +422,32 @@ travaria. O plano chega às telas por `usePlano`, preenchido pela rodada da
 Limite conhecido: o organizador sem plano ainda consegue editar no aparelho,
 e a edição não sobe. Ajustes › Plano avisa, mas as outras telas não.
 
+### Plano liberado por comprovante Pix (migração 046, 10/12/2026)
+
+Pedido do Guilherme, fluxo aprovado por ele. **Preços novos**: Amador R$ 19,90
+por grupo (estende `pago_ate`); Profissional por CONTA, pela quantidade de
+times profissionais do dono — 1 grupo R$ 29,90, até 3 R$ 49,90, mais de 3
+R$ 69,90 (`FAIXAS_DO_PROFISSIONAL` em `lib/plano.ts`, `preco_do_plano` no
+banco). **Um pagamento do Profissional estende o `vip_ate` de todos os times
+do dono para a mesma data** (decisão do Guilherme).
+
+- O dono paga pelo Pix da plataforma (`plataforma_config`, cadastrado na aba
+  Pix do painel) e manda o comprovante em Ajustes › Plano (`PagarPorPix`).
+  Arquivo no bucket privado `comprovantes`, pasta = id do grupo; o banco
+  recalcula o valor. Um pendente por grupo: o novo substitui o anterior.
+- O superadmin aprova ou recusa (com motivo) no **Painel da plataforma**
+  (`/#/plataforma`, `PlataformaPage`; atalho em Ajustes só para ele). Aprovar
+  soma 1 mês a partir do maior entre o vencimento e hoje.
+- **Quem garante é o banco**: `plataforma_admins` não tem grant para o app;
+  toda função do painel confere `e_superadmin()`; as que estendem o plano são
+  security definer, e é por isso que o `proteger_plano` deixa passar. O
+  superadmin entra por um insert no SQL Editor, nunca pelo repositório (é
+  público).
+- **Assinatura do Mercado Pago (038) fora da tela** até ser testada de ponta a
+  ponta (decisão do Guilherme, 10/12/2026); `Assinar` continua no código.
+- Sem a 046 no banco, o cartão de pagamento e o atalho do painel só não
+  aparecem.
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store
