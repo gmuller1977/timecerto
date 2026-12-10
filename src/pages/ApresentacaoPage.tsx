@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { codigosLembrados } from '@/lib/linksLembrados';
+import { hasSavedSession } from '@/lib/sessao';
 
 /**
  * Página de vendas (pedido do Guilherme em 10/12/2026): quem abre o app sem
@@ -37,6 +38,8 @@ export function ApresentacaoPage() {
   const navigate = useNavigate();
   const [links] = useState(codigosLembrados);
   const [barra, setBarra] = useState(false);
+  // Já entrou neste aparelho: o login seria pulado, então o botão diz o que acontece
+  const [logado] = useState(hasSavedSession);
   const comecar = () => navigate('/entrar');
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
@@ -61,7 +64,7 @@ export function ApresentacaoPage() {
               Preços
             </button>
             <button onClick={comecar} className="text-sm font-semibold text-ink-300">
-              Entrar
+              {logado ? 'Abrir o app' : 'Entrar'}
             </button>
             <button
               onClick={comecar}
