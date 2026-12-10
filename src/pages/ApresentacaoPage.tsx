@@ -114,7 +114,7 @@ export function ApresentacaoPage() {
               <Caminho
                 titulo="Organizo o vôlei da turma"
                 texto="Lista, sorteio e caixa"
-                preco="R$ 19,90/mês"
+                preco="R$ 19,90/mês por pelada"
                 onClick={() => irPara('amador')}
               />
               <Caminho
@@ -308,7 +308,7 @@ export function ApresentacaoPage() {
               </span>
               <p className="text-lg font-bold text-ink-50">Amador</p>
               <Preco valor="19,90" />
-              <p className="mt-1 text-sm text-brand-300">Menos de R$ 0,70 por dia, por grupo</p>
+              <p className="mt-1 text-sm text-brand-300">Por pelada. Menos de R$ 0,70 por dia.</p>
               <ul className="mt-6 flex flex-col gap-2.5 text-sm text-ink-200">
                 {[
                   'Lista e confirmação pelo link',
@@ -361,11 +361,21 @@ export function ApresentacaoPage() {
             </div>
           </div>
 
-          <div className="mx-auto mt-8 flex max-w-2xl items-start gap-4 rounded-2xl border border-ink-800 bg-ink-950/60 p-5">
+          <div className="mx-auto mt-8 flex max-w-2xl items-start gap-4 rounded-2xl border border-brand-700/60 bg-brand-500/10 p-5">
+            <Wallet size={28} className="shrink-0 text-brand-400" />
+            <p className="text-sm leading-relaxed text-ink-300">
+              <b className="text-ink-50">Uma assinatura só, um Pix só.</b> Some quantas peladas quiser e,
+              se for técnico, a faixa do Profissional. Tudo vence no mesmo dia. Exemplo: 2 peladas +
+              Profissional 1 grupo ={' '}
+              <b className="text-ink-50">{formatarReais(2 * PRECO_AMADOR_CENTS + 2990)}/mês</b>.
+            </p>
+          </div>
+
+          <div className="mx-auto mt-3 flex max-w-2xl items-start gap-4 rounded-2xl border border-ink-800 bg-ink-950/60 p-5">
             <ShieldCheck size={28} className="shrink-0 text-brand-400" />
             <p className="text-sm leading-relaxed text-ink-300">
-              <b className="text-ink-50">Teste sem risco.</b> São 30 dias grátis e sem cartão: cada grupo
-              novo no Amador, e a sua conta no Profissional. Se o plano vencer, você tem 5 dias para renovar;
+              <b className="text-ink-50">Teste sem risco.</b> São 30 dias grátis e sem cartão: cada pelada
+              nova no Amador, e a sua conta no Profissional. Se o plano vencer, você tem 5 dias para renovar;
               depois o grupo fica só para consulta e nada se apaga: os dados ficam guardados até você assinar.
             </p>
           </div>
