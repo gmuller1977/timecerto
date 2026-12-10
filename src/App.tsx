@@ -133,9 +133,10 @@ function Nuvem() {
 function ExigeConta() {
   const { pathname, search } = useLocation();
   if (isCloudAvailable && !hasSavedSession()) {
-    // A porta de entrada de quem chega sem conta é a apresentação (10/12/2026);
-    // o "Começar" de lá leva ao login
-    if (pathname === '/') return <Navigate to="/conheca" replace />;
+    // A porta de entrada de quem chega sem conta é a apresentação (10/12/2026),
+    // no próprio endereço principal, sem #/conheca (pedido do Guilherme); o
+    // "Testar grátis" de lá leva ao login
+    if (pathname === '/') return <ApresentacaoPage />;
     return <Navigate to={`/entrar?volta=${encodeURIComponent(pathname + search)}`} replace />;
   }
   return <Outlet />;

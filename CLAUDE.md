@@ -64,8 +64,8 @@ sem rede — quem já entrou usa no ginásio sem sinal. Os links do WhatsApp
 (`/c`, `/v`, `/r`, `/a`, `/admin`) ficam de fora: mensalista, convidado e
 atleta não têm conta. Depois do login a pessoa volta para onde estava
 (`?volta=`); o login obrigatório não tem seta de voltar.
-**Página de vendas** (`#/conheca`, `ApresentacaoPage`, 10/12/2026): quem abre
-`/` sem sessão salva cai nela, não no login; "Testar 30 dias grátis" leva a
+**Página de vendas** (`ApresentacaoPage`, 10/12/2026): quem abre
+`/` sem sessão salva a vê no próprio endereço principal (sem `#/conheca`, que segue como atalho), não o login; "Testar 30 dias grátis" leva a
 `/entrar`. Formato de landing pedido pelo Guilherme (dor, solução, conta do
 retorno, oferta, objeções), foco no vôlei e destaque próprio para técnicos e
 times. Só promete o que o app faz; preços e regras do plano iguais aos de
