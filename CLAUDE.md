@@ -447,6 +447,9 @@ do dono para a mesma data** (decisão do Guilherme).
   ponta (decisão do Guilherme, 10/12/2026); `Assinar` continua no código.
 - Sem a 046 no banco, o cartão de pagamento e o atalho do painel só não
   aparecem.
+- **Cortesia e "Liberar 1 mês" sem comprovante** (migração 047): tocar num
+  grupo na aba Grupos do painel. Liberar segue a mesma regra de aprovar e
+  entra no histórico com `arquivo = 'manual'`.
 
 ### Multi-grupo (etapa 8, 30/09/2026)
 

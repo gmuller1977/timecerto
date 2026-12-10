@@ -231,3 +231,17 @@ export async function recusarComprovante(id: string, motivo: string): Promise<vo
   const { error } = await db().rpc('recusar_comprovante', { p_id: id, p_motivo: motivo });
   if (error) throw new Error(error.message);
 }
+
+// ── Painel: cortesia e liberar sem comprovante (migração 047) ──
+
+export async function definirCortesia(groupId: string, cortesia: boolean): Promise<void> {
+  const { error } = await db().rpc('painel_definir_cortesia', { p_group: groupId, p_cortesia: cortesia });
+  if (error) throw new Error(semMigracao(error) ? 'Rode a migração 047 no SQL Editor.' : error.message);
+}
+
+/** Soma 1 mês (no Profissional, a todos os times do dono). Devolve até quando ficou */
+export async function liberarUmMes(groupId: string): Promise<string> {
+  const { data, error } = await db().rpc('painel_liberar_mes', { p_group: groupId });
+  if (error) throw new Error(semMigracao(error) ? 'Rode a migração 047 no SQL Editor.' : error.message);
+  return data as string;
+}
