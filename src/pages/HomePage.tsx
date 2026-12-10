@@ -108,8 +108,8 @@ export function HomePage() {
       const { createGroup } = await import('@/lib/cloud');
       await createGroup(tipoNovo, nome, tipoNovo === 'profissional' ? perfil : undefined);
       navigate(INICIO[tipoNovo], { replace: true });
-    } catch {
-      setErro('Não deu para criar o grupo. Confira a internet e tente de novo.');
+    } catch (e) {
+      setErro(motivoAoCriar(e));
       setBusy(false);
     }
   }
@@ -278,3 +278,28 @@ export function HomePage() {
     </div>
   );
 }
+
+/**
+ * O motivo de verdade de o grupo não nascer. "Confira a internet" só quando
+ * é mesmo a internet; recusa do banco mostra a mensagem dele (as nossas,
+ * levantadas com raise exception, já vêm em português) ou o código.
+ */
+function motivoAoCriar(e: unknown): string {
+  console.error('criar grupo', e);
+  const err = (e ?? {}) as { code?: string; message?: string };
+  const msg = err.message ?? '';
+  if (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(msg)) {
+    return 'Sem internet. Criar grupo precisa de conexão; confira e tente de novo.';
+  }
+  if (/jwt|not authenticated|sess(ã|a)o/i.test(msg) || err.code === 'PGRST301') {
+    return 'Sua sessão expirou. Saia e entre de novo com a conta Google, depois crie o grupo.';
+  }
+  // P0001: raise exception das nossas regras, texto já pensado para a tela
+  if (err.code === 'P0001' && msg) return msg;
+  if (err.code === '42501') {
+    return `O banco recusou criar o grupo por falta de permissão (${msg || err.code}).`;
+  }
+  const detalhe = [err.code, msg].filter(Boolean).join(' · ');
+  return `O servidor não aceitou criar o grupo.${detalhe ? ` (${detalhe})` : ''}`;
+}
+

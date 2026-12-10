@@ -408,6 +408,10 @@ Guilherme são **cortesia**. O modo profissional fica fora (`grupo_premium` devo
   mudam pelo SQL Editor ou pela Edge Function: o gatilho `proteger_plano`
   recusa quem entra como `anon`/`authenticated`, e força o teste padrão
   em grupo novo.
+  Ele roda como `authenticated` (sem security definer, para enxergar
+  `current_user`): toda função que ele chamar precisa de EXECUTE para
+  `authenticated`. A 037 esqueceu isso e travou a criação de grupos até a
+  045 (`vip_teste_da_conta()`, sempre da conta logada).
 
 Na tela: Ajustes › Plano (`PlanoDoGrupo`); Financeiro vira só consulta;
 Administradores troca o convite por um aviso; Atletas e a ficha avisam antes
