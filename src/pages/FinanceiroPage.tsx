@@ -310,7 +310,7 @@ export function FinanceiroPage() {
   const recarregar = () => grupo && carregar(grupo);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-2">
         <h1 className="text-2xl font-bold tracking-tight">Financeiro</h1>
       </header>
@@ -399,6 +399,9 @@ function Conteudo({
         </Link>
       )}
 
+      {/* Computador (xl+): caixa e cobranças à esquerda; crédito, recebimentos e despesas à direita */}
+      <div className="xl:grid xl:grid-cols-2 xl:items-start xl:gap-8">
+      <div className="min-w-0">
       {/* O mês */}
       <div className="mt-3 flex items-center justify-between">
         <button onClick={() => setMes(moverMes(mes, -1))} className="p-2 text-ink-400" aria-label="Mês anterior">
@@ -419,7 +422,7 @@ function Conteudo({
             Sem saldo inicial: informe em Ajustes › Financeiro
           </Link>
         )}
-        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs md:grid-cols-4 xl:grid-cols-2">
           <div>
             <p className="text-ink-500">Recebido no mês</p>
             <p className="text-sm font-semibold tabular-nums text-brand-300">{formatBRL(resumo.recebidoCents)}</p>
@@ -512,9 +515,13 @@ function Conteudo({
         </div>
       </section>
 
+      </div>
+      <div className="min-w-0 xl:mt-3">
       <ComCredito saldos={saldos} dados={dados} nome={nome} recarregar={recarregar} />
       <Recebimentos mes={mes} dados={dados} nome={nome} recarregar={recarregar} />
       <Despesas mes={mes} grupo={grupo} dados={dados} recarregar={recarregar} />
+      </div>
+      </div>
     </>
   );
 }

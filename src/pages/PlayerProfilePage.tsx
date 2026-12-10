@@ -62,7 +62,7 @@ export function PlayerProfilePage() {
   const streak = streakLabel(stats.streak);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-2xl md:px-8">
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
         <button onClick={() => navigate(-1)} className="p-1 text-ink-400">
           <ArrowLeft size={22} />

@@ -76,7 +76,7 @@ export function PlataformaPage() {
   }, [recarregarPendentes]);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center gap-3 pt-6 pb-3">
         <button onClick={() => navigate('/ajustes')} className="-ml-1 p-1 text-ink-400" aria-label="Voltar aos ajustes">
           <ArrowLeft size={22} />
@@ -150,7 +150,7 @@ function Pendentes({ lista, aoMudar }: { lista: ComprovanteDoPainel[] | null; ao
       </p>
     );
   return (
-    <div className="mt-3 flex flex-col gap-3">
+    <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
       {lista.map((c) => (
         <CartaoPendente key={c.id} c={c} aoMudar={aoMudar} />
       ))}
@@ -379,6 +379,16 @@ function Administradores() {
       </div>
 
       <div className="mt-3 flex flex-col gap-2">
+        {/* Computador: a lista vira tabela, com cabeçalho */}
+        {visiveis.length > 0 && (
+          <div className="hidden px-3 text-[11px] font-semibold tracking-wide text-ink-500 uppercase lg:grid lg:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_7rem]">
+            <span>Administrador</span>
+            <span>Contrato</span>
+            <span>Usa</span>
+            <span>Vencimento</span>
+            <span className="text-right">Situação</span>
+          </div>
+        )}
         {visiveis.length === 0 && <p className="text-sm text-ink-500">Nenhum administrador neste filtro.</p>}
         {visiveis.map(({ c, sit }) => {
           const nPeladas = c.grupos.filter((g) => g.modo !== 'profissional').length;
@@ -388,34 +398,34 @@ function Administradores() {
             <div key={c.userId} className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5">
               <button
                 onClick={() => setAberto(aberto === c.userId ? null : c.userId)}
-                className="block w-full text-left"
+                className="block w-full text-left lg:grid lg:items-center lg:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_7rem]"
                 aria-expanded={aberto === c.userId}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-sm font-semibold text-ink-50">{c.email ?? 'sem e-mail'}</p>
+                <div className="flex items-center justify-between gap-2 lg:contents">
+                  <p className="min-w-0 truncate text-sm font-semibold text-ink-50 lg:order-1">{c.email ?? 'sem e-mail'}</p>
                   <span
                     className={cn(
-                      'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
+                      'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold lg:order-5 lg:justify-self-end',
                       ruim ? 'bg-amber-500/15 text-amber-200' : 'bg-brand-500/15 text-brand-300',
                     )}
                   >
                     {ROTULO[sit.tipo]}
                   </span>
                 </div>
-                <p className="text-xs text-ink-500">
-                  Contrato: {c.peladas} {c.peladas === 1 ? 'pelada' : 'peladas'}
+                <p className="text-xs text-ink-500 lg:order-2">
+                  <span className="lg:hidden">Contrato: </span>{c.peladas} {c.peladas === 1 ? 'pelada' : 'peladas'}
                   {c.proFaixa > 0 && ` + Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}`}
                   {precoDoContrato(c.peladas, c.proFaixa) > 0 &&
                     ` · ${formatBRL(precoDoContrato(c.peladas, c.proFaixa))}`}
                 </p>
-                <p className="text-xs text-ink-500">
-                  Usa {nPeladas} {nPeladas === 1 ? 'pelada' : 'peladas'}
+                <p className="text-xs text-ink-500 lg:order-3">
+                  <span className="lg:hidden">Usa </span>{nPeladas} {nPeladas === 1 ? 'pelada' : 'peladas'}
                   {nTimes > 0 && ` e ${nTimes} ${nTimes === 1 ? 'time' : 'times'}`}
                   {(nPeladas > c.peladas || faixaPara(nTimes) > c.proFaixa) && sit.tipo !== 'cortesia' && (
                     <span className="text-amber-200"> · mais do que contratou</span>
                   )}
                 </p>
-                <p className="mt-0.5 text-xs text-ink-400">
+                <p className="mt-0.5 text-xs text-ink-400 lg:order-4 lg:mt-0">
                   {c.ate
                     ? sit.tipo === 'em_dia'
                       ? `Até ${data(c.ate)}${sit.dias !== null && sit.dias <= 7 ? ` · falta${sit.dias === 1 ? '' : 'm'} ${sit.dias} dia${sit.dias === 1 ? '' : 's'}` : ''}`
@@ -589,7 +599,7 @@ function Historico() {
   if (lista === null) return <p className="mt-4 text-sm text-ink-500">Carregando…</p>;
   if (lista.length === 0) return <p className="mt-4 text-sm text-ink-500">Nenhum comprovante analisado ainda.</p>;
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
       {lista.map((c) => (
         <div key={c.id} className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">

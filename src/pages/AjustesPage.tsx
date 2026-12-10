@@ -171,11 +171,11 @@ function useSecoes(): Secao[] {
 export function AjustesPage() {
   const secoes = useSecoes();
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top pt-6 pb-4">
         <h1 className="text-2xl font-bold tracking-tight">Ajustes</h1>
       </header>
-      <nav className="flex flex-col gap-2" aria-label="Seções dos ajustes">
+      <nav className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3" aria-label="Seções dos ajustes">
         {secoes.map((s) => (
           <Link
             key={s.id}
@@ -219,7 +219,7 @@ export function SecaoDosAjustesPage() {
   const s = useSecoes().find((x) => x.id === secao);
   if (!s) return <Navigate to="/ajustes" replace />;
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-2xl md:px-8">
       <header className="safe-top flex items-center gap-3 pt-6 pb-2">
         <button onClick={() => navigate('/ajustes')} className="-ml-1 p-1 text-ink-400" aria-label="Voltar aos ajustes">
           <ArrowLeft size={22} />

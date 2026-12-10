@@ -39,7 +39,7 @@ export function HistoryPage() {
   const removeMatch = useMatchStore((s) => s.removeMatch);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
         <button
           onClick={() => navigate(pro ? '/profissional/jogo' : '/amador')}
@@ -114,7 +114,7 @@ export function HistoryPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
         {matches.map((m) => {
           const [a, b] = m.teams;
           const sa = setsWonBy(m, a.id);

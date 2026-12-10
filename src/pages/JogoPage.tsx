@@ -327,7 +327,7 @@ function Pagina({
         : { texto: 'Começar jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) };
 
   return (
-    <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4', rodape ? 'pb-32' : 'pb-10')}>
+    <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
       <header className="safe-top flex items-start gap-2 pt-6 pb-3">
         <button
           onClick={() => navigate(pro ? '/profissional/jogo' : '/amador')}
@@ -607,10 +607,10 @@ function Pagina({
       {aba === 'estatistica' && <Estatistica jogo={jogo} partidas={partidas} players={allPlayers} />}
 
       {rodape && (
-        <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto max-w-lg">
-            <div className="flex gap-2">
-              <Button size="lg" className="flex-1" disabled={rodape.desabilitado} onClick={rodape.acao}>
+        <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
+          <div className="mx-auto max-w-lg md:max-w-3xl xl:max-w-5xl">
+            <div className="flex gap-2 md:justify-end">
+              <Button size="lg" className="flex-1 md:max-w-sm" disabled={rodape.desabilitado} onClick={rodape.acao}>
                 {rodape.icone}
                 {rodape.texto}
               </Button>
@@ -845,7 +845,7 @@ function Grupo({
       </p>
       {filtro}
       {players.length === 0 && vazio && <p className="py-2 text-sm text-ink-500">{vazio}</p>}
-      <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
         {players.map((p) => (
           <PresenceRow key={p.id} player={p} sport={sport} situacao={sit(p)} onToggle={() => onToggle(p.id)} divida={dividas.get(p.id)} />
         ))}
