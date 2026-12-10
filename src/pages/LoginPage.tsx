@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { oauthError, useAuth } from '@/store/useAuth';
+import { codigosLembrados } from '@/lib/linksLembrados';
 
 /**
  * Login do administrador (amador) e do técnico (profissional), pela conta
@@ -131,18 +132,6 @@ export function LoginPage() {
       </main>
     </div>
   );
-}
-
-/** Os links de grupo que este aparelho já abriu (GuestGroupPage lembra "quem é você") */
-function codigosLembrados(): string[] {
-  try {
-    return Object.keys(localStorage)
-      .filter((k) => k.startsWith('timecerto:guest:') && localStorage.getItem(k))
-      .map((k) => k.slice('timecerto:guest:'.length))
-      .slice(0, 3);
-  } catch {
-    return [];
-  }
 }
 
 /** Logo oficial do Google — as cores fazem parte da marca, não do tema */

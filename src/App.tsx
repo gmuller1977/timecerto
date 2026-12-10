@@ -43,6 +43,10 @@ const GuestScoutPage = lazy(() =>
   import('@/pages/GuestScoutPage').then((m) => ({ default: m.GuestScoutPage })),
 );
 const PlataformaPage = lazy(() => import('@/pages/PlataformaPage').then((m) => ({ default: m.PlataformaPage })));
+// Apresentação (10/12/2026): quem chega sem conta vê o que o app faz e os planos
+const ApresentacaoPage = lazy(() =>
+  import('@/pages/ApresentacaoPage').then((m) => ({ default: m.ApresentacaoPage })),
+);
 const AoVivoPage = lazy(() => import('@/pages/AoVivoPage').then((m) => ({ default: m.AoVivoPage })));
 const GuestAthletePage = lazy(() =>
   import('@/pages/GuestAthletePage').then((m) => ({ default: m.GuestAthletePage })),
@@ -129,6 +133,9 @@ function Nuvem() {
 function ExigeConta() {
   const { pathname, search } = useLocation();
   if (isCloudAvailable && !hasSavedSession()) {
+    // A porta de entrada de quem chega sem conta é a apresentação (10/12/2026);
+    // o "Começar" de lá leva ao login
+    if (pathname === '/') return <Navigate to="/conheca" replace />;
     return <Navigate to={`/entrar?volta=${encodeURIComponent(pathname + search)}`} replace />;
   }
   return <Outlet />;
@@ -143,6 +150,7 @@ export default function App() {
       <Suspense fallback={null}>
         <Routes>
           <Route path="/entrar" element={<LoginPage />} />
+          <Route path="/conheca" element={<ApresentacaoPage />} />
           <Route element={<ExigeConta />}>
             {/* Etapa 7: abre direto no tipo do grupo; a escolha é só para
                 a primeira entrada, ou para trocar, por Ajustes */}
