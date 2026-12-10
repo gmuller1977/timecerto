@@ -29,12 +29,9 @@ const dataHora = (iso: string) =>
     minute: '2-digit',
   });
 const nomeDo = (p: string) => (p === 'vip' ? 'Profissional' : p === 'conta' ? 'Contrato' : 'Amador');
-/** "2 peladas + Pro até 3 grupos", para comprovante do contrato da conta (049) */
+/** "Amador + Profissional até 3 grupos", para comprovante do contrato da conta (049) */
 const doContrato = (c: ComprovanteDoPainel) =>
-  [
-    c.peladas ? `${c.peladas} ${c.peladas === 1 ? 'pelada' : 'peladas'}` : null,
-    c.proFaixa ? `Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}` : null,
-  ]
+  [c.peladas ? 'Amador' : null, c.proFaixa ? `Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}` : null]
     .filter(Boolean)
     .join(' + ');
 const tipoDo = (m: string) => (m === 'profissional' ? 'Time' : 'Pelada');
@@ -307,7 +304,7 @@ function situacaoDaConta(c: ContaDoPainel, agora: number): { tipo: Situacao; dia
 
 /**
  * Lista por ADMINISTRADOR (migração 049, decisão do Guilherme em 10/12/2026):
- * o contrato é da conta — quantas peladas e qual faixa do Profissional — e
+ * o contrato é da conta — Amador (todas as peladas) e a faixa do Profissional — e
  * todos os grupos cobertos vencem na mesma data.
  */
 function Administradores() {
@@ -403,15 +400,20 @@ function Administradores() {
                   </span>
                 </div>
                 <p className="text-xs text-ink-500">
-                  Contrato: {c.peladas} {c.peladas === 1 ? 'pelada' : 'peladas'}
-                  {c.proFaixa > 0 && ` + Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}`}
+                  Contrato:{' '}
+                  {[
+                    c.peladas > 0 ? 'Amador' : null,
+                    c.proFaixa > 0 ? `Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' + ') || 'nenhum'}
                   {precoDoContrato(c.peladas, c.proFaixa) > 0 &&
                     ` · ${formatBRL(precoDoContrato(c.peladas, c.proFaixa))}`}
                 </p>
                 <p className="text-xs text-ink-500">
                   Usa {nPeladas} {nPeladas === 1 ? 'pelada' : 'peladas'}
                   {nTimes > 0 && ` e ${nTimes} ${nTimes === 1 ? 'time' : 'times'}`}
-                  {(nPeladas > c.peladas || faixaPara(nTimes) > c.proFaixa) && sit.tipo !== 'cortesia' && (
+                  {((nPeladas > 0 && c.peladas === 0) || faixaPara(nTimes) > c.proFaixa) && sit.tipo !== 'cortesia' && (
                     <span className="text-amber-200"> · mais do que contratou</span>
                   )}
                 </p>
@@ -441,7 +443,7 @@ function AcoesDaConta({ c, aoMudar }: { c: ContaDoPainel; aoMudar: () => void })
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
-  const [peladas, setPeladas] = useState(c.peladas);
+  const [peladas, setPeladas] = useState(c.peladas > 0 ? 1 : 0);
   const [faixa, setFaixa] = useState(c.proFaixa);
   const cortesia = c.grupos.length > 0 && c.grupos.every((g) => g.cortesia);
   const quem = c.email ?? 'esta conta';
@@ -506,13 +508,9 @@ function AcoesDaConta({ c, aoMudar }: { c: ContaDoPainel; aoMudar: () => void })
       {editando ? (
         <div className="mt-3">
           <div className="flex items-center gap-2">
-            <span className="flex-1 text-xs text-ink-300">Peladas</span>
-            <Button variant="secondary" size="sm" disabled={peladas <= 0} onClick={() => setPeladas((n) => n - 1)}>
-              −
-            </Button>
-            <span className="w-6 text-center text-sm text-ink-50 tabular-nums">{peladas}</span>
-            <Button variant="secondary" size="sm" onClick={() => setPeladas((n) => Math.min(n + 1, 50))}>
-              +
+            <span className="flex-1 text-xs text-ink-300">Amador (todas as peladas)</span>
+            <Button variant={peladas ? 'primary' : 'secondary'} size="sm" onClick={() => setPeladas(peladas ? 0 : 1)}>
+              {peladas ? 'Sim' : 'Não'}
             </Button>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -558,8 +556,8 @@ function AcoesDaConta({ c, aoMudar }: { c: ContaDoPainel; aoMudar: () => void })
             Editar contrato
           </Button>
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
-            Liberar sem comprovante fica no histórico como "sem comprovante". O contrato cobre os grupos mais antigos
-            primeiro.
+            Liberar sem comprovante fica no histórico como "sem comprovante". O Amador cobre todas as peladas; no
+            Profissional, a faixa cobre os times mais antigos primeiro.
           </p>
         </>
       )}

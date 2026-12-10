@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Copy, FileUp, Hourglass, Minus, Plus, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, Copy, FileUp, Hourglass, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn, formatBRL } from '@/lib/utils';
 import { pixCopiaECola } from '@/lib/financeiro';
@@ -18,7 +18,7 @@ import {
 const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 const peladasTxt = (n: number) => `${n} ${n === 1 ? 'pelada' : 'peladas'}`;
 const resumo = (peladas: number, faixa: number) =>
-  [peladas > 0 ? peladasTxt(peladas) : null, faixa > 0 ? `Profissional ${rotuloDaFaixa(faixa).toLowerCase()}` : null]
+  [peladas > 0 ? 'Amador' : null, faixa > 0 ? `Profissional ${rotuloDaFaixa(faixa).toLowerCase()}` : null]
     .filter(Boolean)
     .join(' + ') || 'nada';
 
@@ -52,7 +52,7 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
         if (!vivo) return;
         setContrato(c);
         if (c) {
-          setPeladas(Math.max(c.peladas, c.peladasQueTenho));
+          setPeladas(c.peladas > 0 || c.peladasQueTenho > 0 ? 1 : 0);
           setFaixa(Math.max(c.proFaixa, faixaPara(c.timesQueTenho)));
         }
       })
@@ -78,7 +78,7 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
   const ultimo = lista.find((c) => c.status !== 'substituido');
   const pendente = ultimo?.status === 'pendente' ? ultimo : null;
   const valor = precoDoContrato(peladas, faixa);
-  const faltaPelada = contrato.peladasQueTenho > peladas;
+  const faltaPelada = contrato.peladasQueTenho > 0 && peladas === 0;
   const faltaTime = faixaPara(contrato.timesQueTenho) > faixa;
   const codigo =
     pix.chave && pix.nome && valor > 0
@@ -160,33 +160,29 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
       )}
 
       {/* Escolha do contrato */}
-      <p className="mt-4 text-xs font-semibold text-ink-300">
-        Amador (pelada) · {formatBRL(PRECO_DO_PLANO_CENTS)} cada
-      </p>
-      <div className="mt-1.5 flex items-center gap-3">
-        <button
-          type="button"
-          aria-label="Menos uma pelada"
-          disabled={peladas <= 0}
-          onClick={() => setPeladas((n) => Math.max(n - 1, 0))}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-800 text-ink-100 disabled:opacity-40 active:scale-95"
-        >
-          <Minus size={18} />
-        </button>
-        <p className="min-w-0 flex-1 text-center text-sm text-ink-100">
-          {peladas === 0 ? 'Nenhuma pelada' : peladasTxt(peladas)}
-        </p>
-        <button
-          type="button"
-          aria-label="Mais uma pelada"
-          disabled={peladas >= 50}
-          onClick={() => setPeladas((n) => Math.min(n + 1, 50))}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-800 text-ink-100 disabled:opacity-40 active:scale-95"
-        >
-          <Plus size={18} />
-        </button>
+      <p className="mt-4 text-xs font-semibold text-ink-300">Amador (pelada)</p>
+      <div className="mt-1.5 grid grid-cols-2 gap-2">
+        {[
+          { v: 0, rotulo: 'Não', preco: 'R$ 0' },
+          { v: 1, rotulo: 'Sim, peladas ilimitadas', preco: formatBRL(PRECO_DO_PLANO_CENTS) },
+        ].map((o) => (
+          <button
+            key={o.v}
+            type="button"
+            onClick={() => setPeladas(o.v)}
+            className={cn(
+              'rounded-xl border px-3 py-2 text-left active:scale-[0.98]',
+              peladas === o.v ? 'border-brand-500/60 bg-brand-500/10 text-brand-100' : 'border-ink-700 text-ink-300',
+            )}
+          >
+            <span className="block text-sm">{o.rotulo}</span>
+            <span className="block text-[11px] text-ink-500">{o.preco}</span>
+          </button>
+        ))}
       </div>
-      <p className="mt-1 text-[11px] text-ink-500">Você tem {peladasTxt(contrato.peladasQueTenho)} hoje.</p>
+      <p className="mt-1 text-[11px] text-ink-500">
+        Você tem {peladasTxt(contrato.peladasQueTenho)} hoje. O Amador cobre todas, sem limite de jogos.
+      </p>
 
       <p className="mt-3 text-xs font-semibold text-ink-300">Profissional (time)</p>
       <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -213,7 +209,7 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
         <div className="mt-2 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-300" />
           <p className="text-xs leading-relaxed text-amber-100">
-            Você tem mais grupos do que está contratando. Os mais novos ficam de fora e travam quando o teste acabar.
+            Você tem grupos que ficam de fora deste contrato: eles travam quando o teste acabar.
           </p>
         </div>
       )}
@@ -226,7 +222,9 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
       {/* 1. Pagar */}
       <p className="mt-4 text-xs font-semibold text-ink-300">1. Pague {formatBRL(valor)} pelo Pix</p>
       {valor <= 0 ? (
-        <p className="mt-1.5 text-xs leading-relaxed text-ink-400">Escolha ao menos uma pelada ou uma faixa.</p>
+        <p className="mt-1.5 text-xs leading-relaxed text-ink-400">
+          Escolha o Amador, uma faixa do Profissional, ou os dois.
+        </p>
       ) : codigo ? (
         <>
           <div className="mt-1.5 rounded-xl bg-ink-800 px-3 py-2.5">

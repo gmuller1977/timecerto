@@ -457,7 +457,7 @@ do dono para a mesma data** (decisão do Guilherme).
   grupo na aba Grupos do painel. Liberar segue a mesma regra de aprovar e
   entra no histórico com `arquivo = 'manual'`.
 
-### Fim do Grátis e contrato por administrador (migrações 048 e 049, 10/12/2026)
+### Fim do Grátis e contrato por administrador (migrações 048, 049 e 050, 10/12/2026)
 
 Decisões do Guilherme. **O plano Grátis deixou de existir**: o app é pago,
 com 30 dias de teste. Isto substitui a seção "Plano grátis e plano pago"
@@ -469,11 +469,12 @@ acima no que diz do grátis e do limite de 20 mensalistas.
   os links não aceitam entrar na lista (`conferir_pendencia` recusa primeiro
   pelo plano; o link mostra o aviso por `guest_plano`). Nada se apaga.
 - **O contrato é do ADMINISTRADOR (dono), não do grupo** (tabela
-  `contratos`): N peladas × R$ 19,90 + a faixa do Profissional (0, 1, até 3,
-  mais de 3 → R$ 29,90/49,90/69,90; `preco_do_contrato`, `precoDoContrato`).
-  Um Pix só, um vencimento só. `aplicar_contrato` estende `pago_ate` das N
-  peladas mais antigas e `vip_ate` dos times mais antigos da faixa; nunca
-  encurta uma data. Grupo além do contratado fica no teste e depois trava.
+  `contratos`): Amador sim/não, **R$ 19,90 para todas as peladas, sem
+  limite** (migração 050; `contratos.peladas` 0/1), + a faixa do
+  Profissional (0, 1, até 3, mais de 3 → R$ 29,90/49,90/69,90;
+  `preco_do_contrato`, `precoDoContrato`). Um Pix só, um vencimento só.
+  `aplicar_contrato` estende `pago_ate` de todas as peladas e `vip_ate` dos
+  times mais antigos da faixa; nunca encurta uma data. Grupo além do contratado fica no teste e depois trava.
 - O dono monta o contrato e manda o comprovante em Ajustes › Plano
   (`PagarPorPix`, `enviar_comprovante_conta`, plano `'conta'`, um pendente
   por conta). A aprovação soma 1 mês ao contrato.
