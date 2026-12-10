@@ -271,8 +271,9 @@ export function ApresentacaoPage() {
         </div>
 
         <p className="mx-auto mt-6 max-w-lg text-center text-xs leading-relaxed text-ink-500">
-          Todo grupo novo começa com 30 dias para testar. Se o plano acabar, nada se perde: os dados
-          ficam guardados até você voltar.
+          Teste grátis de 30 dias: cada grupo novo no Amador, e a sua conta no Profissional. Depois,
+          quem não assina segue no plano Grátis (até 20 mensalistas, um administrador, sem
+          financeiro). Nada se perde: os dados ficam guardados até você voltar.
         </p>
       </section>
 
