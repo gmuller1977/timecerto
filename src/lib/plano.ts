@@ -20,9 +20,9 @@ export const PRECO_DO_VIP_CENTS = 2990;
  * preco_do_plano na migração 046.
  */
 export const FAIXAS_DO_PROFISSIONAL = [
-  { ate: 1, rotulo: '1 time', cents: 2990 },
-  { ate: 3, rotulo: 'Até 3 times', cents: 4990 },
-  { ate: Infinity, rotulo: 'Mais de 3 times', cents: 6990 },
+  { ate: 1, rotulo: '1 grupo', cents: 2990 },
+  { ate: 3, rotulo: 'Até 3 grupos', cents: 4990 },
+  { ate: Infinity, rotulo: 'Mais de 3 grupos', cents: 6990 },
 ] as const;
 
 export function precoDoProfissional(times: number): number {
