@@ -14,7 +14,7 @@ function db() {
   return supabase;
 }
 
-export type PlanoPago = 'pago' | 'vip';
+export type PlanoPago = 'pago' | 'vip' | 'conta';
 export type StatusDoComprovante = 'pendente' | 'aprovado' | 'recusado' | 'substituido';
 
 export interface PixDaPlataforma {
@@ -41,6 +41,10 @@ export interface ComprovanteDoPainel extends ComprovanteDoGrupo {
   arquivo: string;
   /** Profissional: quantos times o dono tinha ao enviar */
   times: number;
+  /** Contrato da conta (049): peladas e faixa pedidas */
+  peladas: number | null;
+  proFaixa: number | null;
+  contratoAte: string | null;
   decididoEm: string | null;
   pagoAte: string | null;
   vipAte: string | null;
@@ -146,6 +150,9 @@ type LinhaDoPainel = {
   plano: PlanoPago;
   valor_cents: number;
   times: number;
+  peladas: number | null;
+  pro_faixa: number | null;
+  contrato_ate: string | null;
   arquivo: string;
   enviado_em: string;
   status: StatusDoComprovante;
@@ -170,6 +177,9 @@ export async function painelComprovantes(qual: 'pendente' | 'historico'): Promis
     valorCents: c.valor_cents,
     arquivo: c.arquivo,
     times: c.times ?? 1,
+    peladas: c.peladas,
+    proFaixa: c.pro_faixa,
+    contratoAte: c.contrato_ate,
     enviadoEm: c.enviado_em,
     status: c.status,
     decididoEm: c.decidido_em,
@@ -244,4 +254,132 @@ export async function liberarUmMes(groupId: string): Promise<string> {
   const { data, error } = await db().rpc('painel_liberar_mes', { p_group: groupId });
   if (error) throw new Error(semMigracao(error) ? 'Rode a migração 047 no SQL Editor.' : error.message);
   return data as string;
+}
+
+// ── Contrato por administrador (migração 049) ──
+
+export interface MeuContrato {
+  peladas: number;
+  proFaixa: number;
+  ate: string | null;
+  peladasQueTenho: number;
+  timesQueTenho: number;
+}
+
+/** null = sem a 049 no banco */
+export async function meuContrato(): Promise<MeuContrato | null> {
+  const { data, error } = await db().rpc('meu_contrato');
+  if (error) {
+    if (semMigracao(error)) return null;
+    throw error;
+  }
+  return data as MeuContrato;
+}
+
+export interface ComprovanteDaConta extends ComprovanteDoGrupo {
+  peladas: number | null;
+  proFaixa: number | null;
+}
+
+/** Os comprovantes da conta logada, do mais novo para o mais velho */
+export async function comprovantesDaConta(): Promise<ComprovanteDaConta[]> {
+  const { data: u } = await db().auth.getUser();
+  if (!u.user) return [];
+  const { data, error } = await db()
+    .from('comprovantes_plano')
+    .select('id, plano, valor_cents, enviado_em, status, motivo, liberado_ate, peladas, pro_faixa')
+    .eq('owner_id', u.user.id)
+    .order('enviado_em', { ascending: false })
+    .limit(12);
+  if (error) throw error;
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    plano: c.plano,
+    valorCents: c.valor_cents,
+    enviadoEm: c.enviado_em,
+    status: c.status,
+    motivo: c.motivo,
+    liberadoAte: c.liberado_ate,
+    peladas: c.peladas,
+    proFaixa: c.pro_faixa,
+  }));
+}
+
+/** Sobe o arquivo (pasta do grupo de onde envia) e registra o comprovante da conta */
+export async function enviarComprovanteConta(groupId: string, peladas: number, faixa: number, f: File): Promise<void> {
+  const ext = (f.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+  const caminho = `${groupId}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+  const { error: e1 } = await db()
+    .storage.from('comprovantes')
+    .upload(caminho, f, { contentType: f.type || undefined, upsert: false });
+  if (e1) throw new Error('Não deu para enviar o arquivo. Confira a internet e tente de novo.');
+  const { error: e2 } = await db().rpc('enviar_comprovante_conta', {
+    p_group: groupId,
+    p_peladas: peladas,
+    p_faixa: faixa,
+    p_arquivo: caminho,
+  });
+  if (e2) throw new Error(e2.message);
+}
+
+export interface GrupoDaConta {
+  id: string;
+  nome: string;
+  modo: string;
+  criadoEm: string;
+  testeAte: string | null;
+  pagoAte: string | null;
+  vipAte: string | null;
+  vipTesteAte: string | null;
+  cortesia: boolean;
+}
+
+export interface ContaDoPainel {
+  userId: string;
+  email: string | null;
+  peladas: number;
+  proFaixa: number;
+  ate: string | null;
+  pendente: boolean;
+  grupos: GrupoDaConta[];
+}
+
+export async function painelContas(): Promise<ContaDoPainel[]> {
+  const { data, error } = await db().rpc('painel_contas');
+  if (error) throw new Error(semMigracao(error) ? 'Rode a migração 049 no SQL Editor.' : error.message);
+  return (
+    (data ?? []) as {
+      user_id: string;
+      email: string | null;
+      peladas: number;
+      pro_faixa: number;
+      ate: string | null;
+      pendente: boolean;
+      grupos: GrupoDaConta[] | null;
+    }[]
+  ).map((c) => ({
+    userId: c.user_id,
+    email: c.email,
+    peladas: c.peladas,
+    proFaixa: c.pro_faixa,
+    ate: c.ate,
+    pendente: c.pendente,
+    grupos: c.grupos ?? [],
+  }));
+}
+
+export async function definirContrato(userId: string, peladas: number, faixa: number): Promise<void> {
+  const { error } = await db().rpc('painel_definir_contrato', { p_user: userId, p_peladas: peladas, p_faixa: faixa });
+  if (error) throw new Error(error.message);
+}
+
+export async function liberarConta(userId: string): Promise<string> {
+  const { data, error } = await db().rpc('painel_liberar_conta', { p_user: userId });
+  if (error) throw new Error(error.message);
+  return data as string;
+}
+
+export async function cortesiaDaConta(userId: string, cortesia: boolean): Promise<void> {
+  const { error } = await db().rpc('painel_cortesia_conta', { p_user: userId, p_cortesia: cortesia });
+  if (error) throw new Error(error.message);
 }

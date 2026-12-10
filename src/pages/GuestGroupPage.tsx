@@ -4,6 +4,7 @@ import { AlertCircle, BellRing, Check, Hourglass, Lock, MapPin, MessageCircle, U
 import {
   guestAddPlayer,
   guestGroup,
+  guestPlanoEmDia,
   guestLinkDoGrupoWhatsapp,
   guestInformarPendencias,
   guestMensalidade,
@@ -169,6 +170,7 @@ export function GuestGroupPage() {
   );
   // A mensalidade do mês (migração 031): só no link do jogo, e só se o grupo cobra
   const [mensalidade, setMensalidade] = useState<MensalidadeDoLink | null>(null);
+  const [planoOk, setPlanoOk] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -177,6 +179,10 @@ export function GuestGroupPage() {
       await guestPromover(code).catch((e) => console.warn('promover pelo link', e));
       setData(await guestGroup(code));
       setError(null);
+      // Fim do Grátis (048): plano vencido trava a lista pelo link
+      guestPlanoEmDia(code)
+        .then(setPlanoOk)
+        .catch(() => setPlanoOk(null));
       // Falhar aqui não derruba o link: só some o cartão da mensalidade
       guestMensalidade(code)
         .then(setMensalidade)
@@ -686,6 +692,11 @@ export function GuestGroupPage() {
         {viaConvidados ? 'Lista de convidados' : 'Lista do jogo'}
       </p>
       <h1 className="text-2xl font-bold tracking-tight">{data.group.name}</h1>
+      {planoOk === false && (
+        <p className="mt-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-100">
+          A lista deste grupo está fechada porque o plano do app venceu. Fale com o organizador.
+        </p>
+      )}
       {abas}
 
       {!event ? (

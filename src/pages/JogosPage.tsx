@@ -21,7 +21,7 @@ import {
 import { SPORTS, SPORT_LIST } from '@/lib/sports';
 import { vagasDoJogo } from '@/lib/vagas';
 import { cn } from '@/lib/utils';
-import { usePremium } from '@/store/usePlano';
+import { usePlano, usePremium } from '@/store/usePlano';
 import type { Jogo, Player, SportId } from '@/types';
 
 const fmtDia = (j: Jogo) =>
@@ -71,7 +71,9 @@ export function JogosPage() {
   const [criando, setCriando] = useState(false);
   // Time profissional sem VIP (migração 037): só consulta — não cria jogo
   const premium = usePremium();
-  const soConsulta = pro && !premium;
+  // Sem o Grátis (048): plano vencido deixa os dois tipos só para consulta
+  const soConsulta = !premium;
+  const situacao = usePlano((s) => s.situacao);
   const [verAnteriores, setVerAnteriores] = useState(false);
   const [filtros, setFiltrosState] = useState(filtrosGuardados);
   const setFiltros = (f: Partial<Filtros>) => {
@@ -204,7 +206,15 @@ export function JogosPage() {
 
       {soConsulta && (
         <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100">
-          O teste do VIP terminou: o time fica só para consulta. Para criar jogo e escalar, veja Ajustes › Plano.
+          O plano venceu e o {pro ? 'time' : 'grupo'} está só para consulta: nada se perdeu, mas criar jogo e a lista
+          pelo link estão travados. Veja Ajustes › Plano.
+        </p>
+      )}
+      {situacao?.tipo === 'carencia' && (
+        <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100">
+          O plano venceu. Tudo continua liberado por mais{' '}
+          {situacao.dias === 1 ? '1 dia' : `${situacao.dias} dias`}; depois o {pro ? 'time' : 'grupo'} fica só para
+          consulta. Pague em Ajustes › Plano.
         </p>
       )}
 

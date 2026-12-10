@@ -457,6 +457,30 @@ do dono para a mesma data** (decisão do Guilherme).
   grupo na aba Grupos do painel. Liberar segue a mesma regra de aprovar e
   entra no histórico com `arquivo = 'manual'`.
 
+### Fim do Grátis e contrato por administrador (migrações 048 e 049, 10/12/2026)
+
+Decisões do Guilherme. **O plano Grátis deixou de existir**: o app é pago,
+com 30 dias de teste. Isto substitui a seção "Plano grátis e plano pago"
+acima no que diz do grátis e do limite de 20 mensalistas.
+
+- **Carência de 5 dias** (`carencia_do_plano()`, `CARENCIA_DIAS`): venceu,
+  o grupo segue liberado com aviso por 5 dias; depois **trava**. Ninguém
+  edita, nem o dono (`can_manage_group` agora exige o plano para todos), e
+  os links não aceitam entrar na lista (`conferir_pendencia` recusa primeiro
+  pelo plano; o link mostra o aviso por `guest_plano`). Nada se apaga.
+- **O contrato é do ADMINISTRADOR (dono), não do grupo** (tabela
+  `contratos`): N peladas × R$ 19,90 + a faixa do Profissional (0, 1, até 3,
+  mais de 3 → R$ 29,90/49,90/69,90; `preco_do_contrato`, `precoDoContrato`).
+  Um Pix só, um vencimento só. `aplicar_contrato` estende `pago_ate` das N
+  peladas mais antigas e `vip_ate` dos times mais antigos da faixa; nunca
+  encurta uma data. Grupo além do contratado fica no teste e depois trava.
+- O dono monta o contrato e manda o comprovante em Ajustes › Plano
+  (`PagarPorPix`, `enviar_comprovante_conta`, plano `'conta'`, um pendente
+  por conta). A aprovação soma 1 mês ao contrato.
+- O painel lista por administrador (aba **Administradores**,
+  `painel_contas`): editar contrato, liberar 1 mês sem comprovante e
+  cortesia da conta inteira.
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store

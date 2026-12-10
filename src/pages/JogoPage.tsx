@@ -116,7 +116,7 @@ function Pagina({
   const [editando, setEditando] = useState(false);
   // Time profissional sem VIP (migração 037): só consulta — não escala
   const premium = usePremium();
-  const soConsulta = pro && !premium;
+  const soConsulta = !premium;
   const [diarias, setDiarias] = useState(false);
   // Fim do dia (05/10/2026): depois de lançar, cobrar as diárias deste dia
   const [cobrando, setCobrando] = useState(false);
@@ -302,7 +302,7 @@ function Pagina({
         ? liveDoJogo
           ? { texto: 'Continuar a partida', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
           : soConsulta
-            ? { texto: 'Escalar pede o VIP', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: true }
+            ? { texto: 'Plano vencido', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: true }
             : { texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
         ? { texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }

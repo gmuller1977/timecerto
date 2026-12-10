@@ -1101,6 +1101,13 @@ export async function guestSalvarWhatsapp(code: string, playerId: string, phone:
   if (error) throw error;
 }
 
+/** O plano do grupo está em dia (com a carência)? null = sem a 048 no banco */
+export async function guestPlanoEmDia(code: string): Promise<boolean | null> {
+  const { data, error } = await db().rpc('guest_plano', { code });
+  if (error) return null;
+  return data === true;
+}
+
 export async function guestGroup(code: string): Promise<GuestGroup> {
   const { data, error } = await db().rpc('guest_group', { code });
   if (error) throw error;

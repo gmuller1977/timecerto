@@ -25,6 +25,23 @@ export const FAIXAS_DO_PROFISSIONAL = [
   { ate: Infinity, rotulo: 'Mais de 3 grupos', cents: 6990 },
 ] as const;
 
+/** Faixas do contrato (049): 0 = sem Profissional, 99 = mais de 3 */
+export type FaixaPro = 0 | 1 | 3 | 99;
+export const FAIXAS_DO_CONTRATO: { faixa: FaixaPro; rotulo: string; cents: number }[] = [
+  { faixa: 0, rotulo: 'Nenhum', cents: 0 },
+  { faixa: 1, rotulo: '1 grupo', cents: 2990 },
+  { faixa: 3, rotulo: 'Até 3 grupos', cents: 4990 },
+  { faixa: 99, rotulo: 'Mais de 3 grupos', cents: 6990 },
+];
+/** A faixa que cobre N times */
+export const faixaPara = (times: number): FaixaPro => (times <= 0 ? 0 : times <= 1 ? 1 : times <= 3 ? 3 : 99);
+export const rotuloDaFaixa = (f: number) => FAIXAS_DO_CONTRATO.find((x) => x.faixa === f)?.rotulo ?? '—';
+
+/** O total do contrato da conta: peladas × R$ 19,90 + a faixa. A mesma conta de preco_do_contrato */
+export function precoDoContrato(peladas: number, faixa: number): number {
+  return Math.max(peladas, 0) * PRECO_DO_PLANO_CENTS + (FAIXAS_DO_CONTRATO.find((x) => x.faixa === faixa)?.cents ?? 0);
+}
+
 export function precoDoProfissional(times: number): number {
   return FAIXAS_DO_PROFISSIONAL.find((f) => Math.max(times, 1) <= f.ate)!.cents;
 }
@@ -41,36 +58,55 @@ export interface PlanoDoGrupo {
   pro?: boolean;
 }
 
+/** Dias de tolerância depois do vencimento (048, decisão do Guilherme em 10/12/2026) */
+export const CARENCIA_DIAS = 5;
+
 export interface SituacaoDoPlano {
-  tipo: 'cortesia' | 'vip' | 'teste_vip' | 'pago' | 'teste' | 'gratis';
-  /** Tudo liberado */
+  /**
+   * `carencia`: venceu há menos de 5 dias, ainda liberado. `gratis` = VENCIDO:
+   * o plano Grátis acabou em 10/12/2026 (048); o nome ficou para não mexer em
+   * quem já lê o tipo. Sem plano, o grupo fica só para consulta.
+   */
+  tipo: 'cortesia' | 'vip' | 'teste_vip' | 'pago' | 'teste' | 'carencia' | 'gratis';
+  /** Tudo liberado (inclui a carência) */
   premium: boolean;
-  /** Até quando vale (pago ou teste) */
+  /** Até quando vale (pago ou teste); na carência, quando trava */
   ate: string | null;
-  /** Dias que faltam, arredondados para cima (pago ou teste) */
+  /** Dias que faltam, arredondados para cima (pago, teste ou carência) */
   dias: number | null;
+  /** Quando o plano venceu (carência e vencido) */
+  vencidoEm?: string | null;
 }
 
 export function situacaoDoPlano(p: PlanoDoGrupo, agora = new Date()): SituacaoDoPlano {
   const faltam = (iso: string) => Math.ceil((new Date(iso).getTime() - agora.getTime()) / 86_400_000);
   if (p.cortesia) return { tipo: 'cortesia', premium: true, ate: null, dias: null };
   if (p.vipAte && new Date(p.vipAte) > agora) return { tipo: 'vip', premium: true, ate: p.vipAte, dias: faltam(p.vipAte) };
-  // Time profissional: só o VIP libera — o Pago e o teste do Pago não contam
+  // Time profissional: só o Profissional libera — o Amador e o teste dele não contam
+  const datas = (p.pro ? [p.vipAte, p.vipTesteAte] : [p.vipAte, p.pagoAte, p.testeAte]).filter(Boolean) as string[];
   if (p.pro) {
-    return p.vipTesteAte && new Date(p.vipTesteAte) > agora
-      ? { tipo: 'teste_vip', premium: true, ate: p.vipTesteAte, dias: faltam(p.vipTesteAte) }
-      : { tipo: 'gratis', premium: false, ate: null, dias: null };
+    if (p.vipTesteAte && new Date(p.vipTesteAte) > agora)
+      return { tipo: 'teste_vip', premium: true, ate: p.vipTesteAte, dias: faltam(p.vipTesteAte) };
+  } else {
+    if (p.pagoAte && new Date(p.pagoAte) > agora) return { tipo: 'pago', premium: true, ate: p.pagoAte, dias: faltam(p.pagoAte) };
+    if (p.testeAte && new Date(p.testeAte) > agora) return { tipo: 'teste', premium: true, ate: p.testeAte, dias: faltam(p.testeAte) };
   }
-  if (p.pagoAte && new Date(p.pagoAte) > agora) return { tipo: 'pago', premium: true, ate: p.pagoAte, dias: faltam(p.pagoAte) };
-  if (p.testeAte && new Date(p.testeAte) > agora) return { tipo: 'teste', premium: true, ate: p.testeAte, dias: faltam(p.testeAte) };
-  return { tipo: 'gratis', premium: false, ate: null, dias: null };
+  // Venceu: a data mais recente decide a carência (a mesma conta de grupo_premium)
+  const ultima = datas.sort().at(-1) ?? null;
+  if (ultima) {
+    const trava = new Date(new Date(ultima).getTime() + CARENCIA_DIAS * 86_400_000);
+    if (trava > agora)
+      return { tipo: 'carencia', premium: true, ate: trava.toISOString(), dias: faltam(trava.toISOString()), vencidoEm: ultima };
+  }
+  return { tipo: 'gratis', premium: false, ate: null, dias: null, vencidoEm: ultima };
 }
 
 /**
- * Cabe mais mensalista? Devolve o aviso quando não cabe, ou null. Conta como
- * o banco: mensalista aprovado (o pendente não conta, o convidado nunca).
+ * Pode entrar mais alguém? Sem o Grátis (048), não há mais limite de 20: com
+ * o plano entra todo mundo; vencido, ninguém — o banco recusaria e a
+ * sincronização travaria. Devolve o aviso, ou null.
  */
-export function avisoDeLimite(premium: boolean, mensalistasAtuais: number, novos = 1): string | null {
-  if (premium || novos <= 0 || mensalistasAtuais + novos <= LIMITE_MENSALISTAS_GRATIS) return null;
-  return `O plano grátis vai até ${LIMITE_MENSALISTAS_GRATIS} mensalistas, e o grupo já tem ${mensalistasAtuais}. Convidados não contam. Para ter mais, veja Ajustes › Plano.`;
+export function avisoDeLimite(premium: boolean, _atuais?: number, novos = 1): string | null {
+  if (premium || novos <= 0) return null;
+  return 'O plano do grupo venceu e ele está só para consulta. Para voltar a editar, veja Ajustes › Plano.';
 }
