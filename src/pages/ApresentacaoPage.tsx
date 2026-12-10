@@ -324,8 +324,8 @@ export function ApresentacaoPage() {
             <ShieldCheck size={28} className="shrink-0 text-brand-400" />
             <p className="text-sm leading-relaxed text-ink-300">
               <b className="text-ink-50">Teste sem risco.</b> São 30 dias grátis e sem cartão: cada grupo
-              novo no Amador, e a sua conta no Profissional. Se não assinar, o grupo segue no plano
-              Grátis (até 20 mensalistas, um administrador, sem financeiro) e nada se apaga.
+              novo no Amador, e a sua conta no Profissional. Se não assinar, o grupo fica travado só para
+              consulta e nada se apaga: os dados ficam guardados até você assinar.
             </p>
           </div>
         </div>
@@ -407,7 +407,7 @@ const PERGUNTAS: [string, string][] = [
   ],
   [
     'Dá para dividir a organização com alguém?',
-    'Sim. No plano pago você convida outros administradores, e todos veem a mesma lista e o mesmo caixa.',
+    'Sim. Você convida outros administradores, e todos veem a mesma lista e o mesmo caixa.',
   ],
   [
     'Serve para futebol e basquete?',
@@ -415,7 +415,7 @@ const PERGUNTAS: [string, string][] = [
   ],
   [
     'E se eu parar de pagar?',
-    'Nada se apaga. O grupo volta para o plano Grátis e os dados ficam guardados até você voltar.',
+    'Nada se apaga. O grupo fica travado só para consulta, e os dados continuam guardados até você assinar de novo.',
   ],
 ];
 
