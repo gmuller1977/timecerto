@@ -481,6 +481,9 @@ acima no que diz do grátis e do limite de 20 mensalistas.
 - O painel lista por administrador (aba **Administradores**,
   `painel_contas`): editar contrato, liberar 1 mês sem comprovante e
   cortesia da conta inteira.
+  Cada linha mostra o nome completo (perfil do Google), o e-mail com botão
+  de e-mail, o WhatsApp de Ajustes (`groups.admin_whatsapp`) com botão, e o
+  plano contratado com a situação ao lado (migração 051).
 
 ### Multi-grupo (etapa 8, 30/09/2026)
 

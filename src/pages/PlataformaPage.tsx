@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ExternalLink, Mail, MessageCircle, ShieldCheck, X } from 'lucide-react';
+import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { Button } from '@/components/ui/Button';
 import { cn, formatBRL } from '@/lib/utils';
 import { CARENCIA_DIAS, FAIXAS_DO_CONTRATO, faixaPara, precoDoContrato, rotuloDaFaixa } from '@/lib/plano';
@@ -73,7 +74,7 @@ export function PlataformaPage() {
   }, [recarregarPendentes]);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 lg:max-w-3xl lg:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center gap-3 pt-6 pb-3">
         <button onClick={() => navigate('/ajustes')} className="-ml-1 p-1 text-ink-400" aria-label="Voltar aos ajustes">
           <ArrowLeft size={22} />
@@ -289,6 +290,14 @@ const ROTULO: Record<Situacao, string> = {
 
 const DIA = 86_400_000;
 
+/** 5511999998888 → (11) 99999-8888 */
+function telefone(n: string): string {
+  const d = n.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return n;
+}
+
 /** Situação da conta: a data do contrato manda; sem contrato, vale o teste dos grupos */
 function situacaoDaConta(c: ContaDoPainel, agora: number): { tipo: Situacao; dias: number | null } {
   if (c.grupos.length > 0 && c.grupos.every((g) => g.cortesia)) return { tipo: 'cortesia', dias: null };
@@ -378,12 +387,11 @@ function Administradores() {
       <div className="mt-3 flex flex-col gap-2">
         {/* Computador: a lista vira tabela, com cabeçalho */}
         {visiveis.length > 0 && (
-          <div className="hidden px-3 text-[11px] font-semibold tracking-wide text-ink-500 uppercase lg:grid lg:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_7rem]">
+          <div className="hidden px-3 text-[11px] font-semibold tracking-wide text-ink-500 uppercase lg:grid lg:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1.3fr)]">
             <span>Administrador</span>
-            <span>Contrato</span>
+            <span>Plano e situação</span>
             <span>Usa</span>
             <span>Vencimento</span>
-            <span className="text-right">Situação</span>
           </div>
         )}
         {visiveis.length === 0 && <p className="text-sm text-ink-500">Nenhum administrador neste filtro.</p>}
@@ -391,43 +399,76 @@ function Administradores() {
           const nPeladas = c.grupos.filter((g) => g.modo !== 'profissional').length;
           const nTimes = c.grupos.length - nPeladas;
           const ruim = sit.tipo === 'vencido' || sit.tipo === 'carencia' || sit.tipo === 'sem_contrato';
+          const plano =
+            [
+              c.peladas > 0 ? 'Amador' : null,
+              c.proFaixa > 0 ? `Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}` : null,
+            ]
+              .filter(Boolean)
+              .join(' + ') || 'Sem plano contratado';
+          const preco = precoDoContrato(c.peladas, c.proFaixa);
           return (
             <div key={c.userId} className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5">
-              <button
-                onClick={() => setAberto(aberto === c.userId ? null : c.userId)}
-                className="block w-full text-left lg:grid lg:items-center lg:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_7rem]"
-                aria-expanded={aberto === c.userId}
-              >
-                <div className="flex items-center justify-between gap-2 lg:contents">
-                  <p className="min-w-0 truncate text-sm font-semibold text-ink-50 lg:order-1">{c.email ?? 'sem e-mail'}</p>
+              <div className="flex flex-col gap-1.5 lg:grid lg:items-start lg:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1.3fr)]">
+                {/* Quem é e como falar com ele */}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink-50">{c.nome ?? c.email ?? 'Sem nome'}</p>
+                  {c.email && (
+                    <a
+                      href={`mailto:${c.email}?subject=${encodeURIComponent('TimeCerto: seu plano')}`}
+                      className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-ink-400 active:opacity-70"
+                    >
+                      <Mail size={14} className="shrink-0 text-ink-300" />
+                      <span className="min-w-0 truncate underline-offset-2 hover:underline">{c.email}</span>
+                    </a>
+                  )}
+                  {c.whatsapp ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        abrirWhatsappComTexto(
+                          `Olá${c.nome ? `, ${c.nome.split(' ')[0]}` : ''}! Aqui é do TimeCerto, sobre o seu plano.`,
+                          undefined,
+                          c.whatsapp,
+                        )
+                      }
+                      className="mt-1 flex items-center gap-1.5 text-xs text-ink-400 active:opacity-70"
+                    >
+                      <MessageCircle size={14} className="shrink-0 text-brand-300" />
+                      <span className="underline-offset-2 hover:underline">{telefone(c.whatsapp)}</span>
+                    </button>
+                  ) : (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-600">
+                      <MessageCircle size={14} className="shrink-0" /> Sem WhatsApp em Ajustes
+                    </p>
+                  )}
+                </div>
+
+                {/* Plano contratado e, ao lado, a situação */}
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-xs text-ink-200">
+                    {plano}
+                    {preco > 0 && <span className="text-ink-500"> · {formatBRL(preco)}</span>}
+                  </span>
                   <span
                     className={cn(
-                      'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold lg:order-5 lg:justify-self-end',
+                      'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
                       ruim ? 'bg-amber-500/15 text-amber-200' : 'bg-brand-500/15 text-brand-300',
                     )}
                   >
                     {ROTULO[sit.tipo]}
                   </span>
                 </div>
-                <p className="text-xs text-ink-500 lg:order-2">
-                  <span className="lg:hidden">Contrato: </span>
-                  {[
-                    c.peladas > 0 ? 'Amador' : null,
-                    c.proFaixa > 0 ? `Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' + ') || 'nenhum'}
-                  {precoDoContrato(c.peladas, c.proFaixa) > 0 &&
-                    ` · ${formatBRL(precoDoContrato(c.peladas, c.proFaixa))}`}
-                </p>
-                <p className="text-xs text-ink-500 lg:order-3">
-                  <span className="lg:hidden">Usa </span>{nPeladas} {nPeladas === 1 ? 'pelada' : 'peladas'}
+
+                <p className="text-xs text-ink-500">
+                  <span className="lg:hidden">Usa </span>
+                  {nPeladas} {nPeladas === 1 ? 'pelada' : 'peladas'}
                   {nTimes > 0 && ` e ${nTimes} ${nTimes === 1 ? 'time' : 'times'}`}
                   {((nPeladas > 0 && c.peladas === 0) || faixaPara(nTimes) > c.proFaixa) && sit.tipo !== 'cortesia' && (
                     <span className="text-amber-200"> · mais do que contratou</span>
                   )}
                 </p>
-                <p className="mt-0.5 text-xs text-ink-400 lg:order-4 lg:mt-0">
+                <p className="text-xs text-ink-400">
                   {c.ate
                     ? sit.tipo === 'em_dia'
                       ? `Até ${data(c.ate)}${sit.dias !== null && sit.dias <= 7 ? ` · falta${sit.dias === 1 ? '' : 'm'} ${sit.dias} dia${sit.dias === 1 ? '' : 's'}` : ''}`
@@ -435,6 +476,15 @@ function Administradores() {
                     : 'Nunca pagou'}
                   {c.pendente && <span className="font-semibold text-amber-200"> · comprovante esperando</span>}
                 </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAberto(aberto === c.userId ? null : c.userId)}
+                aria-expanded={aberto === c.userId}
+                className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-ink-800 py-1.5 text-xs text-ink-400 active:scale-[0.99]"
+              >
+                {aberto === c.userId ? 'Fechar' : 'Grupos e ações'}
+                <ChevronDown size={14} className={cn('transition-transform', aberto === c.userId && 'rotate-180')} />
               </button>
               {aberto === c.userId && <AcoesDaConta c={c} aoMudar={recarregar} />}
             </div>

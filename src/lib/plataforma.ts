@@ -129,7 +129,11 @@ export function problemaDoArquivo(f: File): string | null {
 
 /** Sobe o arquivo para a pasta do grupo e registra o comprovante */
 export async function enviarComprovante(groupId: string, plano: PlanoPago, f: File): Promise<void> {
-  const ext = (f.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+  const ext =
+    (f.name.split('.').pop() ?? 'jpg')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 5) || 'jpg';
   const caminho = `${groupId}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
   const { error: e1 } = await db()
     .storage.from('comprovantes')
@@ -307,7 +311,11 @@ export async function comprovantesDaConta(): Promise<ComprovanteDaConta[]> {
 
 /** Sobe o arquivo (pasta do grupo de onde envia) e registra o comprovante da conta */
 export async function enviarComprovanteConta(groupId: string, peladas: number, faixa: number, f: File): Promise<void> {
-  const ext = (f.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+  const ext =
+    (f.name.split('.').pop() ?? 'jpg')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 5) || 'jpg';
   const caminho = `${groupId}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
   const { error: e1 } = await db()
     .storage.from('comprovantes')
@@ -337,6 +345,9 @@ export interface GrupoDaConta {
 export interface ContaDoPainel {
   userId: string;
   email: string | null;
+  /** Nome completo (perfil do Google) e WhatsApp salvo em Ajustes (051) */
+  nome: string | null;
+  whatsapp: string | null;
   peladas: number;
   proFaixa: number;
   ate: string | null;
@@ -351,6 +362,8 @@ export async function painelContas(): Promise<ContaDoPainel[]> {
     (data ?? []) as {
       user_id: string;
       email: string | null;
+      nome?: string | null;
+      whatsapp?: string | null;
       peladas: number;
       pro_faixa: number;
       ate: string | null;
@@ -360,6 +373,8 @@ export async function painelContas(): Promise<ContaDoPainel[]> {
   ).map((c) => ({
     userId: c.user_id,
     email: c.email,
+    nome: c.nome ?? null,
+    whatsapp: c.whatsapp ?? null,
     peladas: c.peladas,
     proFaixa: c.pro_faixa,
     ate: c.ate,
