@@ -72,6 +72,35 @@ html[data-tabbar] .above-tabbar {
   padding-bottom: 0.75rem;
 }
 
+/*
+ * Tablet e computador (10/12/2026): a barra de abas vira menu lateral. O
+ * conteúdo e os rodapés fixos andam para a direita dele, e o espaço que a
+ * barra reservava embaixo some. As telas de foco total (placar, sorteio,
+ * escalação) não têm a barra e continuam como estão.
+ */
+:root {
+  --sidebar-w: 0px;
+}
+@media (width >= 48rem) {
+  html[data-tabbar],
+  html[data-tabbar][data-tabbar-grupo] {
+    --tabbar-h: 0px;
+    --sidebar-w: 14rem;
+  }
+  html[data-tabbar] #root {
+    padding-left: var(--sidebar-w);
+  }
+  /* Respiro do topo das telas com menu (o .safe-top de cima anula o pt-6 delas) */
+  html[data-tabbar] #root .safe-top {
+    padding-top: max(env(safe-area-inset-top), 1.5rem);
+  }
+  html[data-tabbar] .above-tabbar {
+    left: var(--sidebar-w);
+    bottom: 0;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Hide scrollbar but keep scroll */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

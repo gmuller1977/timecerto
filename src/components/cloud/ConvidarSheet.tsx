@@ -175,10 +175,10 @@ ${link}`,
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700" />
+      <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-lg md:rounded-3xl md:border md:px-5">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
         <div className="mb-3 flex items-center justify-between">
           <p className="text-[17px] font-semibold text-ink-50">Convidar para o grupo</p>
           <button onClick={onClose} className="p-1 text-ink-500" aria-label="Fechar">

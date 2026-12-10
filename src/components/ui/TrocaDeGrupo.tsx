@@ -29,12 +29,12 @@ export function FaixaDoGrupo() {
     <>
       <button
         onClick={() => setAberta(true)}
-        className="mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left active:bg-ink-900"
+        className="mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left active:bg-ink-900 md:mx-3 md:h-11 md:w-auto md:max-w-none md:rounded-xl md:border md:border-ink-800 md:bg-ink-900 md:px-3 md:hover:border-ink-700"
         aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
       >
         <ArrowLeftRight size={14} className="shrink-0 text-brand-400" />
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-100">{ativo.name ?? 'Grupo'}</span>
-        <span className="shrink-0 text-[11px] text-ink-500">trocar</span>
+        <span className="shrink-0 text-[11px] text-ink-500 md:hidden">trocar</span>
         <ChevronUp size={14} className="shrink-0 text-ink-500" />
       </button>
       {/* No corpo da página: dentro da barra, o desfoque dela prenderia a folha
@@ -70,10 +70,10 @@ function ListaDeGrupos({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="safe-bottom relative max-h-[80vh] overflow-y-auto rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700" />
+      <div className="safe-bottom relative max-h-[80vh] overflow-y-auto rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
         <div className="mb-3 flex items-center justify-between">
           <p className="text-[17px] font-semibold text-ink-50">Seus grupos</p>
           <button onClick={onClose} className="p-1 text-ink-500" aria-label="Fechar">

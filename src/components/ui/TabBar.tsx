@@ -119,14 +119,24 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
     navigate(to, { state: { viaTab: true } });
   }
 
+  // Celular: barra embaixo. Tablet e computador (md+): menu lateral fixo à
+  // esquerda, com a mesma ordem e as mesmas abas (pedido do Guilherme,
+  // 10/12/2026). A largura mora em --sidebar-w (index.css), que também empurra
+  // o conteúdo e os rodapés fixos
   return (
     <nav
       aria-label="Seções"
-      className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink-800 bg-ink-950/95 backdrop-blur"
+      className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink-800 bg-ink-950/95 backdrop-blur md:inset-x-auto md:top-0 md:left-0 md:flex md:w-[var(--sidebar-w)] md:flex-col md:border-t-0 md:border-r md:bg-ink-950"
     >
+      <div className="hidden items-center gap-2 px-5 pt-6 pb-4 md:flex">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-500 text-ink-950">
+          <Volleyball size={18} strokeWidth={2.4} />
+        </span>
+        <span className="text-lg font-bold tracking-tight text-ink-50">TimeCerto</span>
+      </div>
       {/* O grupo, à mão em todas as abas (etapa 8) */}
       <FaixaDoGrupo />
-      <div className="mx-auto flex h-16 max-w-lg">
+      <div className="mx-auto flex h-16 max-w-lg md:mx-0 md:h-auto md:max-w-none md:flex-col md:gap-1 md:px-3 md:pt-3">
         {abasDo(mode).map((tab) => {
           const Icon = tab.icon;
           const on = tab.id === active;
@@ -137,10 +147,13 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
               aria-current={on ? 'page' : undefined}
               className={cn(
                 'flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
-                on ? 'text-brand-400' : 'text-ink-500 active:text-ink-300',
+                'md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-[15px]',
+                on
+                  ? 'text-brand-400 md:bg-brand-500/15 md:text-brand-300'
+                  : 'text-ink-500 active:text-ink-300 md:text-ink-300 md:hover:bg-ink-900 md:hover:text-ink-100',
               )}
             >
-              <Icon size={22} strokeWidth={on ? 2.4 : 2} />
+              <Icon size={22} strokeWidth={on ? 2.4 : 2} className="md:size-5" />
               {tab.label}
             </button>
           );

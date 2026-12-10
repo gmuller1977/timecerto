@@ -116,7 +116,7 @@ export function JogosPage() {
   const mostraAnteriores = verAnteriores || filtrando;
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">{pro ? 'Jogo' : 'Agenda'}</h1>
@@ -178,7 +178,7 @@ export function JogosPage() {
           />
         </section>
       ) : (
-        <div className="flex gap-2">
+        <div className="flex gap-2 md:max-w-xl">
           <Button
             size="lg"
             className="flex-1 whitespace-nowrap px-3"
@@ -228,7 +228,7 @@ export function JogosPage() {
             <p className="mb-2 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
               {pro ? 'Próximos jogos' : 'Próximos dias'} ({proximos.length})
             </p>
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
               {proximos.map((j) => (
                 <CartaoJogo
                   key={j.id}
@@ -267,7 +267,7 @@ export function JogosPage() {
                 Anteriores ({anteriores.length})
               </button>
               {mostraAnteriores && (
-                <div className="mt-2 flex flex-col gap-2">
+                <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
                   {anteriores.map((j) => (
                     <CartaoJogo
                       key={j.id}

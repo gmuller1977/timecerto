@@ -284,6 +284,8 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               )}
               {/* O link só de convidados saiu da tela em 05/10/2026 (pedido do Guilherme):
                   o link do jogo já serve aos dois. Os links antigos continuam abrindo */}
+              {/* Tablet e computador: os dois botões lado a lado */}
+              <div className="md:grid md:grid-cols-2 md:gap-2">
               <Button
                 className="mt-2 w-full"
                 onClick={() =>
@@ -303,6 +305,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 <MessageCircle size={17} />
                 Mandar a lista no grupo
               </Button>
+              </div>
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
                 As respostas dos links entram na lista de confirmados e atualizam sozinhas.
               </p>

@@ -137,7 +137,7 @@ export function RosterPage() {
   const aberto = editing && players.find((p) => p.id === editing.id);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-4">
         <h1 className="text-2xl font-bold tracking-tight">Atletas</h1>
         <button
@@ -315,7 +315,7 @@ function Pendentes({
       <p className="mb-2 text-[11px] font-semibold tracking-wide text-amber-300 uppercase">
         Aguardando aprovação ({players.length})
       </p>
-      <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
         {players.map((p) => {
           const age = p.birthDate ? ageOn(p.birthDate) : null;
           const sport = Object.keys(p.skills)[0] as SportId | undefined;
@@ -408,7 +408,7 @@ function Secao({
       <p className="mb-2 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
         {titulo} ({players.length})
       </p>
-      <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
         {players.map((p) => (
           <RosterRow key={p.id} player={p} onOpen={() => onOpen(p)} />
         ))}
