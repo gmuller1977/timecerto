@@ -9,9 +9,25 @@
  */
 
 export const LIMITE_MENSALISTAS_GRATIS = 20;
-export const PRECO_DO_PLANO_CENTS = 1490;
-/** VIP (migração 037): tudo do Pago + o modo profissional */
-export const PRECO_DO_VIP_CENTS = 2490;
+/** Amador, por grupo (preços do Guilherme em 10/12/2026; antes R$ 14,90) */
+export const PRECO_DO_PLANO_CENTS = 1990;
+/** Profissional, menor faixa (1 time). Antes VIP R$ 24,90 */
+export const PRECO_DO_VIP_CENTS = 2990;
+
+/**
+ * Profissional é por CONTA, pela quantidade de times do dono (10/12/2026):
+ * 1 time R$ 29,90, até 3 R$ 49,90, mais de 3 R$ 69,90. A mesma conta de
+ * preco_do_plano na migração 046.
+ */
+export const FAIXAS_DO_PROFISSIONAL = [
+  { ate: 1, rotulo: '1 time', cents: 2990 },
+  { ate: 3, rotulo: 'Até 3 times', cents: 4990 },
+  { ate: Infinity, rotulo: 'Mais de 3 times', cents: 6990 },
+] as const;
+
+export function precoDoProfissional(times: number): number {
+  return FAIXAS_DO_PROFISSIONAL.find((f) => Math.max(times, 1) <= f.ate)!.cents;
+}
 
 export interface PlanoDoGrupo {
   testeAte: string | null;

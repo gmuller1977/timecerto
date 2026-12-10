@@ -12,8 +12,15 @@ import {
   type Assinatura,
   type CloudGroup,
 } from '@/lib/cloud';
-import { LIMITE_MENSALISTAS_GRATIS, PRECO_DO_PLANO_CENTS, PRECO_DO_VIP_CENTS, situacaoDoPlano } from '@/lib/plano';
+import {
+  FAIXAS_DO_PROFISSIONAL,
+  LIMITE_MENSALISTAS_GRATIS,
+  PRECO_DO_PLANO_CENTS,
+  PRECO_DO_VIP_CENTS,
+  situacaoDoPlano,
+} from '@/lib/plano';
 import { formatBRL } from '@/lib/utils';
+import { PagarPorPix } from '@/components/cloud/PagarPorPix';
 
 const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
@@ -50,30 +57,30 @@ export function PlanoDoGrupo() {
   const titulo =
     sit.tipo === 'cortesia'
       ? pro
-        ? 'VIP · cortesia'
-        : 'Plano pago · cortesia'
+        ? 'Profissional · cortesia'
+        : 'Amador · cortesia'
       : sit.tipo === 'vip'
-        ? 'VIP'
+        ? 'Profissional'
         : sit.tipo === 'teste_vip'
-          ? 'Teste do VIP'
+          ? 'Teste do Profissional'
           : sit.tipo === 'pago'
-            ? 'Plano pago'
+            ? 'Amador'
             : sit.tipo === 'teste'
-              ? 'Teste do plano pago'
+              ? 'Teste do Amador'
               : pro
-                ? 'Sem VIP'
+                ? 'Sem o Profissional'
                 : 'Plano grátis';
   const detalhe =
     sit.tipo === 'cortesia'
       ? 'Tudo liberado, sem prazo.'
       : sit.tipo === 'vip' || sit.tipo === 'pago'
-        ? `Assinatura em dia até ${data(sit.ate!)}.`
+        ? `Plano em dia até ${data(sit.ate!)}.`
         : sit.tipo === 'teste_vip'
-          ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. O teste é um só por conta e vale para todos os seus times. Depois, sem o VIP, os times ficam só para consulta — nada se perde, só trava.`
+          ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. O teste é um só por conta e vale para todos os seus times. Depois, sem o Profissional, os times ficam só para consulta — nada se perde, só trava.`
           : sit.tipo === 'teste'
-            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem assinatura, o grupo passa para o grátis — nada se perde, só trava.`
+            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem o pagamento, o grupo passa para o grátis — nada se perde, só trava.`
             : pro
-              ? `O teste do VIP terminou${group.plano.vipTesteAte ? ` em ${data(group.plano.vipTesteAte)}` : ''}. O time fica só para consulta: dá para ver elenco, jogos e estatísticas, mas criar jogo e escalar pedem o VIP.`
+              ? `O teste do VIP terminou${group.plano.vipTesteAte ? ` em ${data(group.plano.vipTesteAte)}` : ''}. O time fica só para consulta: dá para ver elenco, jogos e estatísticas, mas criar jogo e escalar pedem o Profissional.`
               : `Financeiro só para consulta, um administrador e até 20 mensalistas. Nada do que já existe se perdeu.`;
 
   const quem = pro ? 'atletas' : 'mensalistas';
@@ -99,7 +106,7 @@ export function PlanoDoGrupo() {
   ];
   // VIP (migração 037): tudo do Pago + o modo profissional
   const vip = [
-    { t: 'Tudo do Pago', ok: true },
+    { t: 'Um pagamento para todos os seus times, com a mesma data', ok: true },
     { t: 'Modo profissional: elenco com categoria e naipe, escalação e scout por atleta', ok: true },
     { t: 'Amistosos e campeonatos', ok: true },
     { t: '30 dias de teste, uma vez por conta', ok: true },
@@ -115,7 +122,7 @@ export function PlanoDoGrupo() {
   // O teste sempre aparece com a data — inclusive para quem já assinou ou é cortesia
   // No time profissional, o teste que importa é o do VIP (migração 037)
   const testeIso = pro ? group.plano.vipTesteAte : group.plano.testeAte;
-  const nomeDoTeste = pro ? 'Teste do VIP' : 'Teste do plano pago';
+  const nomeDoTeste = pro ? 'Teste do Profissional' : 'Teste do Amador';
   const linhaDoTeste =
     testeIso && !(pro && sit.tipo === 'gratis')
       ? new Date(testeIso) > new Date()
@@ -179,6 +186,12 @@ export function PlanoDoGrupo() {
         <p className={`mt-0.5 text-xs leading-relaxed ${sit.premium ? 'text-brand-100/80' : 'text-amber-100/80'}`}>
           {detalhe}
         </p>
+        {(sit.tipo === 'pago' || sit.tipo === 'vip') && sit.dias !== null && sit.dias <= 7 && (
+          <p className="mt-1 text-xs font-semibold text-amber-200">
+            {sit.dias <= 1 ? 'Vence amanhã' : `Vence em ${sit.dias} dias`}. Pague e mande o comprovante abaixo para
+            não travar.
+          </p>
+        )}
         {linhaDoTeste && sit.tipo !== 'teste' && sit.tipo !== 'teste_vip' && (
           <p className={`mt-1 text-xs ${sit.premium ? 'text-brand-100/70' : 'text-amber-100/70'}`}>{linhaDoTeste}</p>
         )}
@@ -195,21 +208,26 @@ export function PlanoDoGrupo() {
       <div className="mt-3 flex flex-col gap-2">
         {cartao({ nome: 'Grátis', preco: 'R$ 0', lista: gratis, atual: atual === 'gratis' })}
         {cartao({
-          nome: 'Pago',
+          nome: 'Amador',
           preco: `${formatBRL(PRECO_DO_PLANO_CENTS)} por mês, para o grupo todo`,
           lista: pago,
           atual: atual === 'pago',
         })}
         {cartao({
-          nome: 'VIP',
-          preco: `${formatBRL(PRECO_DO_VIP_CENTS)} por mês`,
+          nome: 'Profissional',
+          preco: FAIXAS_DO_PROFISSIONAL.map((f) => `${f.rotulo}: ${formatBRL(f.cents)}`).join(' · ') + ' por mês',
           lista: vip,
           atual: atual === 'vip',
         })}
       </div>
 
+      {/*
+        Pix com comprovante (046). A assinatura do Mercado Pago (038) saiu da
+        tela até ser terminada — decisão do Guilherme em 10/12/2026. O
+        componente Assinar continua abaixo para religar.
+      */}
       {sit.tipo !== 'cortesia' && (
-        <Assinar group={group} pro={pro} souDono={souDono} email={session.user.email ?? ''} />
+        <PagarPorPix groupId={group.id} pro={pro} souDono={souDono} />
       )}
     </section>
   );
@@ -220,8 +238,12 @@ export function PlanoDoGrupo() {
  * quem libera o plano é o aviso do Mercado Pago (Edge Function mp-webhook),
  * não esta tela — por isso, depois de pagar, o plano pode levar alguns
  * segundos para aparecer.
+ *
+ * FORA DA TELA desde 10/12/2026 (decisão do Guilherme): só volta quando a
+ * assinatura estiver testada de ponta a ponta. Exportado para não virar
+ * código morto no build.
  */
-function Assinar({
+export function Assinar({
   group,
   pro,
   souDono,

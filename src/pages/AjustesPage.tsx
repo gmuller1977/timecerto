@@ -42,6 +42,9 @@ const AvisosDoAdmin = lazy(() => import('@/components/cloud/Avisos').then((m) =>
 const CoresDasPosicoes = lazy(() =>
   import('@/components/cloud/CoresDasPosicoes').then((m) => ({ default: m.CoresDasPosicoes })),
 );
+const AtalhoDoPainel = lazy(() =>
+  import('@/components/cloud/AtalhoDoPainel').then((m) => ({ default: m.AtalhoDoPainel })),
+);
 const SairDaConta = lazy(() => import('@/components/cloud/SairDaConta').then((m) => ({ default: m.SairDaConta })));
 const ExcluirGrupo = lazy(() => import('@/components/cloud/ExcluirGrupo').then((m) => ({ default: m.ExcluirGrupo })));
 
@@ -200,6 +203,12 @@ export function AjustesPage() {
           </Link>
         ))}
       </nav>
+      {/* Só aparece para o superadmin da plataforma (046) */}
+      {hasSavedSession() && (
+        <Suspense fallback={null}>
+          <AtalhoDoPainel />
+        </Suspense>
+      )}
     </div>
   );
 }

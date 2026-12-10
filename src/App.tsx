@@ -42,6 +42,7 @@ const FinanceiroPage = lazy(() =>
 const GuestScoutPage = lazy(() =>
   import('@/pages/GuestScoutPage').then((m) => ({ default: m.GuestScoutPage })),
 );
+const PlataformaPage = lazy(() => import('@/pages/PlataformaPage').then((m) => ({ default: m.PlataformaPage })));
 const AoVivoPage = lazy(() => import('@/pages/AoVivoPage').then((m) => ({ default: m.AoVivoPage })));
 const GuestAthletePage = lazy(() =>
   import('@/pages/GuestAthletePage').then((m) => ({ default: m.GuestAthletePage })),
@@ -182,6 +183,8 @@ export default function App() {
               {/* Ajustes em seções (06/10/2026): o menu e uma tela por assunto */}
               <Route path="/ajustes" element={<AjustesPage />} />
               <Route path="/ajustes/:secao" element={<SecaoDosAjustesPage />} />
+              {/* Painel da plataforma (046): só o superadmin — o banco confere */}
+              <Route path="/plataforma" element={<PlataformaPage />} />
             </Route>
           </Route>
           {/* Links do WhatsApp — abertos por quem não tem conta */}

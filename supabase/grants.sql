@@ -27,3 +27,9 @@ end $$;
 
 -- Sem política RLS: só as funções security definer e as Edge Functions mexem
 grant select, insert, update, delete on public.vip_teste to service_role;
+grant select, insert, update, delete on public.plataforma_admins to service_role;
+grant select, insert, update, delete on public.plataforma_config to service_role;
+
+-- Comprovantes do plano (046): o app só lê; gravar é pelas funções
+grant select on public.comprovantes_plano to authenticated;
+grant select, insert, update, delete on public.comprovantes_plano to service_role;
