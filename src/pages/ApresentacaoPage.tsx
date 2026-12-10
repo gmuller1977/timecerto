@@ -79,7 +79,7 @@ export function ApresentacaoPage() {
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-12 pb-16 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
           <div className="text-center lg:text-left">
             <p className="inline-flex items-center gap-2 rounded-full border border-brand-700/60 bg-brand-500/10 px-3 py-1 text-xs font-semibold text-brand-300">
-              🏐 Para quem organiza vôlei
+              🏐 Para turmas, técnicos e clubes de vôlei
             </p>
             <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[1.05] tracking-tight text-ink-50 sm:text-6xl">
               Organize o vôlei <span className="text-brand-400">sem correr atrás</span> de ninguém.
@@ -91,7 +91,7 @@ export function ApresentacaoPage() {
             <div className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:flex-row lg:mx-0">
               <button
                 onClick={comecar}
-                className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-500 px-6 text-base font-bold text-ink-950 shadow-lg shadow-brand-500/20 active:scale-[0.98]"
+                className="flex h-14 items-center sm:flex-1 justify-center gap-2 rounded-2xl bg-brand-500 px-6 text-base font-bold text-ink-950 shadow-lg shadow-brand-500/20 active:scale-[0.98]"
               >
                 Testar 30 dias grátis <ArrowRight size={18} />
               </button>
@@ -110,6 +110,21 @@ export function ApresentacaoPage() {
                 </li>
               ))}
             </ul>
+            <div className="mx-auto mt-8 grid max-w-xl gap-3 text-left sm:grid-cols-2 lg:mx-0">
+              <Caminho
+                titulo="Organizo o vôlei da turma"
+                texto="Lista, sorteio e caixa"
+                preco="R$ 19,90/mês"
+                onClick={() => irPara('amador')}
+              />
+              <Caminho
+                titulo="Sou técnico, time ou clube"
+                texto="Elenco, escalação e scout"
+                preco="a partir de R$ 29,90/mês"
+                destaque
+                onClick={() => irPara('profissional')}
+              />
+            </div>
             {links.map((c) => (
               <button
                 key={c}
@@ -152,7 +167,7 @@ export function ApresentacaoPage() {
       </section>
 
       {/* 3. Solução: três benefícios */}
-      <section className="mx-auto w-full max-w-6xl px-5 py-20">
+      <section id="amador" className="mx-auto w-full max-w-6xl scroll-mt-16 px-5 py-20">
         <Titulo etiqueta="Como o TimeCerto resolve" titulo="Três problemas a menos, toda semana" />
         <div className="mt-12 flex flex-col gap-14">
           <Beneficio
@@ -198,48 +213,83 @@ export function ApresentacaoPage() {
       {/* 4. A conta */}
       <Conta onComecar={comecar} />
 
-      {/* 5. Profissional */}
-      <section className="mx-auto w-full max-w-6xl px-5 py-20">
-        <div className="grid items-center gap-10 lg:grid-cols-2">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-brand-300">Para técnicos e clubes</p>
-            <h2 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-ink-50 sm:text-4xl">
-              Seu scout inteiro no celular, da base ao adulto.
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-ink-300">
-              Elenco, escalação e scout por atleta num lugar só, pensados para a beira da quadra. Sem
-              prancheta, sem planilha depois do jogo.
+      {/* 5. Profissional: técnicos e times */}
+      <section id="profissional" className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-brand-900/50 via-ink-950 to-ink-950">
+        <div className="pointer-events-none absolute -top-32 right-0 h-[420px] w-[620px] rounded-full bg-brand-500/10 blur-3xl" />
+        <div className="relative mx-auto w-full max-w-6xl px-5 py-20">
+          <div className="text-center">
+            <p className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-3 py-1 text-xs font-bold text-ink-950">
+              Modo Profissional · para técnicos e times
             </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            <h2 className="mx-auto mt-4 max-w-3xl text-4xl font-extrabold leading-tight tracking-tight text-ink-50 sm:text-5xl">
+              O scout que o seu time merece, <span className="text-brand-400">na palma da mão.</span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-ink-300">
+              Elenco, escalação e scout por atleta num lugar só, feitos para a beira da quadra. Da base ao
+              adulto, do treino à final.
+            </p>
+          </div>
+
+          {/* A dor do técnico */}
+          <div className="mx-auto mt-10 grid max-w-4xl gap-3 sm:grid-cols-3">
+            {[
+              ['Prancheta e papel', 'que molham, somem e não viram número.'],
+              ['Planilha depois do jogo', 'horas passando o scout a limpo.'],
+              ['Feedback no achismo', 'sem dado para mostrar ao atleta onde melhorar.'],
+            ].map(([t, x]) => (
+              <div key={t} className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-4">
+                <X size={18} className="mt-0.5 shrink-0 text-red-300" />
+                <p className="text-sm text-ink-300">
+                  <b className="text-ink-50">{t}</b> {x}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-14 grid items-center gap-12 lg:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
               {(
                 [
-                  [ClipboardList, 'Elenco por categoria e naipe', 'Sub-13 ao Master, com posição, altura e peso.'],
-                  [BarChart3, 'Scout por atleta', 'Ataque, bloqueio, ace e erro, ponto a ponto.'],
-                  [QrCode, 'Scout pelo link', 'O auxiliar marca no celular dele; você acompanha ao vivo.'],
-                  [FileText, 'Relatório em PDF', 'Gráficos da partida para comissão e atletas.'],
-                  [ShieldCheck, 'Escalação conferida', 'P1 a P6 com líbero; o app confere o sistema.'],
-                  [Bell, 'Funciona sem sinal', 'O scout não para se a internet do ginásio cair.'],
+                  [ClipboardList, 'Elenco por categoria e naipe', 'Sub-13 ao Master, masculino e feminino, com posição, altura e peso. A categoria é sugerida pelo ano de nascimento, como a federação conta.'],
+                  [ShieldCheck, 'Escalação conferida', 'Monte a quadra de P1 a P6 com líbero e reservas. O app confere o sistema (5x1, 4x2, 6x2) e se os levantadores estão opostos.'],
+                  [BarChart3, 'Scout por atleta', 'Ataque, bloqueio, ace e erro de cada atleta, com rodízio e substituições acompanhados ponto a ponto.'],
+                  [QrCode, 'O auxiliar marca, você comanda', 'Passe o scout para o celular do auxiliar por um link, sem conta. Você acompanha o jogo ao vivo do banco.'],
+                  [FileText, 'Relatório em PDF', 'Ao apito final, o relatório com gráficos de cada fundamento, pronto para comissão, atletas e pais.'],
+                  [Bell, 'Não para sem sinal', 'Ginásio sem internet não é problema: o scout continua e sobe quando a conexão voltar.'],
                 ] as [LucideIcon, string, string][]
               ).map(([Icone, t, x]) => (
-                <div key={t} className="flex gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-300">
-                    <Icone size={18} />
+                <div key={t} className="rounded-2xl border border-ink-800 bg-ink-900/80 p-5">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-ink-950">
+                    <Icone size={20} />
                   </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-ink-50">{t}</h3>
-                    <p className="text-sm leading-relaxed text-ink-400">{x}</p>
-                  </div>
+                  <h3 className="mt-3 text-base font-bold text-ink-50">{t}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-400">{x}</p>
                 </div>
               ))}
             </div>
-            <button
-              onClick={comecar}
-              className="mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 px-6 text-base font-bold text-ink-950 active:scale-[0.98] sm:w-auto"
-            >
-              Testar no meu time <ArrowRight size={18} />
-            </button>
+            <div className="flex flex-col gap-5">
+              <Quadra />
+              <Relatorio />
+            </div>
           </div>
-          <Quadra />
+
+          {/* Faixas de preço do profissional, já aqui */}
+          <div className="mx-auto mt-14 max-w-4xl rounded-3xl border-2 border-brand-500 bg-ink-900 p-6 sm:p-8">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <h3 className="text-2xl font-extrabold tracking-tight text-ink-50">Um preço para cada tamanho de time</h3>
+              <p className="text-sm text-ink-400">Grupo = um time ou uma categoria. Atletas usam de graça.</p>
+            </div>
+            <FaixasPro />
+            <div className="mt-6 flex flex-col items-center gap-2">
+              <button
+                onClick={comecar}
+                className="flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-brand-500 text-base font-bold text-ink-950 shadow-lg shadow-brand-500/20 active:scale-[0.98]"
+              >
+                Testar no meu time por 30 dias <ArrowRight size={18} />
+              </button>
+              <p className="text-xs text-ink-500">Sem cartão. Seu elenco fica guardado mesmo se não assinar.</p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -280,25 +330,16 @@ export function ApresentacaoPage() {
               </button>
             </div>
 
-            <div className="flex flex-col rounded-3xl border border-ink-700 bg-ink-900 p-7">
+            <div className="relative flex flex-col rounded-3xl border-2 border-brand-500 bg-ink-900 p-7 shadow-xl shadow-brand-500/10">
+              <span className="absolute -top-3 left-7 rounded-full bg-brand-500 px-3 py-0.5 text-xs font-bold text-ink-950">
+                Técnicos, times e clubes
+              </span>
               <p className="text-lg font-bold text-ink-50">Profissional</p>
               <p className="mt-1 text-sm text-ink-400">
                 Elenco, escalação, scout por atleta e relatório em PDF. O preço acompanha quantos grupos
                 (times ou categorias) você comanda.
               </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {[
-                  ['1 grupo', '29,90', 'Um time ou uma categoria'],
-                  ['Até 3 grupos', '49,90', 'Ex.: Sub-15, Sub-17 e adulto'],
-                  ['Mais de 3 grupos', '69,90', 'Clubes e escolinhas'],
-                ].map(([n, v, d]) => (
-                  <div key={n} className="rounded-2xl border border-ink-700 bg-ink-950/50 p-4">
-                    <p className="text-sm font-semibold text-ink-100">{n}</p>
-                    <Preco valor={v} pequeno />
-                    <p className="mt-1 text-xs text-ink-400">{d}</p>
-                  </div>
-                ))}
-              </div>
+              <FaixasPro />
               <ul className="mt-6 grid gap-2.5 text-sm text-ink-200 sm:grid-cols-2">
                 {[
                   'Elenco com categoria e naipe',
@@ -313,7 +354,7 @@ export function ApresentacaoPage() {
               </ul>
               <button
                 onClick={comecar}
-                className="mt-7 h-14 w-full rounded-2xl border border-brand-500 text-base font-bold text-brand-300 active:scale-[0.98] lg:mt-auto"
+                className="mt-7 h-14 w-full rounded-2xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98] lg:mt-auto"
               >
                 Testar 30 dias grátis
               </button>
@@ -418,6 +459,104 @@ const PERGUNTAS: [string, string][] = [
     'Você tem 5 dias para renovar depois do vencimento. Passado esse prazo, o grupo fica só para consulta, mas nada se apaga: os dados continuam guardados até você assinar de novo.',
   ],
 ];
+
+function Caminho({
+  titulo,
+  texto,
+  preco,
+  destaque,
+  onClick,
+}: {
+  titulo: string;
+  texto: string;
+  preco: string;
+  destaque?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={
+        'flex items-center justify-between gap-3 rounded-2xl border p-4 text-left active:scale-[0.98] ' +
+        (destaque ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700 bg-ink-900/70')
+      }
+    >
+      <span className="min-w-0">
+        <span className="block text-sm font-bold text-ink-50">{titulo}</span>
+        <span className="block text-xs text-ink-400">{texto}</span>
+        <span className="mt-1 block text-xs font-semibold text-brand-300">{preco}</span>
+      </span>
+      <ArrowRight size={18} className="shrink-0 text-brand-300" />
+    </button>
+  );
+}
+
+/** As três faixas do Profissional, pelo número de grupos do dono */
+function FaixasPro() {
+  return (
+    <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      {[
+        ['1 grupo', '29,90', 'Um time ou uma categoria', false],
+        ['Até 3 grupos', '49,90', 'Ex.: Sub-15, Sub-17 e adulto', true],
+        ['Mais de 3 grupos', '69,90', 'Clubes e escolinhas', false],
+      ].map(([n, v, d, rec]) => (
+        <div
+          key={n as string}
+          className={
+            'relative rounded-2xl border p-4 ' +
+            (rec ? 'border-brand-500 bg-brand-500/10' : 'border-ink-700 bg-ink-950/50')
+          }
+        >
+          {rec && (
+            <span className="absolute -top-2.5 right-3 rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-bold text-ink-950">
+              Ideal para escolinhas
+            </span>
+          )}
+          <p className="text-sm font-semibold text-ink-100">{n}</p>
+          <Preco valor={v as string} pequeno />
+          <p className="mt-1 text-xs text-ink-400">{d}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Ilustração do relatório da partida em PDF (números fictícios) */
+function Relatorio() {
+  const linhas: [string, number, number][] = [
+    ['Ataque', 14, 70],
+    ['Bloqueio', 5, 25],
+    ['Saque (ace)', 4, 20],
+    ['Erros', 6, 30],
+  ];
+  return (
+    <div className="mx-auto w-full max-w-sm rounded-3xl border border-ink-800 bg-ink-900 p-5 shadow-2xl shadow-black/40" aria-hidden="true">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-bold text-ink-50">Relatório · Sub-17 feminino</p>
+        <span className="flex items-center gap-1 rounded-full bg-ink-800 px-2 py-0.5 text-[11px] font-semibold text-ink-300">
+          <FileText size={12} /> PDF
+        </span>
+      </div>
+      <p className="mt-0.5 text-xs text-ink-400">Camisa 7 · Ponteira · 3 sets</p>
+      <div className="mt-4 flex flex-col gap-2.5">
+        {linhas.map(([n, v, w]) => (
+          <div key={n} className="text-xs">
+            <div className="flex justify-between text-ink-300">
+              <span>{n}</span>
+              <b className="text-ink-50">{v}</b>
+            </div>
+            <div className="mt-1 h-2 rounded-full bg-ink-800">
+              <div
+                className={'h-2 rounded-full ' + (n === 'Erros' ? 'bg-red-400/70' : 'bg-brand-500')}
+                style={{ width: `${w}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Titulo({ etiqueta, titulo }: { etiqueta: string; titulo: string }) {
   return (
