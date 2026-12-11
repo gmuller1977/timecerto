@@ -109,7 +109,7 @@ export function NovoGrupoPage() {
             {primeiroGrupo ? 'Crie o seu grupo' : 'Cadastrar novo grupo'}
           </h1>
           <p className="mt-0.5 text-sm text-ink-400">
-            {primeiroGrupo ? 'É o primeiro passo para começar' : 'Tipo, esporte e nome. O resto se ajusta depois.'}
+            {primeiroGrupo ? 'É o primeiro passo para começar' : SPORT_LIST_ATIVOS.length > 1 ? 'Tipo, esporte e nome. O resto se ajusta depois.' : 'Tipo e nome. O resto se ajusta depois.'}
           </p>
         </div>
       </header>
