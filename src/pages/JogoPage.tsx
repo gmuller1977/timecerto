@@ -841,9 +841,17 @@ function Confirmados({
         <ConvocacaoSheet
           jogo={jogo}
           onFechar={() => setConvocando(false)}
-          onSalvar={(ids) => {
+          onSalvar={(ids, pedirConfirmacao) => {
             // Mexer na convocação desfaz a finalização: a lista final muda
             editarJogo(jogo.id, { convocados: ids, convocacaoFinal: null });
+            // Sem pedir confirmação (11/12/2026): o técnico decide, e os
+            // escolhidos já entram confirmados
+            if (!pedirConfirmacao) {
+              for (const id of ids) {
+                const c = jogo.confirmations.find((x) => x.playerId === id);
+                if (c?.status !== 'confirmado') responder(jogo.id, id, 'confirmado');
+              }
+            }
             setConvocando(false);
           }}
         />
@@ -1300,9 +1308,12 @@ function ConvocacaoSheet({
 }: {
   jogo: Jogo;
   onFechar: () => void;
-  onSalvar: (ids: string[]) => void;
+  onSalvar: (ids: string[], pedirConfirmacao: boolean) => void;
 }) {
   const cadastro = useAppStore((s) => s.players);
+  // Pedir confirmação (padrão): o atleta confirma no link. Desligado, os
+  // convocados já entram confirmados (pedido do Guilherme, 11/12/2026)
+  const [pedirConfirmacao, setPedirConfirmacao] = useState(true);
   const elenco = useMemo(
     () =>
       cadastro
@@ -1413,6 +1424,23 @@ function ConvocacaoSheet({
             ))}
           </div>
         </div>
+        <label className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
+          <span>
+            <span className="block text-[14px] text-ink-50">Pedir confirmação dos atletas</span>
+            <span className="block text-[11px] text-ink-500">
+              {pedirConfirmacao
+                ? 'Cada convocado confirma presença pelo link'
+                : 'Os convocados já entram confirmados'}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={pedirConfirmacao}
+            onChange={(e) => setPedirConfirmacao(e.target.checked)}
+            className="size-5 shrink-0 accent-brand-500"
+            aria-label="Pedir confirmação dos atletas"
+          />
+        </label>
         {tiradosQueConfirmaram > 0 && (
           <p className="mt-3 text-xs leading-relaxed text-amber-200">
             {tiradosQueConfirmaram === 1
@@ -1426,7 +1454,7 @@ function ConvocacaoSheet({
           </Button>
           <Button
             className="flex-1"
-            onClick={() => onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id))}
+            onClick={() => onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id), pedirConfirmacao)}
           >
             Salvar convocação
           </Button>
