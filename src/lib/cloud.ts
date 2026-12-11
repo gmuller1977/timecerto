@@ -1501,7 +1501,16 @@ async function tirarJogosExcluidos(groupId: string) {
   const partidas = new Set(useMatchStore.getState().matches.map((m) => m.jogoId).filter(Boolean));
   const candidatos = useJogoStore
     .getState()
-    .jogos.filter((j) => j.remoteId && j.status === 'aberto' && !jogoNaoEnviado(j) && !j.sorteio && !partidas.has(j.id));
+    .jogos.filter(
+      (j) =>
+        j.remoteId &&
+        // Cancelado também (11/12/2026): o administrador pode apagar na base um
+        // cancelado de teste, e ele não pode continuar em Anteriores nos aparelhos
+        (j.status === 'aberto' || j.status === 'cancelado') &&
+        !jogoNaoEnviado(j) &&
+        !j.sorteio &&
+        !partidas.has(j.id),
+    );
   if (candidatos.length === 0) return;
   const ids = candidatos.map((j) => j.remoteId!);
   const existem = new Set<string>();
