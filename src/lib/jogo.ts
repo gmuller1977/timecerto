@@ -20,6 +20,7 @@ export function novoJogo(input: {
   vagas: number | null;
   cobraDiaria?: boolean;
   competicao?: Jogo['competicao'];
+  convocados?: string[] | null;
   promoverEm?: string | null;
   preferenciaPermanente?: boolean;
   remoteId?: string;

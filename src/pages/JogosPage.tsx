@@ -263,7 +263,7 @@ export function JogosPage() {
                   {pro
                     ? filtrando
                       ? 'Nenhum jogo próximo com esses filtros.'
-                      : 'Nenhum jogo marcado. Crie o próximo para marcar quem vem e sortear.'
+                      : 'Nenhum jogo marcado. Crie o próximo para convocar ou convidar os atletas.'
                     : filtrando
                       ? 'Nenhum dia próximo com esses filtros.'
                       : 'Nenhum dia de jogo marcado. Crie o próximo para marcar quem vem e sortear.'}
@@ -424,6 +424,7 @@ function CartaoJogo({
           {jogo.competicao ? (
             <span className={cn('shrink-0 font-medium', jogo.competicao === 'campeonato' ? 'text-amber-300' : 'text-brand-300')}>
               {NOME_DA_COMPETICAO[jogo.competicao]}
+              <span className="font-normal text-ink-500"> · {jogo.convocados != null ? 'Convocação' : 'Convite'}</span>
             </span>
           ) : (
             <span className="shrink-0 font-medium text-ink-300">{esporte.name}</span>
@@ -443,7 +444,7 @@ function CartaoJogo({
           </span>
         )}
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-400">
-          <SeloStatus status={status} />
+          <SeloStatus status={status} convocacao={jogo.convocados != null} />
           <span>
             <strong className="text-ink-200">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
             {jogo.vagas != null && ` de ${jogo.vagas}`}

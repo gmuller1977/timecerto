@@ -117,7 +117,8 @@ function Pagina({
    */
   const players = useMemo(() => {
     const ativos = allPlayers.filter((p) => !p.pending);
-    if (!pro) return ativos;
+    // Convite (lista aberta) ou amador: todo o cadastro
+    if (!pro || jogo.convocados == null) return ativos;
     const conv = new Set(jogo.convocados ?? []);
     return ativos.filter((p) => conv.has(p.id));
   }, [allPlayers, pro, jogo.convocados]);
@@ -394,6 +395,7 @@ function Pagina({
             {jogo.competicao ? (
               <span className={jogo.competicao === 'campeonato' ? 'text-amber-300' : 'text-brand-300'}>
                 {NOME_DA_COMPETICAO[jogo.competicao]}
+                <span className="text-ink-500"> · {jogo.convocados != null ? 'Convocação' : 'Convite'}</span>
               </span>
             ) : (
               <span className="text-ink-300">{SPORTS[jogo.sport].name}</span>
@@ -421,11 +423,14 @@ function Pagina({
       </header>
 
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-300">
-        <SeloStatus status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })} />
+        <SeloStatus
+          status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })}
+          convocacao={jogo.convocados != null}
+        />
         <span>
         <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
-        {pro
-          ? jogo.convocados?.length
+        {pro && jogo.convocados != null
+          ? jogo.convocados.length
             ? ` de ${jogo.convocados.length} ${jogo.convocados.length === 1 ? 'convocado' : 'convocados'}`
             : ''
           : jogo.vagas != null
@@ -723,6 +728,8 @@ function Confirmados({
   const pro = useAppStore((s) => s.mode) === 'profissional';
   const editarJogo = useJogoStore((s) => s.editarJogo);
   const [convocando, setConvocando] = useState(false);
+  // Profissional: convocação (o técnico escolhe) ou convite (lista aberta)
+  const convocacao = pro && jogo.convocados != null;
   const alternar = useJogoStore((s) => s.alternar);
   const responder = useJogoStore((s) => s.responder);
   const [query, setQueryState] = useState(buscaGuardada);
@@ -790,7 +797,7 @@ function Confirmados({
     if (!avulso.trim()) return;
     const p = addPlayer({ name: avulso, skill: 3, kind: 'convidado' });
     // Profissional: o atleta convidado entra também na convocação
-    if (pro) editarJogo(jogo.id, { convocados: [...(jogo.convocados ?? []), p.id] });
+    if (convocacao) editarJogo(jogo.id, { convocados: [...(jogo.convocados ?? []), p.id] });
     responder(jogo.id, p.id, 'confirmado');
     setAvulso('');
     setAvulsoOpen(false);
@@ -798,7 +805,7 @@ function Confirmados({
 
   const onToggle = (id: string) => editavel && alternar(jogo.id, id);
 
-  const convocacao = pro && (
+  const blocoConvocacao = convocacao && (
     <>
       {convocando && (
         <ConvocacaoSheet
@@ -841,16 +848,16 @@ function Confirmados({
     </>
   );
 
-  // Profissional sem convocação: só o convite para convocar
-  if (pro && !jogo.convocados?.length) return <>{convocacao}</>;
+  // Convocação vazia: só o pedido para convocar
+  if (convocacao && !jogo.convocados?.length) return <>{blocoConvocacao}</>;
 
   return (
     <>
-      {convocacao}
+      {blocoConvocacao}
       <div className="mt-5 flex items-center justify-between">
         <p className="text-sm text-ink-400">
           <strong className="text-ink-100">{confirmados}</strong> de {players.length}{' '}
-          {pro ? 'convocados confirmados' : 'marcados'}
+          {convocacao ? 'convocados confirmados' : 'marcados'}
         </p>
         {/* Sem "Marcar todos" (decisão do Guilherme em 07/11/2026): um toque
             confirmou o grupo inteiro e encheu as vagas em ordem alfabética.
@@ -921,7 +928,9 @@ function Confirmados({
             />
             <p className="mt-1 text-[11px] text-ink-500">
               {pro
-                ? 'Entra na convocação, já confirmado. Posição e dados você completa em Atletas.'
+                ? convocacao
+                  ? 'Entra na convocação, já confirmado. Posição e dados você completa em Atletas.'
+                  : 'Entra confirmado. Posição e dados você completa em Atletas.'
                 : 'Entra confirmado, como convidado. Nível e posição você completa em Atletas.'}
             </p>
             <div className="mt-3 flex gap-2">

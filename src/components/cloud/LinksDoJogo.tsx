@@ -121,12 +121,14 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   // Profissional (pedido do Guilherme, 11/12/2026): o técnico convoca, não
   // convida. Só o vocabulário muda; o fluxo dos links é o mesmo do amador
   const pro = useAppStore((s) => s.mode) === 'profissional';
-  // No profissional, o jogo é só dos convocados (11/12/2026)
+  // Convocação do profissional: o jogo é só dos convocados (11/12/2026).
+  // Convite (lista aberta): todo o cadastro, como no amador
+  const convocacao = pro && jogo.convocados != null;
   const players = useMemo(() => {
-    if (!pro) return cadastro;
+    if (!convocacao) return cadastro;
     const conv = new Set(jogo.convocados ?? []);
     return cadastro.filter((p) => conv.has(p.id));
-  }, [cadastro, pro, jogo.convocados]);
+  }, [cadastro, convocacao, jogo.convocados]);
   const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Pelada'));
@@ -302,7 +304,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                       ? ' · times publicados no link'
                       : ' · quem chega entra na fila de espera'}
                   </span>
-                  <span className="shrink-0 text-ink-500">{convitesAbertos ? 'Esconder' : pro ? 'Convocação e lista' : 'Convites e lista'}</span>
+                  <span className="shrink-0 text-ink-500">{convitesAbertos ? 'Esconder' : convocacao ? 'Convocação e lista' : 'Convites e lista'}</span>
                   <ChevronDown size={14} className={cn('shrink-0 text-ink-500 transition-transform', convitesAbertos && 'rotate-180')} />
                 </button>
               )}
@@ -314,10 +316,12 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               <div className="md:grid md:grid-cols-2 md:gap-2">
               <Button
                 className="mt-2 w-full"
-                disabled={pro && players.length === 0}
+                disabled={convocacao && players.length === 0}
                 onClick={() =>
                   convidar(
-                    pro
+                    pro && !convocacao
+                      ? `📣 *Convite · ${group.name}*\n${detalhes}\n\n✅ Quer jogar? Procure seu nome no link e confirme presença.\n\n👉 ${groupLink(group.code)}`
+                      : convocacao
                       ? `📣 *Convocação · ${group.name}*\n${detalhes}\n\n${players
                           .map((p) => `• ${nomeDeExibicao(p)}`)
                           .sort((a, b) => a.localeCompare(b, 'pt-BR'))
@@ -327,7 +331,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 }
               >
                 <MessageCircle size={17} />
-                {pro ? 'Enviar convocação' : 'Convidar para o jogo'}
+                {convocacao ? 'Enviar convocação' : 'Convidar para o jogo'}
               </Button>
               <Button
                 variant="secondary"
@@ -339,7 +343,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               </Button>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-                As respostas {pro ? 'da convocação' : 'dos links'} entram na lista de confirmados e atualizam sozinhas.
+                As respostas {convocacao ? 'da convocação' : 'dos links'} entram na lista de confirmados e atualizam sozinhas.
               </p>
               {/* Ação que desfaz (reabrir tira os times do link): botão de verdade, separado dos
                   convites, e não um link de 16 px colado neles (análise de navegação, 11/12/2026) */}

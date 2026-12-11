@@ -35,6 +35,14 @@ export function FormJogo({
   // No time (fase 2): o esporte é o vôlei, e o jogo é amistoso ou campeonato
   const pro = (useAppStore((s) => s.mode) ?? 'amador') === 'profissional';
   const [competicao, setCompeticao] = useState<TipoDeJogo>(jogo?.competicao ?? 'amistoso');
+  // Profissional (11/12/2026): convocação (o técnico escolhe) ou convite
+  // (lista aberta, o atleta se inscreve). Jogo novo nasce convocação
+  const [entrada, setEntrada] = useState<'convocacao' | 'convite'>(
+    jogo ? (jogo.convocados != null ? 'convocacao' : 'convite') : 'convocacao',
+  );
+  // Trocar para convocação mantém quem já estava convocado; convite apaga a lista
+  const convocadosDoForm = () =>
+    entrada === 'convite' ? null : jogo?.convocados ?? [];
   const settings = useAppStore((s) => s.settings);
   const criarJogo = useJogoStore((s) => s.criarJogo);
   const editarJogo = useJogoStore((s) => s.editarJogo);
@@ -165,7 +173,7 @@ export function FormJogo({
         place: place.trim(),
         vagas: n,
         cobraDiaria: pro ? false : cobraDiaria,
-        ...(pro ? { competicao } : {}),
+        ...(pro ? { competicao, convocados: convocadosDoForm() } : {}),
         ...promocaoDoForm(),
       };
       editarJogo(jogo.id, patch);
@@ -179,7 +187,7 @@ export function FormJogo({
           place: place.trim(),
           vagas: n,
           cobraDiaria: pro ? false : cobraDiaria,
-          ...(pro ? { competicao } : {}),
+          ...(pro ? { competicao, convocados: convocadosDoForm() } : {}),
           ...promocaoDoForm(),
         }),
       );
@@ -214,6 +222,37 @@ export function FormJogo({
               </button>
             ))}
           </div>
+          <span className="mt-3 block text-xs font-medium text-ink-400">Quem joga?</span>
+          <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Quem joga">
+            {(
+              [
+                ['convocacao', 'Convocação', 'O técnico escolhe'],
+                ['convite', 'Convite', 'Lista aberta'],
+              ] as const
+            ).map(([id, rotulo, ajuda]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={entrada === id}
+                onClick={() => setEntrada(id)}
+                className={cn(
+                  'rounded-xl border px-2 py-2.5 text-sm font-semibold transition-colors',
+                  entrada === id
+                    ? 'border-brand-500 bg-brand-500/10 text-brand-300'
+                    : 'border-ink-800 bg-ink-950 text-ink-400',
+                )}
+              >
+                {rotulo}
+                <span className="block text-[11px] font-normal opacity-80">{ajuda}</span>
+              </button>
+            ))}
+          </div>
+          {jogo && jogo.convocados != null && entrada === 'convite' && (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-amber-200">
+              Virando convite, a lista abre para todo o elenco e a convocação deste jogo é desfeita.
+            </p>
+          )}
         </div>
       )}
       <div className={pro || modalidades.length < 2 ? 'hidden' : undefined}>
@@ -348,7 +387,15 @@ export function FormJogo({
           {jogo ? 'Salvar' : 'Criar jogo'}
         </Button>
       </div>
-      {!jogo && (
+      {!jogo && pro && (
+        <p className="text-[11px] leading-relaxed text-ink-500">
+          {entrada === 'convocacao'
+            ? 'Depois de criar, escolha os convocados. Só eles recebem o link e confirmam presença.'
+            : 'Lista aberta: qualquer atleta do elenco confirma presença pelo link.'}{' '}
+          Os links do WhatsApp mostram sempre o próximo jogo.
+        </p>
+      )}
+      {!jogo && !pro && (
         <p className="text-[11px] leading-relaxed text-ink-500">
           Mensalista que confirma sempre joga. Convidado entra numa fila e joga se sobrar
           vaga, por ordem de chegada. Os links do WhatsApp mostram sempre o próximo jogo.

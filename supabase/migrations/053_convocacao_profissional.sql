@@ -8,8 +8,11 @@
 -- existe convocação. O técnico escolhe quem convoca para o jogo (amistoso ou
 -- campeonato) e só esses atletas aparecem e confirmam no link.
 --
--- events.convocados: ids dos atletas convocados. NULO = jogo sem convocação,
--- o caminho de sempre (o amador nunca grava a coluna). Com a lista:
+-- Duas situações no profissional: CONVOCAÇÃO (o técnico escolhe) e CONVITE
+-- (lista aberta, o atleta se inscreve, como no amador).
+--
+-- events.convocados: ids dos atletas convocados. NULO = convite ou amador,
+-- o caminho de sempre. Com a lista (mesmo vazia), é convocação:
 --   · guest_group devolve só os convocados e avisa 'convocacao' = true;
 --   · guest_set_attendance recusa quem não foi convocado.
 -- salvar_jogos (028) ganha a coluna; o resto da função é o mesmo.

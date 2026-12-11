@@ -14,8 +14,8 @@ const COR_STATUS: Record<StatusDoJogo, string> = {
 };
 
 /** O status do jogo (`statusDoJogo`), igual no cartão da lista e na página */
-export function SeloStatus({ status }: { status: StatusDoJogo }) {
-  // Profissional (11/12/2026): o técnico convoca; ninguém se inscreve
+export function SeloStatus({ status, convocacao }: { status: StatusDoJogo; convocacao?: boolean }) {
+  // Profissional (11/12/2026): na convocação o técnico escolhe; ninguém se inscreve
   const pro = useAppStore((s) => s.mode) === 'profissional';
   return (
     <span
@@ -24,7 +24,7 @@ export function SeloStatus({ status }: { status: StatusDoJogo }) {
         COR_STATUS[status],
       )}
     >
-      {pro && status === 'recebendo' ? 'Convocação aberta' : ROTULO_STATUS[status]}
+      {pro && convocacao && status === 'recebendo' ? 'Convocação aberta' : ROTULO_STATUS[status]}
     </span>
   );
 }

@@ -147,8 +147,9 @@ export interface Jogo {
   competicao?: TipoDeJogo;
   /**
    * Profissional: os atletas convocados pelo técnico, por id LOCAL (migração
-   * 053). Ausente ou nulo = jogo sem convocação (o amador nunca usa). Com a
-   * lista, só eles aparecem no jogo e respondem pelo link.
+   * 053). Duas situações (Guilherme, 11/12/2026): CONVOCAÇÃO = lista (mesmo
+   * vazia), só eles aparecem no jogo e respondem pelo link; CONVITE = nulo ou
+   * ausente, lista aberta e o atleta se inscreve. O amador nunca usa.
    */
   convocados?: string[] | null;
   /**

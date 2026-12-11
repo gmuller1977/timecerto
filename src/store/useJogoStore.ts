@@ -52,6 +52,7 @@ interface JogoState {
     vagas: number | null;
     cobraDiaria: boolean;
     competicao?: TipoDeJogo;
+    convocados?: string[] | null;
     promoverEm?: string | null;
     preferenciaPermanente?: boolean;
   }) => Jogo;
