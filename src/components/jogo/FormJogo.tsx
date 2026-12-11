@@ -200,7 +200,7 @@ export function FormJogo({
     <form onSubmit={submit} className="flex flex-col gap-2">
       {pro && (
         <div>
-          <span className="text-xs font-medium text-ink-400">Que jogo é?</span>
+          <span className="text-xs font-medium text-ink-400">Tipo de jogo</span>
           <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo do jogo">
             {(['amistoso', 'campeonato'] as const).map((t) => (
               <button
