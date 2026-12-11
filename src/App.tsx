@@ -7,6 +7,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { HashRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { HomePage } from '@/pages/HomePage';
+import { NovoGrupoPage } from '@/pages/NovoGrupoPage';
 import { AberturaPage } from '@/pages/AberturaPage';
 import { JogosPage } from '@/pages/JogosPage';
 import { JogoPage } from '@/pages/JogoPage';
@@ -157,6 +158,7 @@ export default function App() {
                 a primeira entrada, ou para trocar, por Ajustes */}
             <Route path="/" element={<AberturaPage />} />
             <Route path="/modo" element={<HomePage />} />
+            <Route path="/grupos/novo" element={<NovoGrupoPage />} />
             {/* Foco total, como o sorteio: sem barra de abas */}
             <Route path="/profissional/escalacao" element={<LineupPage />} />
             {/* Foco total: sem barra de abas */}

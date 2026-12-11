@@ -156,7 +156,7 @@ function ListaDeGrupos({ onClose }: { onClose: () => void }) {
         <button
           onClick={() => {
             onClose();
-            navigate('/modo', { state: { criar: true } });
+            navigate('/grupos/novo');
           }}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink-700 py-3 text-sm font-medium text-ink-300"
         >

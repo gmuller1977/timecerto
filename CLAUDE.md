@@ -602,7 +602,11 @@ reforçado: abre com a lista guardada no aparelho (instantânea e sem rede) e a
 nuvem atualiza; sem lista guardada mostra "Carregando seus grupos" em vez dos
 dois tipos (parecia conta sem grupo). Cada grupo mostra o esporte, o papel e o
 selo do plano (`seloDoPlano`, de `situacaoDoPlano`: teste, ativo até, venceu,
-vencido). "Cadastrar novo grupo" é botão principal. No alto, a conta conectada
+vencido). "Cadastrar novo grupo" é botão principal e abre uma **tela
+própria** (`/grupos/novo`, `NovoGrupoPage`, pedido do Guilherme no mesmo
+dia): a lista só lista. Conta sem grupo vai direto ao cadastro, sem seta de
+voltar (`state.primeiro`), com "Só quero marcar um placar agora". A faixa do
+grupo e `CriarGrupoAviso` também levam para lá. No alto, a conta conectada
 e "Sair". `meusGrupos` passou a trazer `sport` e as datas do plano. Quem
 reabre o app com sessão continua indo direto ao último grupo (`AberturaPage`).
 

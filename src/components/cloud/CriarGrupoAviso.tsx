@@ -12,7 +12,7 @@ export function CriarGrupoAviso({ motivo }: { motivo: string }) {
     <div className="mt-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4">
       <p className="text-sm leading-relaxed text-brand-100">{motivo}</p>
       <button
-        onClick={() => navigate('/modo', { state: { criar: true } })}
+        onClick={() => navigate('/grupos/novo')}
         className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-sm font-semibold text-ink-950 active:scale-[0.98]"
       >
         <Users size={16} />
