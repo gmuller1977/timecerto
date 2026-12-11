@@ -614,7 +614,16 @@ vencido). "Cadastrar novo grupo" é botão principal e abre uma **tela
 própria** (`/grupos/novo`, `NovoGrupoPage`, pedido do Guilherme no mesmo
 dia): a lista só lista. Conta sem grupo vai direto ao cadastro, sem seta de
 voltar (`state.primeiro`), com "Só quero marcar um placar agora". A faixa do
-grupo e `CriarGrupoAviso` também levam para lá. No alto, a conta conectada
+grupo e `CriarGrupoAviso` também levam para lá.
+**Dados do administrador no cadastro** (pedido do Guilherme, 11/12/2026):
+a tela tem "Seus dados de administrador" (nome completo e WhatsApp,
+obrigatórios, preenchidos com o que a conta já tem — `meusDadosDeAdmin`),
+"O grupo" e "Outro administrador" (opcional: nome e WhatsApp). Sem migração:
+o nome vai para `profiles.name` (`salvarMeuNome`) e para `groups.admin_nome`
+(até 40 letras), o WhatsApp para `groups.admin_whatsapp` (044), no insert do
+grupo. O outro administrador vira um convite de uso único (012) criado logo
+depois; a tela de sucesso tem "Mandar o convite no WhatsApp" (toque, porque
+depois de um await o navegador barra a janela), direto no número dele. No alto, a conta conectada
 e "Sair". `meusGrupos` passou a trazer `sport` e as datas do plano. Quem
 reabre o app com sessão continua indo direto ao último grupo (`AberturaPage`).
 

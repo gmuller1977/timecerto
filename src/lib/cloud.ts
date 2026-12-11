@@ -387,6 +387,8 @@ export async function createGroup(
   name: string,
   /** Do time: o padrão de todo atleta novo (migração 024) */
   perfil?: { ageGroup: AgeGroup | null; naipe: Naipe | null },
+  /** Contato do administrador (044): o "Falar com o administrador" dos links */
+  admin?: { nome: string; whatsapp: string },
 ): Promise<CloudGroup> {
   const sport = mode === 'profissional' ? 'volei' : useAppStore.getState().sport;
   const { data, error } = await db()
@@ -397,6 +399,7 @@ export async function createGroup(
       mode,
       owner_id: await uid(),
       ...(perfil ? { age_group: perfil.ageGroup, naipe: perfil.naipe } : {}),
+      ...(admin ? { admin_nome: nomeCurto(admin.nome), admin_whatsapp: admin.whatsapp } : {}),
     })
     .select(GROUP_COLS)
     .single();
@@ -406,6 +409,44 @@ export async function createGroup(
   // aparelho já tinha daquele tipo; os seguintes nascem vazios
   await ativarGrupo({ id: g.id, mode, name: g.name, ageGroup: g.ageGroup, naipe: g.naipe });
   return g;
+}
+
+/** groups.admin_nome aceita até 40 letras: primeiro e último nome, se passar */
+function nomeCurto(nome: string): string {
+  const n = nome.trim().replace(/\s+/g, ' ');
+  if (n.length <= 40) return n;
+  const partes = n.split(' ');
+  return `${partes[0]} ${partes[partes.length - 1]}`.slice(0, 40);
+}
+
+/**
+ * Os dados do administrador para o cadastro de grupo: o nome do perfil (veio
+ * do Google, ou o que ele corrigiu) e o WhatsApp do grupo mais novo dele que
+ * já tem um. Sem coluna nova: o telefone mora em groups.admin_whatsapp (044).
+ */
+export async function meusDadosDeAdmin(): Promise<{ nome: string | null; whatsapp: string | null }> {
+  const eu = await uid();
+  const [perfil, grupo] = await Promise.all([
+    db().from('profiles').select('name').eq('id', eu).maybeSingle(),
+    db()
+      .from('groups')
+      .select('admin_whatsapp')
+      .eq('owner_id', eu)
+      .not('admin_whatsapp', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  return {
+    nome: (perfil.data?.name as string | null | undefined) ?? null,
+    whatsapp: grupo.error ? null : ((grupo.data?.admin_whatsapp as string | null | undefined) ?? null),
+  };
+}
+
+/** O nome completo do administrador, no perfil dele (profiles_self_write) */
+export async function salvarMeuNome(nome: string): Promise<void> {
+  const { error } = await db().from('profiles').update({ name: nome.trim() }).eq('id', await uid());
+  if (error) throw error;
 }
 
 /**

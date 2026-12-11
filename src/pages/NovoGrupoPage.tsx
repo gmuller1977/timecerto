@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Shuffle } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, MessageCircle, Plus, Shuffle, X } from 'lucide-react';
+import { isValidPhone, maskPhoneInput, onlyDigits } from '@/lib/phone';
+import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { CategoriaENaipe } from '@/components/pro/CategoriaENaipe';
 import { Button } from '@/components/ui/Button';
 import { sairDoGrupo } from '@/store/trocarGrupo';
@@ -65,6 +67,35 @@ export function NovoGrupoPage() {
   });
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // Seus dados de administrador (pedido do Guilherme, 11/12/2026): nome
+  // completo no perfil, WhatsApp no grupo (o "Falar com o administrador" dos
+  // links). Vêm preenchidos com o que a conta já tem
+  const [meuNome, setMeuNome] = useState('');
+  const [meuFone, setMeuFone] = useState('');
+  // Outro administrador, opcional: vira um convite de uso único (012)
+  const [comOutro, setComOutro] = useState(false);
+  const [outroNome, setOutroNome] = useState('');
+  const [outroFone, setOutroFone] = useState('');
+  // Grupo criado: a tela mostra o convite antes de abrir o grupo. O WhatsApp
+  // só abre num toque — depois de um await o navegador bloqueia a janela
+  const [criado, setCriado] = useState<{ nome: string; convite: string | null; erroConvite: boolean } | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    import('@/lib/cloud')
+      .then(({ meusDadosDeAdmin }) => meusDadosDeAdmin())
+      .then((d) => {
+        if (!vivo) return;
+        if (d.nome) setMeuNome((atual) => atual || d.nome!);
+        if (d.whatsapp) setMeuFone((atual) => atual || maskPhoneInput(d.whatsapp!));
+      })
+      .catch(() => {
+        /* sem rede: a pessoa digita */
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   // Tipo sem grupo ainda: o aparelho sai de qualquer grupo e usa o que já
   // tinha daquele tipo; o grupo nasce ao convidar alguém, e leva isso junto
@@ -77,7 +108,16 @@ export function NovoGrupoPage() {
     e.preventDefault();
     const nome = nomeNovo.trim();
     if (tipoNovo === 'amador' && !esporteNovo) return setErro('Escolha o esporte da turma.');
+    const nomeAdmin = meuNome.trim().replace(/\s+/g, ' ');
+    const foneAdmin = onlyDigits(meuFone);
+    if (nomeAdmin.split(' ').length < 2) return setErro('Informe o seu nome completo (nome e sobrenome).');
+    if (!isValidPhone(foneAdmin)) return setErro('Informe o seu WhatsApp com DDD.');
     if (nome.length < 2) return setErro('Dê um nome ao grupo.');
+    const foneOutro = onlyDigits(outroFone);
+    const querOutro = comOutro && (outroNome.trim() || foneOutro);
+    if (querOutro && outroNome.trim().length < 2) return setErro('Informe o nome do outro administrador.');
+    if (querOutro && !isValidPhone(foneOutro)) return setErro('Informe o WhatsApp do outro administrador com DDD.');
+    if (querOutro && foneOutro === foneAdmin) return setErro('O WhatsApp do outro administrador é igual ao seu.');
     // O esporte define as posições do cadastro, as vagas e o jogo novo (e vai
     // para groups.sport em createGroup). Achado da jornada de 11/12/2026: sem
     // isso, o grupo de vôlei nascia com as posições do futebol.
@@ -85,16 +125,78 @@ export function NovoGrupoPage() {
     setBusy(true);
     setErro(null);
     try {
-      const { createGroup } = await import('@/lib/cloud');
-      await createGroup(tipoNovo, nome, tipoNovo === 'profissional' ? perfil : undefined);
+      const { createGroup, criarConviteAdmin, salvarMeuNome } = await import('@/lib/cloud');
+      const g = await createGroup(tipoNovo, nome, tipoNovo === 'profissional' ? perfil : undefined, {
+        nome: nomeAdmin,
+        whatsapp: foneAdmin,
+      });
       // Criar o grupo troca os stores para a chave dele: grava o esporte de novo
       if (tipoNovo === 'amador' && esporteNovo) useAppStore.getState().setSport(esporteNovo);
-      navigate(INICIO[tipoNovo], { replace: true });
+      // O nome do perfil não pode travar o grupo que já nasceu
+      salvarMeuNome(nomeAdmin).catch((err) => console.error('salvar nome', err));
+      if (!querOutro) return navigate(INICIO[tipoNovo], { replace: true });
+      try {
+        const c = await criarConviteAdmin(g.id);
+        setCriado({ nome: g.name, convite: c.token, erroConvite: false });
+      } catch (err) {
+        console.error('convite de administrador', err);
+        setCriado({ nome: g.name, convite: null, erroConvite: true });
+      }
+      setBusy(false);
     } catch (e) {
       setErro(motivoAoCriar(e));
       setBusy(false);
     }
   }
+
+  if (criado) {
+    const primeiroNome = outroNome.trim().split(/\s+/)[0];
+    async function mandarConvite() {
+      if (!criado?.convite) return;
+      const { adminLink } = await import('@/lib/cloud');
+      abrirWhatsappComTexto(
+        `🛡️ Olá, ${primeiroNome}! ${meuNome.trim().split(/\s+/)[0]} te convidou para administrar ${criado.nome} no TimeCerto.\n\nToque no link, entre com sua conta Google e aceite. O link vale para uma pessoa e por 48 horas.\n${adminLink(criado.convite)}`,
+        undefined,
+        onlyDigits(outroFone),
+      );
+    }
+    return (
+      <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
+        <div className="safe-top pt-10" />
+        <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-500/15 text-brand-300">
+          <Check size={26} />
+        </span>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink-50">{criado.nome} criado</h1>
+        {criado.convite ? (
+          <>
+            <p className="mt-2 text-sm leading-relaxed text-ink-400">
+              Falta mandar o convite para <span className="text-ink-200">{outroNome.trim()}</span>. A pessoa entra com a
+              conta Google pelo link e vira administrador. O link vale para uma pessoa e por 48 horas.
+            </p>
+            <Button onClick={mandarConvite} className="mt-6 w-full">
+              <MessageCircle size={18} />
+              Mandar o convite no WhatsApp
+            </Button>
+          </>
+        ) : (
+          <p className="mt-2 text-sm leading-relaxed text-amber-300">
+            O grupo foi criado, mas o convite de {outroNome.trim()} não saiu. Mande depois em Ajustes › Grupo ›
+            Administradores.
+          </p>
+        )}
+        <Button
+          variant={criado.convite ? 'secondary' : 'primary'}
+          onClick={() => navigate(INICIO[tipoNovo], { replace: true })}
+          className="mt-3 w-full"
+        >
+          Abrir o grupo
+        </Button>
+      </div>
+    );
+  }
+
+  const campo =
+    'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none';
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
@@ -109,11 +211,39 @@ export function NovoGrupoPage() {
             {primeiroGrupo ? 'Crie o seu grupo' : 'Cadastrar novo grupo'}
           </h1>
           <p className="mt-0.5 text-sm text-ink-400">
-            {primeiroGrupo ? 'É o primeiro passo para começar' : SPORT_LIST_ATIVOS.length > 1 ? 'Tipo, esporte e nome. O resto se ajusta depois.' : 'Tipo e nome. O resto se ajusta depois.'}
+            {primeiroGrupo ? 'Seus dados e o grupo. O resto se ajusta depois.' : 'Confira seus dados e dê um nome ao grupo.'}
           </p>
         </div>
       </header>
-            <form onSubmit={criar} className="mt-2 flex flex-col gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+      <form onSubmit={criar} className="mt-2 flex flex-col gap-3">
+            <section className="flex flex-col gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+              <div>
+                <p className="text-[15px] font-semibold text-ink-50">Seus dados de administrador</p>
+                <p className="mt-0.5 text-xs text-ink-500">
+                  O WhatsApp aparece para os atletas em "Falar com o administrador".
+                </p>
+              </div>
+              <input
+                value={meuNome}
+                onChange={(e) => setMeuNome(e.target.value)}
+                maxLength={80}
+                autoComplete="name"
+                placeholder="Nome completo"
+                aria-label="Seu nome completo"
+                className={campo}
+              />
+              <input
+                value={meuFone}
+                onChange={(e) => setMeuFone(maskPhoneInput(e.target.value))}
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="WhatsApp com DDD"
+                aria-label="Seu WhatsApp"
+                className={campo}
+              />
+            </section>
+            <section className="flex flex-col gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+              <p className="text-[15px] font-semibold text-ink-50">O grupo</p>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo do grupo">
                 {MODES.map((m) => (
                   <button
@@ -183,6 +313,61 @@ export function NovoGrupoPage() {
                   </p>
                 </>
               )}
+            </section>
+            <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
+              {comOutro ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-semibold text-ink-50">Outro administrador</p>
+                      <p className="mt-0.5 text-xs text-ink-500">Opcional. Recebe um convite pelo WhatsApp.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComOutro(false);
+                        setOutroNome('');
+                        setOutroFone('');
+                      }}
+                      className="toque shrink-0 p-1 text-ink-500"
+                      aria-label="Tirar o outro administrador"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <input
+                    value={outroNome}
+                    onChange={(e) => setOutroNome(e.target.value)}
+                    maxLength={80}
+                    placeholder="Nome"
+                    aria-label="Nome do outro administrador"
+                    className={campo}
+                  />
+                  <input
+                    value={outroFone}
+                    onChange={(e) => setOutroFone(maskPhoneInput(e.target.value))}
+                    inputMode="tel"
+                    placeholder="WhatsApp com DDD"
+                    aria-label="WhatsApp do outro administrador"
+                    className={campo}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setComOutro(true)}
+                  className="flex w-full items-center gap-3 text-left"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-ink-800 text-ink-300">
+                    <Plus size={18} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-medium text-ink-100">Adicionar outro administrador</span>
+                    <span className="block text-xs text-ink-500">Opcional. Dá para fazer depois em Ajustes.</span>
+                  </span>
+                </button>
+              )}
+            </section>
               {erro && <p className="text-sm text-red-300">{erro}</p>}
               <div className="flex gap-2">
                 {!primeiroGrupo && (
@@ -199,8 +384,8 @@ export function NovoGrupoPage() {
                   ? 'Com o grupo criado você cadastra os atletas, marca o jogo e manda o link no WhatsApp. São 30 dias grátis, sem cartão.'
                   : 'Cada grupo tem os seus atletas, jogos, financeiro e plano. Nada deste grupo aparece nos outros.'}
               </p>
-            </form>
-  
+      </form>
+
       {primeiroGrupo && (
         <button
           onClick={() => comecar(tipoNovo)}
