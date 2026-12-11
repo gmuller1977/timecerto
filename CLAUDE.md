@@ -61,7 +61,7 @@ Alias `@/` aponta para `src/`.
 basquete saíram das escolhas (novo grupo, novo jogo, filtros, página de vendas)
 por `ESPORTES_ATIVOS` em `lib/sports.ts`; código e dados ficam, grupos antigos
 seguem funcionando. Para voltar, recoloque os esportes ali. Cores: azul-marinho
-(`ink-*`) e laranja (`brand-*`) em `index.css`, inspiradas na bola de vôlei.
+(`ink-*`) e laranja terracota, fosco (`brand-*`, 500 #d17c52; o laranja vivo cansava a leitura) em `index.css`, inspiradas na bola de vôlei.
 Logo: bola laranja com costuras brancas no quadrado azul (`public/favicon.svg`,
 ícones PNG e `components/ui/Logo.tsx`). O PDF do scout manteve as cores dele.
 
