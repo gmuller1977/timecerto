@@ -215,14 +215,14 @@ export function JogosPage() {
       {soConsulta && (
         <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100">
           O plano venceu e o {pro ? 'time' : 'grupo'} está só para consulta: nada se perdeu, mas criar jogo e a lista
-          pelo link estão travados. Veja Ajustes › Plano.
+          pelo link estão travados. Veja Menu ☰ › Assinatura.
         </p>
       )}
       {situacao?.tipo === 'carencia' && (
         <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100">
           O plano venceu. Tudo continua liberado por mais{' '}
           {situacao.dias === 1 ? '1 dia' : `${situacao.dias} dias`}; depois o {pro ? 'time' : 'grupo'} fica só para
-          consulta. Pague em Ajustes › Plano.
+          consulta. Pague no Menu ☰ › Assinatura.
         </p>
       )}
 

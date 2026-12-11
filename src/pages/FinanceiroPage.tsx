@@ -346,7 +346,7 @@ export function FinanceiroPage() {
           <p className="text-sm font-semibold text-amber-100">Financeiro só para consulta</p>
           <p className="mt-0.5 text-xs leading-relaxed text-amber-100/80">
             O Financeiro é do plano pago. Tudo o que foi lançado continua aqui, mas para lançar de novo o grupo
-            precisa do plano — veja Ajustes › Plano.
+            precisa do plano — veja Menu ☰ › Assinatura.
           </p>
         </div>
       )}
@@ -412,7 +412,7 @@ function Conteudo({
         >
           <Wallet size={18} className="shrink-0 text-brand-300" />
           <span className="min-w-0 flex-1 text-sm text-brand-100">
-            Configure a mensalidade, a diária e o Pix em <strong>Ajustes › Financeiro</strong>.
+            Configure a mensalidade, a diária e o Pix no <strong>Menu ☰ › Financeiro</strong>.
           </span>
           <ChevronRight size={17} className="shrink-0 text-brand-300" />
         </Link>
@@ -456,7 +456,7 @@ function Conteudo({
         </p>
         {dados.config.caixaInicialCents == null && (
           <Link to="/ajustes" className="text-[11px] text-ink-500 underline">
-            Sem saldo inicial: informe em Ajustes › Financeiro
+            Sem saldo inicial: informe no Menu ☰ › Financeiro
           </Link>
         )}
         <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs md:grid-cols-4 xl:grid-cols-2">

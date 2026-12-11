@@ -1,7 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import type { AppMode } from '@/types';
 import { FaixaDoGrupo } from '@/components/ui/TrocaDeGrupo';
-import { Settings, Users, Volleyball, Wallet } from 'lucide-react';
+import { Menu, Users, Volleyball, Wallet } from 'lucide-react';
+import { useState } from 'react';
+import { MenuDoApp } from '@/components/ui/MenuDoApp';
 import { cn } from '@/lib/utils';
 import { LogoIcon } from '@/components/ui/Logo';
 
@@ -40,7 +42,9 @@ export const TABS: Aba[] = [
     prefixes: ['/elenco', '/jogador'],
   },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet, root: '/financeiro', prefixes: ['/financeiro'] },
-  { id: 'ajustes', label: 'Ajustes', icon: Settings, root: '/ajustes', prefixes: ['/ajustes'] },
+  // Ajustes virou o menu ☰ (11/12/2026): some da barra do celular (o ☰ fica no
+  // topo das telas) e, no menu lateral, abre o mesmo painel em vez de ir à tela
+  { id: 'ajustes', label: 'Menu', icon: Menu, root: '/ajustes', prefixes: ['/ajustes', '/plataforma'] },
 ];
 
 /**
@@ -101,8 +105,10 @@ export function savedScroll(path: string): number {
 
 export function TabBar({ active, current, mode }: { active: TabId | null; current: string; mode: AppMode }) {
   const navigate = useNavigate();
+  const [menu, setMenu] = useState(false);
 
   function go(tab: Aba) {
+    if (tab.id === 'ajustes') return setMenu(true);
     scrollOf.set(current, window.scrollY);
     // Tocar na aba em que já se está volta para a raiz dela; nas outras,
     // retoma de onde a pessoa parou
@@ -146,7 +152,8 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
               onClick={() => go(tab)}
               aria-current={on ? 'page' : undefined}
               className={cn(
-                'flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+                tab.id === 'ajustes' ? 'hidden md:flex' : 'flex',
+                'flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
                 'md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-[15px]',
                 on
                   ? 'text-brand-400 md:bg-brand-500/15 md:text-brand-300'
@@ -159,6 +166,7 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
           );
         })}
       </div>
+      {menu && <MenuDoApp onClose={() => setMenu(false)} />}
     </nav>
   );
 }

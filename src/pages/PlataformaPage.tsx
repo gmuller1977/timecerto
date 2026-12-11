@@ -188,7 +188,7 @@ function CartaoPendente({ c, aoMudar }: { c: ComprovanteDoPainel; aoMudar: () =>
     setErro(null);
     try {
       await recusarComprovante(c.id, motivo);
-      setFeito('Recusado. O dono vê o motivo em Ajustes › Plano.');
+      setFeito('Recusado. O dono vê o motivo no Menu ☰ › Assinatura.');
       setTimeout(aoMudar, 1200);
     } catch (e) {
       setErro((e as Error).message);
@@ -439,7 +439,7 @@ function Administradores() {
                     </button>
                   ) : (
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-600">
-                      <MessageCircle size={14} className="shrink-0" /> Sem WhatsApp em Ajustes
+                      <MessageCircle size={14} className="shrink-0" /> Sem WhatsApp no Menu
                     </p>
                   )}
                 </div>
@@ -706,7 +706,7 @@ function PixDaPlataformaForm() {
     setMsg(null);
     try {
       await salvarPixDaPlataforma({ chave, nome, cidade });
-      setMsg('Salvo. Os donos de grupo já veem este Pix em Ajustes › Plano.');
+      setMsg('Salvo. Os donos de grupo já veem este Pix no Menu ☰ › Assinatura.');
     } catch (e) {
       setMsg((e as Error).message);
     }

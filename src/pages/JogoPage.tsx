@@ -555,7 +555,7 @@ function Pagina({
       )}
       {avisoSemConta && jogo.status === 'encerrado' && (
         <p className="mt-3 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-sm leading-relaxed text-ink-300">
-          Dia encerrado. Para lançar a diária dos convidados e cobrar pelo app, entre com a sua conta em Ajustes ›
+          Dia encerrado. Para lançar a diária dos convidados e cobrar pelo app, entre com a sua conta no Menu ☰ ›
           Conta: o financeiro fica guardado na nuvem.
         </p>
       )}

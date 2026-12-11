@@ -59,7 +59,7 @@ export function PassarParaOLink({
 
         {!grupo && (
           <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
-            O link precisa de um grupo na nuvem. Entre no grupo em Ajustes e comece a partida de novo.
+            O link precisa de um grupo na nuvem. Entre no grupo pelo Menu ☰ e comece a partida de novo.
           </p>
         )}
         {erro && <p className="mt-3 text-sm text-red-400">{erro}</p>}

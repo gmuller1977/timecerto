@@ -25,7 +25,7 @@ const validoAte = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /**
- * Ajustes › Administradores (migração 012). O dono convida por link — uso
+ * Menu ☰ › Administradores (migração 012). O dono convida por link — uso
  * único, 48 h — e remove; o administrador convidado vê a lista e pode sair.
  * Carregado sob demanda: traz o Supabase.
  */
@@ -196,7 +196,7 @@ export function Administradores({ mode: modoPedido }: { mode?: AppMode }) {
                 </Button>
               ) : (
                 <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100">
-                  Mais de um administrador é do plano pago. Veja Ajustes › Plano.
+                  Mais de um administrador é do plano pago. Veja Menu ☰ › Assinatura.
                 </p>
               )}
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">

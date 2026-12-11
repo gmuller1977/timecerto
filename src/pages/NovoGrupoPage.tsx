@@ -203,7 +203,7 @@ export function NovoGrupoPage() {
           </>
         ) : (
           <p className="mt-2 text-sm leading-relaxed text-amber-300">
-            O grupo foi criado, mas o convite de {outroNome.trim()} não saiu. Mande depois em Ajustes › Grupo ›
+            O grupo foi criado, mas o convite de {outroNome.trim()} não saiu. Mande depois no Menu ☰ › Grupo ›
             Administradores.
           </p>
         )}
@@ -406,7 +406,7 @@ export function NovoGrupoPage() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[15px] font-medium text-ink-100">Adicionar outro administrador</span>
-                    <span className="block text-xs text-ink-500">Opcional. Dá para fazer depois em Ajustes.</span>
+                    <span className="block text-xs text-ink-500">Opcional. Dá para fazer depois no Menu ☰.</span>
                   </span>
                 </button>
               )}

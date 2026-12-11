@@ -32,7 +32,7 @@ export function CobrarODia({ jogo, players, onFechar }: { jogo: Jogo; players: P
     try {
       const g = await findActiveGroup();
       if (!g) {
-        setErro('Grupo não encontrado. Confira a conta em Ajustes.');
+        setErro('Grupo não encontrado. Confira a conta no Menu ☰.');
         return;
       }
       setGrupo(g);
@@ -103,7 +103,7 @@ export function CobrarODia({ jogo, players, onFechar }: { jogo: Jogo; players: P
           <p className="mt-2 text-sm text-ink-400">
             {convidados.length === 0
               ? 'Nenhum convidado jogou neste dia.'
-              : 'Ninguém deste dia está devendo a diária. Para cobrar mesmo assim, informe o valor da diária em Ajustes › Financeiro.'}
+              : 'Ninguém deste dia está devendo a diária. Para cobrar mesmo assim, informe o valor da diária no Menu ☰ › Financeiro.'}
           </p>
         )
       ) : (

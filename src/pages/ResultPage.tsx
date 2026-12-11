@@ -124,7 +124,7 @@ export function ResultPage() {
       console.error('publicar times', e);
       setPublishMsg(
         navigator.onLine
-          ? 'Não deu para publicar. Confira se você está conectado (Ajustes › Conta) e tente de novo.'
+          ? 'Não deu para publicar. Confira se você está conectado (Menu ☰ › Conta) e tente de novo.'
           : 'Sem internet. Os times continuam aqui; publique quando tiver sinal.',
       );
     }
