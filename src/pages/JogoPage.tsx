@@ -21,6 +21,8 @@ import {
   Search,
   Shuffle,
   ClipboardList,
+  Users,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FormJogo } from '@/components/jogo/FormJogo';
@@ -109,7 +111,16 @@ function Pagina({
   // No time (fase 2): escalar no lugar de sortear
   const pro = (useAppStore((s) => s.mode) ?? 'amador') === 'profissional';
   const allPlayers = useAppStore((s) => s.players);
-  const players = useMemo(() => allPlayers.filter((p) => !p.pending), [allPlayers]);
+  /*
+   * Profissional (convocação, 11/12/2026): o jogo é dos convocados. Sem
+   * convocação ainda, ninguém está no jogo; o técnico convoca primeiro.
+   */
+  const players = useMemo(() => {
+    const ativos = allPlayers.filter((p) => !p.pending);
+    if (!pro) return ativos;
+    const conv = new Set(jogo.convocados ?? []);
+    return ativos.filter((p) => conv.has(p.id));
+  }, [allPlayers, pro, jogo.convocados]);
   const editarJogo = useJogoStore((s) => s.editarJogo);
   const live = useMatchStore((s) => s.live);
   const matches = useMatchStore((s) => s.matches);
@@ -413,7 +424,13 @@ function Pagina({
         <SeloStatus status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })} />
         <span>
         <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
-        {jogo.vagas != null ? ` · ${dist.livres ?? 0} ${dist.livres === 1 ? 'vaga' : 'vagas'}` : ' · sem limite de vagas'}
+        {pro
+          ? jogo.convocados?.length
+            ? ` de ${jogo.convocados.length} ${jogo.convocados.length === 1 ? 'convocado' : 'convocados'}`
+            : ''
+          : jogo.vagas != null
+            ? ` · ${dist.livres ?? 0} ${dist.livres === 1 ? 'vaga' : 'vagas'}`
+            : ' · sem limite de vagas'}
         {dist.naFila > 0 && ` · ${dist.naFila} na fila`}
         </span>
       </p>
@@ -467,7 +484,7 @@ function Pagina({
         </button>
       )}
 
-      {jogo.status === 'aberto' && jogo.sorteio && (
+      {!pro && jogo.status === 'aberto' && jogo.sorteio && (
         <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
       )}
 
@@ -555,7 +572,8 @@ function Pagina({
 
       {/* Abas do jogo */}
       <div className="no-scrollbar mt-4 flex gap-1.5 overflow-x-auto" role="tablist">
-        {ABAS.map((a) => (
+        {/* Profissional: o técnico escala, não há sorteio nem aba de times */}
+        {ABAS.filter((a) => !pro || a.id !== 'times').map((a) => (
           <button
             key={a.id}
             role="tab"
@@ -600,7 +618,7 @@ function Pagina({
         </>
       )}
 
-      {aba === 'times' && <Times jogo={jogo} onVer={() => navigate(`/resultado?jogo=${jogo.id}`)} />}
+      {aba === 'times' && !pro && <Times jogo={jogo} onVer={() => navigate(`/resultado?jogo=${jogo.id}`)} />}
 
       {aba === 'partidas' && (
         <section className="mt-4 flex flex-col gap-2">
@@ -646,9 +664,7 @@ function Pagina({
           {partidas.length === 0 && !liveDoJogo && (
             <p className="mt-2 rounded-2xl border border-dashed border-ink-800 px-4 py-5 text-center text-sm leading-relaxed text-ink-400">
               {pro
-                ? jogo.sorteio
-                  ? 'Nenhuma partida ainda. Comece pelos times sorteados.'
-                  : 'Nenhuma partida ainda. Sorteie os times e comece.'
+                ? 'Nenhuma partida ainda. Escale o time e comece.'
                 : jogo.sorteio
                   ? 'Nenhum jogo ainda. Comece pelos times sorteados.'
                   : 'Nenhum jogo ainda. Sorteie os times e comece.'}
@@ -705,6 +721,8 @@ function Confirmados({
 }) {
   const addPlayer = useAppStore((s) => s.addPlayer);
   const pro = useAppStore((s) => s.mode) === 'profissional';
+  const editarJogo = useJogoStore((s) => s.editarJogo);
+  const [convocando, setConvocando] = useState(false);
   const alternar = useJogoStore((s) => s.alternar);
   const responder = useJogoStore((s) => s.responder);
   const [query, setQueryState] = useState(buscaGuardada);
@@ -771,6 +789,8 @@ function Confirmados({
     e.preventDefault();
     if (!avulso.trim()) return;
     const p = addPlayer({ name: avulso, skill: 3, kind: 'convidado' });
+    // Profissional: o atleta convidado entra também na convocação
+    if (pro) editarJogo(jogo.id, { convocados: [...(jogo.convocados ?? []), p.id] });
     responder(jogo.id, p.id, 'confirmado');
     setAvulso('');
     setAvulsoOpen(false);
@@ -778,11 +798,59 @@ function Confirmados({
 
   const onToggle = (id: string) => editavel && alternar(jogo.id, id);
 
+  const convocacao = pro && (
+    <>
+      {convocando && (
+        <ConvocacaoSheet
+          jogo={jogo}
+          onFechar={() => setConvocando(false)}
+          onSalvar={(ids) => {
+            editarJogo(jogo.id, { convocados: ids });
+            setConvocando(false);
+          }}
+        />
+      )}
+      {!jogo.convocados?.length ? (
+        <div className="mt-4 rounded-2xl border border-dashed border-ink-700 bg-ink-900 p-4 text-center">
+          <p className="text-[15px] font-semibold text-ink-50">Ninguém convocado ainda</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-400">
+            Escolha os atletas do elenco para este jogo. Só os convocados aparecem no link e confirmam presença.
+          </p>
+          {editavel && (
+            <Button className="mt-3 w-full" onClick={() => setConvocando(true)}>
+              <Users size={17} />
+              Convocar atletas
+            </Button>
+          )}
+        </div>
+      ) : (
+        editavel && (
+          <button
+            onClick={() => setConvocando(true)}
+            className="mt-4 flex w-full items-center gap-3 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-left"
+          >
+            <Users size={17} className="shrink-0 text-brand-400" />
+            <span className="min-w-0 flex-1 text-sm text-ink-200">
+              {jogo.convocados.length === 1 ? '1 atleta convocado' : `${jogo.convocados.length} atletas convocados`}
+            </span>
+            <span className="shrink-0 text-xs font-medium text-brand-300">Editar convocação</span>
+            <ChevronRight size={16} className="shrink-0 text-ink-600" />
+          </button>
+        )
+      )}
+    </>
+  );
+
+  // Profissional sem convocação: só o convite para convocar
+  if (pro && !jogo.convocados?.length) return <>{convocacao}</>;
+
   return (
     <>
+      {convocacao}
       <div className="mt-5 flex items-center justify-between">
         <p className="text-sm text-ink-400">
-          <strong className="text-ink-100">{confirmados}</strong> de {players.length} marcados
+          <strong className="text-ink-100">{confirmados}</strong> de {players.length}{' '}
+          {pro ? 'convocados confirmados' : 'marcados'}
         </p>
         {/* Sem "Marcar todos" (decisão do Guilherme em 07/11/2026): um toque
             confirmou o grupo inteiro e encheu as vagas em ordem alfabética.
@@ -808,7 +876,7 @@ function Confirmados({
       {grupos.ausentes.length > 0 && (
         <Grupo
           sport={jogo.sport}
-          titulo="Ausentes"
+          titulo={pro ? 'Não confirmados' : 'Ausentes'}
           total={grupos.ausentes.length}
           players={ausentesFiltrados}
           sit={sit}
@@ -816,6 +884,7 @@ function Confirmados({
           dividas={dividas}
           vazio={filtroAusentes === 'convidado' ? 'Nenhum convidado ausente.' : 'Nenhum mensalista ausente.'}
           filtro={
+            pro ? undefined : (
             <div className="no-scrollbar mb-2 flex gap-1.5 overflow-x-auto" aria-label="Filtrar ausentes">
               {(
                 [
@@ -834,6 +903,7 @@ function Confirmados({
                 </button>
               ))}
             </div>
+            )
           }
         />
       )}
@@ -851,7 +921,7 @@ function Confirmados({
             />
             <p className="mt-1 text-[11px] text-ink-500">
               {pro
-                ? 'Entra já convocado e confirmado. Posição e dados você completa em Atletas.'
+                ? 'Entra na convocação, já confirmado. Posição e dados você completa em Atletas.'
                 : 'Entra confirmado, como convidado. Nível e posição você completa em Atletas.'}
             </p>
             <div className="mt-3 flex gap-2">
@@ -870,7 +940,7 @@ function Confirmados({
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink-800 py-3 text-sm font-medium text-ink-400"
           >
             <Plus size={16} />
-            Adicionar avulso
+            {pro ? 'Adicionar atleta convidado' : 'Adicionar avulso'}
           </button>
         ))}
     </>
@@ -934,6 +1004,8 @@ function PresenceRow({
   divida?: number;
 }) {
   const convidado = player.kind === 'convidado';
+  // Profissional: todos são convocados; o ícone de mensalista/convidado não diz nada
+  const pro = useAppStore((s) => s.mode) === 'profissional';
   const vai = situacao?.tipo === 'confirmado' || situacao?.tipo === 'vaga';
   const naFila = situacao?.tipo === 'fila' || situacao?.tipo === 'espera';
   const chamado = situacao?.tipo === 'chamado';
@@ -982,6 +1054,7 @@ function PresenceRow({
         )}
         {chamado && <span className="block text-xs font-normal text-amber-300">{haQuantoChamado(situacao.desde)}</span>}
       </span>
+      {!pro && (
       <span
         role="img"
         aria-label={convidado ? 'Convidado' : 'Mensalista'}
@@ -990,6 +1063,7 @@ function PresenceRow({
       >
         {iconeDoTipo(player.kind)}
       </span>
+      )}
     </button>
   );
 }
@@ -1170,5 +1244,117 @@ function Estatistica({ jogo, partidas, players }: { jogo: Jogo; partidas: Return
         J = confrontos jogados · V = vitórias · D = derrotas. O detalhe de cada partida fica na aba Partidas.
       </p>
     </section>
+  );
+}
+
+/**
+ * A convocação do jogo profissional (pedido do Guilherme, 11/12/2026): o
+ * técnico marca, um a um, quem do elenco vai para este jogo. Só os
+ * convocados aparecem no jogo e no link (migração 053).
+ */
+function ConvocacaoSheet({
+  jogo,
+  onFechar,
+  onSalvar,
+}: {
+  jogo: Jogo;
+  onFechar: () => void;
+  onSalvar: (ids: string[]) => void;
+}) {
+  const cadastro = useAppStore((s) => s.players);
+  const elenco = useMemo(
+    () =>
+      cadastro
+        .filter((p) => !p.pending)
+        .sort((a, b) => nomeDeExibicao(a).localeCompare(nomeDeExibicao(b), 'pt-BR')),
+    [cadastro],
+  );
+  const [marcados, setMarcados] = useState<Set<string>>(() => new Set(jogo.convocados ?? []));
+  const alternar = (id: string) =>
+    setMarcados((m) => {
+      const n = new Set(m);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const tiradosQueConfirmaram = (jogo.convocados ?? []).filter(
+    (id) => !marcados.has(id) && jogo.confirmations.some((c) => c.playerId === id && c.status === 'confirmado'),
+  ).length;
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
+      <div className="safe-bottom relative flex max-h-[85vh] flex-col rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-lg md:rounded-3xl md:border md:px-5">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
+        <div className="mb-1 flex items-center justify-between">
+          <p className="text-[17px] font-semibold text-ink-50">Convocação</p>
+          <button onClick={onFechar} className="p-1 text-ink-500" aria-label="Fechar">
+            <X size={20} />
+          </button>
+        </div>
+        <p className="mb-3 text-xs text-ink-400">
+          {marcados.size === 1 ? '1 atleta convocado' : `${marcados.size} atletas convocados`} de {elenco.length} no
+          elenco
+        </p>
+        <div className="-mx-1 flex-1 overflow-y-auto px-1">
+          {elenco.length === 0 && (
+            <p className="rounded-xl border border-dashed border-ink-800 px-3 py-4 text-center text-sm text-ink-400">
+              O elenco está vazio. Cadastre os atletas em Atletas.
+            </p>
+          )}
+          <div className="flex flex-col gap-1.5">
+            {elenco.map((p) => {
+              const on = marcados.has(p.id);
+              const pos = nomeDaPosicao('volei', p.positions?.volei);
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => alternar(p.id)}
+                  aria-pressed={on}
+                  className={cn(
+                    'flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-left',
+                    on ? 'border-brand-500/60 bg-brand-500/10' : 'border-ink-800 bg-ink-950',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'flex size-6 shrink-0 items-center justify-center rounded-md border',
+                      on ? 'border-brand-500 bg-brand-500 text-ink-950' : 'border-ink-600',
+                    )}
+                  >
+                    {on && <Check size={15} strokeWidth={3} />}
+                  </span>
+                  {p.numero != null && (
+                    <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-ink-300">
+                      {p.numero}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-[15px] text-ink-50">{nomeDeExibicao(p)}</span>
+                  {pos && <span className="shrink-0 text-xs text-ink-500">{pos}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {tiradosQueConfirmaram > 0 && (
+          <p className="mt-3 text-xs leading-relaxed text-amber-200">
+            {tiradosQueConfirmaram === 1
+              ? '1 atleta que já confirmou sai da convocação.'
+              : `${tiradosQueConfirmaram} atletas que já confirmaram saem da convocação.`}
+          </p>
+        )}
+        <div className="mt-3 flex gap-2">
+          <Button variant="secondary" onClick={onFechar}>
+            Cancelar
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={() => onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id))}
+          >
+            Salvar convocação
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

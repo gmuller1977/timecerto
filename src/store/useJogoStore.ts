@@ -29,6 +29,7 @@ type EdicaoDoJogo = Partial<
     | 'status'
     | 'cobraDiaria'
     | 'competicao'
+    | 'convocados'
     | 'promoverEm'
     | 'promovidoEm'
     | 'preferenciaPermanente'

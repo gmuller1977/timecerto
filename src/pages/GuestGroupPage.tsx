@@ -178,7 +178,12 @@ export function GuestGroupPage() {
       // Promoção preguiçosa (migração 028): passou da hora e ninguém marcou?
       // Marca agora — é o que dispara a diária. A regra de vaga não depende disso
       await guestPromover(code).catch((e) => console.warn('promover pelo link', e));
-      setData(await guestGroup(code));
+      const g = await guestGroup(code);
+      // Convocação do profissional (053): o banco já manda só os convocados,
+      // e todos valem igual — nada de convidado, fila ou "levar alguém"
+      setData(
+        g.event?.convocacao ? { ...g, players: g.players.map((p) => ({ ...p, kind: 'mensalista' as const })) } : g,
+      );
       setError(null);
       // Fim do Grátis (048): plano vencido trava a lista pelo link
       guestPlanoEmDia(code)
@@ -253,6 +258,11 @@ export function GuestGroupPage() {
 
   const viaConvidados = data.via === 'convidados';
   const event = data.event;
+  // Convocação do profissional (053): o banco já manda só os convocados, e
+  // todos valem igual — nada de convidado, fila ou "levar alguém"
+  const convocacao = Boolean(event?.convocacao);
+  const tituloDaLista = convocacao ? 'Convocação' : viaConvidados ? 'Lista de convidados' : 'Lista do jogo';
+
   const fechada = Boolean(event?.listClosed);
   const promocaoDoJogo = {
     promoverEm: event?.promoverEm ?? null,
@@ -669,7 +679,7 @@ export function GuestGroupPage() {
     return (
       <Frame>
         <p className="text-xs font-semibold tracking-wide text-brand-400 uppercase">
-          {viaConvidados ? 'Lista de convidados' : 'Lista do jogo'}
+          {tituloDaLista}
         </p>
         <h1 className="text-2xl font-bold tracking-tight">{data.group.name}</h1>
         {abas}
@@ -694,7 +704,7 @@ export function GuestGroupPage() {
   return (
     <Frame>
       <p className="text-xs font-semibold tracking-wide text-brand-400 uppercase">
-        {viaConvidados ? 'Lista de convidados' : 'Lista do jogo'}
+        {tituloDaLista}
       </p>
       <h1 className="text-2xl font-bold tracking-tight">{data.group.name}</h1>
       {planoOk === false && (
@@ -729,7 +739,13 @@ export function GuestGroupPage() {
               : `${dist.mensalistasConfirmados + dist.convidadosComVaga} confirmados`}
           </p>
           {/* Inscrição em duas fases (migração 028): a regra, e não só a fila */}
-          {!fechada && fase.tipo === 'mensalistas' && (
+          {convocacao && (
+            <div className="mt-3 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5 text-sm leading-relaxed text-brand-100">
+              <p className="font-semibold">Atletas convocados pelo técnico.</p>
+              <p>Procure seu nome e confirme presença.</p>
+            </div>
+          )}
+          {!convocacao && !fechada && fase.tipo === 'mensalistas' && (
             // Texto do Guilherme (06/10/2026)
             <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm leading-relaxed text-amber-100">
               <p className="font-semibold">Lista aberta para mensalistas.</p>
@@ -739,7 +755,7 @@ export function GuestGroupPage() {
               </p>
             </div>
           )}
-          {!fechada && fase.tipo === 'aberto' && (
+          {!convocacao && !fechada && fase.tipo === 'aberto' && (
             <div className="mt-3 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5 text-sm leading-relaxed text-brand-100">
               <p className="font-semibold">Lista aberta para todos.</p>
               <p>Se a lista estiver completa, coloque seu nome na lista de espera.</p>
@@ -958,13 +974,17 @@ export function GuestGroupPage() {
             </div>
           ))}
           {mensalistas.length === 0 && (
-            <p className="text-sm text-ink-500">O organizador ainda não cadastrou os mensalistas.</p>
+            <p className="text-sm text-ink-500">
+              {convocacao ? 'Ninguém foi convocado ainda.' : 'O organizador ainda não cadastrou os mensalistas.'}
+            </p>
           )}
           {!mine && termo && mensalistasVisiveis.length === 0 && mensalistas.length > 0 && (
-            <p className="mb-2 text-sm text-ink-500">Nenhum mensalista com esse nome.</p>
+            <p className="mb-2 text-sm text-ink-500">
+              {convocacao ? 'Ninguém com esse nome na convocação.' : 'Nenhum mensalista com esse nome.'}
+            </p>
           )}
           {/* Não é mensalista: convidado já conhecido, ou inscrição nova */}
-          {!mine && event && (
+          {!mine && event && !convocacao && (
             <div className="mt-2 flex flex-col gap-2">
               {convidadosDaBusca.map((p) => (
                 <div
@@ -1085,7 +1105,7 @@ export function GuestGroupPage() {
       )}
 
       {/* Mensalista leva alguém de fora */}
-      {!viaConvidados && event && mine?.kind === 'mensalista' && (
+      {!viaConvidados && event && !convocacao && mine?.kind === 'mensalista' && (
         <section className="mt-4">
           {formOpen && formModo === 'levar' ? (
             nameForm

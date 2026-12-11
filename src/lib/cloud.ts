@@ -80,6 +80,8 @@ export interface CloudEvent {
   promoverEm?: string | null;
   promovidoEm?: string | null;
   preferenciaPermanente?: boolean;
+  /** Profissional (053): só os convocados vêm em `players` e respondem */
+  convocacao?: boolean;
   cobrancaAntecipada?: {
     diariaCents: number;
     pixChave: string | null;
@@ -1324,9 +1326,43 @@ interface LinhaJogo {
   promover_em: string | null;
   promovido_em: string | null;
   preferencia_permanente: boolean | null;
+  /** Migração 053 (ids da NUVEM). Ausente = a coluna ainda não existe */
+  convocados?: string[] | null;
   updated_at: string;
   synced_at: string;
   created_at: string;
+}
+
+/*
+ * A coluna `convocados` nasce na migração 053. Até ela rodar no banco, ler a
+ * coluna dá erro 42703 e a sincronização inteira pararia: lê sem ela, e o
+ * aparelho só volta a tentar quando o app abrir de novo.
+ */
+let semColunaConvocados = false;
+async function lerEventos<T>(
+  consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
+): Promise<T | null> {
+  if (!semColunaConvocados) {
+    const r = await consulta(`${EVENT_SYNC_COLS}, convocados`);
+    if (!r.error) return r.data;
+    if (r.error.code !== '42703') throw r.error;
+    semColunaConvocados = true;
+  }
+  const r = await consulta(EVENT_SYNC_COLS);
+  if (r.error) throw r.error;
+  return r.data;
+}
+
+/** Convocados: ids da nuvem ↔ ids locais, pelo cadastro deste aparelho */
+function convocadosDaNuvem(ids: string[] | null): string[] | null {
+  if (!ids) return null;
+  const local = new Map(useAppStore.getState().players.filter((p) => p.remoteId).map((p) => [p.remoteId!, p.id]));
+  return ids.map((id) => local.get(id)).filter((id): id is string => Boolean(id));
+}
+function convocadosParaNuvem(ids: string[] | null | undefined): string[] | null {
+  if (!ids) return null;
+  const remoto = new Map(useAppStore.getState().players.map((p) => [p.id, p.remoteId]));
+  return ids.map((id) => remoto.get(id)).filter((id): id is string => Boolean(id));
 }
 
 const statusDaNuvem = (s: string | null): Jogo['status'] =>
@@ -1348,6 +1384,7 @@ function doEvento(r: LinhaJogo, jogoId: string) {
     timesPublicados: r.teams != null,
     cobraDiaria: r.cobra_diaria !== false,
     ...(r.competicao ? { competicao: r.competicao } : {}),
+    ...(r.convocados !== undefined ? { convocados: convocadosDaNuvem(r.convocados) } : {}),
     promoverEm: r.promover_em,
     promovidoEm: r.promovido_em,
     preferenciaPermanente: Boolean(r.preferencia_permanente),
@@ -1438,14 +1475,9 @@ async function receberJogos(groupId: string) {
   noGrupo(groupId);
   for (;;) {
     const desde = useJogoStore.getState().leituraJogos ?? LEGADO;
-    const { data, error } = await db()
-      .from('events')
-      .select(EVENT_SYNC_COLS)
-      .eq('group_id', groupId)
-      .gt('synced_at', desde)
-      .order('synced_at')
-      .limit(500);
-    if (error) throw error;
+    const data = await lerEventos((cols) =>
+      db().from('events').select(cols).eq('group_id', groupId).gt('synced_at', desde).order('synced_at').limit(500),
+    );
     const linhas = (data ?? []) as unknown as LinhaJogo[];
     noGrupo(groupId);
     if (linhas.length === 0) return;
@@ -1505,6 +1537,7 @@ async function enviarJogos(groupId: string) {
     sorteio: sorteioParaNuvem(j.sorteio),
     cobra_diaria: j.cobraDiaria !== false,
     competicao: j.competicao ?? null,
+    convocados: convocadosParaNuvem(j.convocados),
     promover_em: j.promoverEm ?? null,
     promovido_em: j.promovidoEm ?? null,
     preferencia_permanente: Boolean(j.preferenciaPermanente),
@@ -1522,11 +1555,8 @@ async function enviarJogos(groupId: string) {
   // Relê o que mandou: a recusa de uma edição mais velha é silenciosa
   const ids = vivos.map((j) => j.remoteId!);
   for (let i = 0; i < ids.length; i += 100) {
-    const { data, error: e2 } = await db()
-      .from('events')
-      .select(EVENT_SYNC_COLS)
-      .in('id', ids.slice(i, i + 100));
-    if (e2) throw e2;
+    const lote = ids.slice(i, i + 100);
+    const data = await lerEventos((cols) => db().from('events').select(cols).in('id', lote));
     noGrupo(groupId);
     mesclarJogos((data ?? []) as unknown as LinhaJogo[]);
   }

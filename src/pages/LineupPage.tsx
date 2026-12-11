@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useProStore } from '@/store/useProStore';
+import { useJogoStore } from '@/store/useJogoStore';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useHydrated } from '@/store/useHydrated';
 import { TEAM_COLOR_CLASSES } from '@/lib/draw';
@@ -73,6 +74,16 @@ function LineupEditor() {
    */
   const [passo, setPasso] = useState<1 | 2>(1);
   const [convocados, setConvocados] = useState<Set<string>>(() => {
+    // Do jogo com convocação (11/12/2026): os convocados que confirmaram; se
+    // ninguém confirmou ainda, a convocação inteira
+    const jogo = doJogo?.jogoId ? useJogoStore.getState().jogos.find((j) => j.id === doJogo.jogoId) : undefined;
+    if (jogo?.convocados?.length) {
+      const doElenco = jogo.convocados.filter((id) => elenco.some((p) => p.id === id));
+      const confirmados = doElenco.filter((id) =>
+        jogo.confirmations.some((c) => c.playerId === id && c.status === 'confirmado'),
+      );
+      if (confirmados.length || doElenco.length) return new Set(confirmados.length ? confirmados : doElenco);
+    }
     const salvos = saved?.convocados?.filter((id) => elenco.some((p) => p.id === id));
     return new Set(salvos?.length ? salvos : elenco.map((p) => p.id));
   });

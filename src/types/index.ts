@@ -146,6 +146,12 @@ export interface Jogo {
   /** Profissional: amistoso ou campeonato (migração 023) */
   competicao?: TipoDeJogo;
   /**
+   * Profissional: os atletas convocados pelo técnico, por id LOCAL (migração
+   * 053). Ausente ou nulo = jogo sem convocação (o amador nunca usa). Com a
+   * lista, só eles aparecem no jogo e respondem pelo link.
+   */
+  convocados?: string[] | null;
+  /**
    * Inscrição em duas fases (migração 028). Sem data, a regra de vagas é a de
    * sempre. Com data: até ela, só mensalista tem vaga; nela, os convidados da
    * fila sobem por ordem de inscrição (lib/vagas.ts).

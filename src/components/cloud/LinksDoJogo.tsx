@@ -117,10 +117,16 @@ function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup): string {
 
 function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   const atualizarJogo = useJogoStore((s) => s.atualizarJogo);
-  const players = useAppStore((s) => s.players);
+  const cadastro = useAppStore((s) => s.players);
   // Profissional (pedido do Guilherme, 11/12/2026): o técnico convoca, não
   // convida. Só o vocabulário muda; o fluxo dos links é o mesmo do amador
   const pro = useAppStore((s) => s.mode) === 'profissional';
+  // No profissional, o jogo é só dos convocados (11/12/2026)
+  const players = useMemo(() => {
+    if (!pro) return cadastro;
+    const conv = new Set(jogo.convocados ?? []);
+    return cadastro.filter((p) => conv.has(p.id));
+  }, [cadastro, pro, jogo.convocados]);
   const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Pelada'));
@@ -264,7 +270,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               {linkAdded === 1
                 ? '1 pessoa entrou pelo link e já está em Atletas'
                 : `${linkAdded} pessoas entraram pelo link e já estão em Atletas`}
-              . Ajuste o nível antes de sortear.
+              {pro ? '.' : '. Ajuste o nível antes de sortear.'}
             </p>
           )}
 
@@ -308,10 +314,14 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               <div className="md:grid md:grid-cols-2 md:gap-2">
               <Button
                 className="mt-2 w-full"
+                disabled={pro && players.length === 0}
                 onClick={() =>
                   convidar(
                     pro
-                      ? `📣 *Convocação · ${group.name}*\n${detalhes}\n\n✅ Procure seu nome no link e confirme presença.\n\n👉 ${groupLink(group.code)}`
+                      ? `📣 *Convocação · ${group.name}*\n${detalhes}\n\n${players
+                          .map((p) => `• ${nomeDeExibicao(p)}`)
+                          .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+                          .join('\n')}\n\n✅ Convocados: confirmem presença no link.\n\n👉 ${groupLink(group.code)}`
                       : `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
                   )
                 }
@@ -333,6 +343,8 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               </p>
               {/* Ação que desfaz (reabrir tira os times do link): botão de verdade, separado dos
                   convites, e não um link de 16 px colado neles (análise de navegação, 11/12/2026) */}
+              {/* Profissional: o técnico convoca e escala; não há lista a fechar nem sorteio */}
+              {!pro && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -343,6 +355,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 {jogo.listaFechada ? <LockOpen size={15} /> : <Lock size={15} />}
                 {jogo.listaFechada ? 'Reabrir a lista' : 'Fechar a lista sem sortear'}
               </Button>
+              )}
               </>
               )}
               {comAviso.size > 0 && <AvisarInscritos group={group} quantos={comAviso.size} />}

@@ -1,5 +1,6 @@
 import { ROTULO_STATUS, type StatusDoJogo } from '@/lib/jogo';
 import { cn } from '@/lib/utils';
+import { useAppStore } from '@/store/useAppStore';
 
 /** Cor do selo de status: o que pede ação se destaca, o que acabou apaga */
 const COR_STATUS: Record<StatusDoJogo, string> = {
@@ -14,6 +15,8 @@ const COR_STATUS: Record<StatusDoJogo, string> = {
 
 /** O status do jogo (`statusDoJogo`), igual no cartão da lista e na página */
 export function SeloStatus({ status }: { status: StatusDoJogo }) {
+  // Profissional (11/12/2026): o técnico convoca; ninguém se inscreve
+  const pro = useAppStore((s) => s.mode) === 'profissional';
   return (
     <span
       className={cn(
@@ -21,7 +24,7 @@ export function SeloStatus({ status }: { status: StatusDoJogo }) {
         COR_STATUS[status],
       )}
     >
-      {ROTULO_STATUS[status]}
+      {pro && status === 'recebendo' ? 'Convocação aberta' : ROTULO_STATUS[status]}
     </span>
   );
 }
