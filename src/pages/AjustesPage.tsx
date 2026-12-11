@@ -90,7 +90,14 @@ const SECOES: Secao[] = [
       </>
     ),
   },
-  { id: 'plano', titulo: 'Plano', resumo: 'Teste, plano pago e cortesia', icone: Crown, conta: true, conteudo: () => <PlanoDoGrupo /> },
+  {
+    id: 'plano',
+    titulo: 'Assinatura',
+    resumo: 'Plano, vencimento, pagamento e troca de plano',
+    icone: Crown,
+    conta: true,
+    conteudo: () => <PlanoDoGrupo />,
+  },
   {
     id: 'financeiro',
     titulo: 'Financeiro',
@@ -225,7 +232,11 @@ export function SecaoDosAjustesPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-2xl md:px-8">
       <header className="safe-top flex items-center gap-3 pt-6 pb-2">
-        <button onClick={() => navigate('/ajustes')} className="toque -ml-1 p-1 text-ink-400" aria-label="Voltar aos ajustes">
+        <button
+          onClick={() => navigate('/ajustes')}
+          className="toque -ml-1 p-1 text-ink-400"
+          aria-label="Voltar aos ajustes"
+        >
           <ArrowLeft size={22} />
         </button>
         <span

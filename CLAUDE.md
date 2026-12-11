@@ -483,7 +483,11 @@ acima no que diz do grátis e do limite de 20 mensalistas.
   `preco_do_contrato`, `precoDoContrato`). Um Pix só, um vencimento só.
   `aplicar_contrato` estende `pago_ate` de todas as peladas e `vip_ate` dos
   times mais antigos da faixa; nunca encurta uma data. Grupo além do contratado fica no teste e depois trava.
-- O dono monta o contrato e manda o comprovante em Ajustes › Plano
+- **Ajustes › Assinatura** (era "Plano", pedido do Guilherme em 11/12/2026):
+  plano contratado, valor, vencimento, dados do Pix, "Alterar plano" (a
+  troca vale quando o comprovante do novo valor é aprovado) e, embaixo, o
+  que cada plano inclui. O painel da plataforma é só do superadmin.
+- O dono monta o contrato e manda o comprovante em Ajustes › Assinatura
   (`PagarPorPix`, `enviar_comprovante_conta`, plano `'conta'`, um pendente
   por conta). A aprovação soma 1 mês ao contrato.
 - O painel lista por administrador (aba **Administradores**,

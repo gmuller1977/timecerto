@@ -35,6 +35,7 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
   const [lista, setLista] = useState<ComprovanteDaConta[] | null>(null);
   const [peladas, setPeladas] = useState(0);
   const [faixa, setFaixa] = useState(0);
+  const [alterando, setAlterando] = useState(false);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -52,8 +53,11 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
         if (!vivo) return;
         setContrato(c);
         if (c) {
-          setPeladas(c.peladas > 0 || c.peladasQueTenho > 0 ? 1 : 0);
-          setFaixa(Math.max(c.proFaixa, faixaPara(c.timesQueTenho)));
+          // Com contrato, a tela parte dele; sem, da sugestão pelos grupos que a conta tem
+          const tem = precoDoContrato(c.peladas, c.proFaixa) > 0;
+          setPeladas(tem ? (c.peladas > 0 ? 1 : 0) : c.peladasQueTenho > 0 ? 1 : 0);
+          setFaixa(tem ? c.proFaixa : faixaPara(c.timesQueTenho));
+          setAlterando(!tem);
         }
       })
       .catch(() => vivo && setContrato(null));
@@ -78,6 +82,10 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
   const ultimo = lista.find((c) => c.status !== 'substituido');
   const pendente = ultimo?.status === 'pendente' ? ultimo : null;
   const valor = precoDoContrato(peladas, faixa);
+  const valorAtual = precoDoContrato(contrato.peladas, contrato.proFaixa);
+  const temContrato = valorAtual > 0;
+  const vencido = !!contrato.ate && new Date(contrato.ate) < new Date();
+  const mudou = temContrato && (peladas !== (contrato.peladas > 0 ? 1 : 0) || faixa !== contrato.proFaixa);
   const faltaPelada = contrato.peladasQueTenho > 0 && peladas === 0;
   const faltaTime = faixaPara(contrato.timesQueTenho) > faixa;
   const codigo =
@@ -125,11 +133,20 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
 
   return (
     <div className="mt-3 border-t border-ink-800 pt-3">
-      <p className="text-sm font-semibold text-ink-50">Meu contrato</p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-400">
-        {contrato.ate
-          ? `Contratado: ${resumo(contrato.peladas, contrato.proFaixa)}, até ${data(contrato.ate)}.`
-          : 'Você ainda não tem contrato.'}{' '}
+      <p className="text-sm font-semibold text-ink-50">Sua assinatura</p>
+      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xl bg-ink-800 px-3 py-2.5 text-xs">
+        <dt className="text-ink-400">Plano contratado</dt>
+        <dd className="text-right text-ink-100">
+          {temContrato ? resumo(contrato.peladas, contrato.proFaixa) : 'Nenhum ainda'}
+        </dd>
+        <dt className="text-ink-400">Valor por mês</dt>
+        <dd className="text-right text-ink-100">{temContrato ? formatBRL(valorAtual) : '—'}</dd>
+        <dt className="text-ink-400">Vencimento</dt>
+        <dd className={cn('text-right', vencido ? 'text-amber-200' : 'text-ink-100')}>
+          {contrato.ate ? `${data(contrato.ate)}${vencido ? ' (vencido)' : ''}` : '—'}
+        </dd>
+      </dl>
+      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
         Um Pix só paga todos os seus grupos, e todos vencem na mesma data.
       </p>
 
@@ -159,68 +176,106 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
         </div>
       )}
 
-      {/* Escolha do contrato */}
-      <p className="mt-4 text-xs font-semibold text-ink-300">Amador (pelada)</p>
-      <div className="mt-1.5 grid grid-cols-2 gap-2">
-        {[
-          { v: 0, rotulo: 'Não', preco: 'R$ 0' },
-          { v: 1, rotulo: 'Sim, peladas ilimitadas', preco: formatBRL(PRECO_DO_PLANO_CENTS) },
-        ].map((o) => (
-          <button
-            key={o.v}
-            type="button"
-            onClick={() => setPeladas(o.v)}
-            className={cn(
-              'rounded-xl border px-3 py-2 text-left active:scale-[0.98]',
-              peladas === o.v ? 'border-brand-500/60 bg-brand-500/10 text-brand-100' : 'border-ink-700 text-ink-300',
-            )}
-          >
-            <span className="block text-sm">{o.rotulo}</span>
-            <span className="block text-[11px] text-ink-500">{o.preco}</span>
-          </button>
-        ))}
-      </div>
-      <p className="mt-1 text-[11px] text-ink-500">
-        Você tem {peladasTxt(contrato.peladasQueTenho)} hoje. O Amador cobre todas, sem limite de jogos.
-      </p>
+      {/* Alterar plano: escolha do contrato */}
+      {alterando ? (
+        <div className="mt-4 rounded-xl border border-ink-800 p-3">
+          <p className="text-sm font-semibold text-ink-50">{temContrato ? 'Alterar plano' : 'Escolha seu plano'}</p>
 
-      <p className="mt-3 text-xs font-semibold text-ink-300">Profissional (time)</p>
-      <div className="mt-1.5 grid grid-cols-2 gap-2">
-        {FAIXAS_DO_CONTRATO.map((f) => (
-          <button
-            key={f.faixa}
-            type="button"
-            onClick={() => setFaixa(f.faixa)}
-            className={cn(
-              'rounded-xl border px-3 py-2 text-left active:scale-[0.98]',
-              faixa === f.faixa ? 'border-brand-500/60 bg-brand-500/10 text-brand-100' : 'border-ink-700 text-ink-300',
-            )}
-          >
-            <span className="block text-sm">{f.rotulo}</span>
-            <span className="block text-[11px] text-ink-500">{f.cents ? formatBRL(f.cents) : 'R$ 0'}</span>
-          </button>
-        ))}
-      </div>
-      <p className="mt-1 text-[11px] text-ink-500">
-        Você tem {contrato.timesQueTenho} {contrato.timesQueTenho === 1 ? 'time' : 'times'} profissionais hoje.
-      </p>
-
-      {(faltaPelada || faltaTime) && (
-        <div className="mt-2 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-300" />
-          <p className="text-xs leading-relaxed text-amber-100">
-            Você tem grupos que ficam de fora deste contrato: eles travam quando o teste acabar.
+          <p className="mt-2 text-xs font-semibold text-ink-300">Amador (pelada)</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            {[
+              { v: 0, rotulo: 'Não', preco: 'R$ 0' },
+              { v: 1, rotulo: 'Sim, peladas ilimitadas', preco: formatBRL(PRECO_DO_PLANO_CENTS) },
+            ].map((o) => (
+              <button
+                key={o.v}
+                type="button"
+                onClick={() => setPeladas(o.v)}
+                className={cn(
+                  'rounded-xl border px-3 py-2 text-left active:scale-[0.98]',
+                  peladas === o.v
+                    ? 'border-brand-500/60 bg-brand-500/10 text-brand-100'
+                    : 'border-ink-700 text-ink-300',
+                )}
+              >
+                <span className="block text-sm">{o.rotulo}</span>
+                <span className="block text-[11px] text-ink-500">{o.preco}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-[11px] text-ink-500">
+            Você tem {peladasTxt(contrato.peladasQueTenho)} hoje. O Amador cobre todas, sem limite de jogos.
           </p>
+
+          <p className="mt-3 text-xs font-semibold text-ink-300">Profissional (time)</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            {FAIXAS_DO_CONTRATO.map((f) => (
+              <button
+                key={f.faixa}
+                type="button"
+                onClick={() => setFaixa(f.faixa)}
+                className={cn(
+                  'rounded-xl border px-3 py-2 text-left active:scale-[0.98]',
+                  faixa === f.faixa
+                    ? 'border-brand-500/60 bg-brand-500/10 text-brand-100'
+                    : 'border-ink-700 text-ink-300',
+                )}
+              >
+                <span className="block text-sm">{f.rotulo}</span>
+                <span className="block text-[11px] text-ink-500">{f.cents ? formatBRL(f.cents) : 'R$ 0'}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-[11px] text-ink-500">
+            Você tem {contrato.timesQueTenho} {contrato.timesQueTenho === 1 ? 'time' : 'times'} profissionais hoje.
+          </p>
+
+          {(faltaPelada || faltaTime) && (
+            <div className="mt-2 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-300" />
+              <p className="text-xs leading-relaxed text-amber-100">
+                Você tem grupos que ficam de fora deste contrato: eles travam quando o teste acabar.
+              </p>
+            </div>
+          )}
+
+          <div className="mt-3 flex items-baseline justify-between rounded-xl bg-ink-800 px-3 py-2.5">
+            <span className="text-xs text-ink-400">Total por mês</span>
+            <span className="text-lg font-semibold text-ink-50">{formatBRL(valor)}</span>
+          </div>
+
+          {temContrato && (
+            <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
+              A mudança vale quando o comprovante com o novo valor for aprovado.
+            </p>
+          )}
+          {temContrato && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-1 w-full"
+              onClick={() => {
+                setPeladas(contrato.peladas > 0 ? 1 : 0);
+                setFaixa(contrato.proFaixa);
+                setAlterando(false);
+              }}
+            >
+              Manter o plano atual
+            </Button>
+          )}
         </div>
+      ) : (
+        <Button variant="secondary" className="mt-3 w-full" onClick={() => setAlterando(true)}>
+          Alterar plano
+        </Button>
       )}
 
-      <div className="mt-3 flex items-baseline justify-between rounded-xl bg-ink-800 px-3 py-2.5">
-        <span className="text-xs text-ink-400">Total por mês</span>
-        <span className="text-lg font-semibold text-ink-50">{formatBRL(valor)}</span>
-      </div>
-
-      {/* 1. Pagar */}
-      <p className="mt-4 text-xs font-semibold text-ink-300">1. Pague {formatBRL(valor)} pelo Pix</p>
+      {/* Dados para pagamento */}
+      <p className="mt-4 text-sm font-semibold text-ink-50">Dados para pagamento</p>
+      <p className="mt-1 text-xs text-ink-300">
+        1. Pague <strong className="text-ink-50">{formatBRL(valor)}</strong> pelo Pix
+        {mudou && <span className="text-amber-200"> (valor do plano novo)</span>}
+      </p>
       {valor <= 0 ? (
         <p className="mt-1.5 text-xs leading-relaxed text-ink-400">
           Escolha o Amador, uma faixa do Profissional, ou os dois.
@@ -245,7 +300,7 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
       )}
 
       {/* 2. Mandar o comprovante */}
-      <p className="mt-4 text-xs font-semibold text-ink-300">2. Mande o comprovante</p>
+      <p className="mt-4 text-xs text-ink-300">2. Mande o comprovante</p>
       <label
         className={cn(
           'mt-1.5 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed px-3 py-3 text-sm active:scale-[0.99]',

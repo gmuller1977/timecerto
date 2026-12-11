@@ -12,12 +12,7 @@ import {
   type Assinatura,
   type CloudGroup,
 } from '@/lib/cloud';
-import {
-  FAIXAS_DO_PROFISSIONAL,
-  PRECO_DO_PLANO_CENTS,
-  PRECO_DO_VIP_CENTS,
-  situacaoDoPlano,
-} from '@/lib/plano';
+import { FAIXAS_DO_PROFISSIONAL, PRECO_DO_PLANO_CENTS, PRECO_DO_VIP_CENTS, situacaoDoPlano } from '@/lib/plano';
 import { formatBRL } from '@/lib/utils';
 import { PagarPorPix } from '@/components/cloud/PagarPorPix';
 
@@ -166,7 +161,7 @@ export function PlanoDoGrupo() {
     <section className="mt-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
       <p data-titulo-da-secao className="flex items-center gap-2 text-[15px] font-semibold text-ink-50">
         <Crown size={17} className="text-brand-400" />
-        Plano
+        Assinatura
       </p>
 
       {/* Agora */}
@@ -177,12 +172,14 @@ export function PlanoDoGrupo() {
         <p className={`mt-0.5 text-xs leading-relaxed ${sit.premium ? 'text-brand-100/80' : 'text-amber-100/80'}`}>
           {detalhe}
         </p>
-        {(sit.tipo === 'pago' || sit.tipo === 'vip' || sit.tipo === 'teste' || sit.tipo === 'teste_vip') && sit.dias !== null && sit.dias <= 7 && (
-          <p className="mt-1 text-xs font-semibold text-amber-200">
-            {sit.dias <= 1 ? 'Vence amanhã' : `Vence em ${sit.dias} dias`}. Pague e mande o comprovante abaixo para
-            não travar.
-          </p>
-        )}
+        {(sit.tipo === 'pago' || sit.tipo === 'vip' || sit.tipo === 'teste' || sit.tipo === 'teste_vip') &&
+          sit.dias !== null &&
+          sit.dias <= 7 && (
+            <p className="mt-1 text-xs font-semibold text-amber-200">
+              {sit.dias <= 1 ? 'Vence amanhã' : `Vence em ${sit.dias} dias`}. Pague e mande o comprovante abaixo para
+              não travar.
+            </p>
+          )}
         {linhaDoTeste && sit.tipo !== 'teste' && sit.tipo !== 'teste_vip' && (
           <p className={`mt-1 text-xs ${sit.premium ? 'text-brand-100/70' : 'text-amber-100/70'}`}>{linhaDoTeste}</p>
         )}
@@ -194,11 +191,18 @@ export function PlanoDoGrupo() {
         </p>
       )}
 
-      {/* Os dois planos */}
-      <div className="mt-3 flex flex-col gap-2">
+      {/*
+        Pix com comprovante (046). A assinatura do Mercado Pago (038) saiu da
+        tela até ser terminada — decisão do Guilherme em 10/12/2026. O
+        componente Assinar continua abaixo para religar.
+      */}
+      {sit.tipo !== 'cortesia' && <PagarPorPix groupId={group.id} pro={pro} souDono={souDono} />}
+      {/* O que cada plano inclui */}
+      <p className="mt-4 text-xs font-semibold text-ink-300">O que cada plano inclui</p>
+      <div className="mt-2 flex flex-col gap-2">
         {cartao({
           nome: 'Amador',
-          preco: `${formatBRL(PRECO_DO_PLANO_CENTS)} por mês, para o grupo todo`,
+          preco: `${formatBRL(PRECO_DO_PLANO_CENTS)} por mês, para todas as suas peladas, sem limite de jogos`,
           lista: pago,
           atual: atual === 'pago',
         })}
@@ -209,15 +213,6 @@ export function PlanoDoGrupo() {
           atual: atual === 'vip',
         })}
       </div>
-
-      {/*
-        Pix com comprovante (046). A assinatura do Mercado Pago (038) saiu da
-        tela até ser terminada — decisão do Guilherme em 10/12/2026. O
-        componente Assinar continua abaixo para religar.
-      */}
-      {sit.tipo !== 'cortesia' && (
-        <PagarPorPix groupId={group.id} pro={pro} souDono={souDono} />
-      )}
     </section>
   );
 }
@@ -280,7 +275,12 @@ export function Assinar({
 
   async function cancelar() {
     const ate = ativa?.proximaCobranca ? data(ativa.proximaCobranca) : 'o fim do mês já pago';
-    if (!window.confirm(`Cancelar a assinatura? O plano continua até ${ate} e depois o grupo volta ao grátis. Nada se perde.`)) return;
+    if (
+      !window.confirm(
+        `Cancelar a assinatura? O plano continua até ${ate} e depois o grupo volta ao grátis. Nada se perde.`,
+      )
+    )
+      return;
     setBusy(true);
     setErro(null);
     try {
