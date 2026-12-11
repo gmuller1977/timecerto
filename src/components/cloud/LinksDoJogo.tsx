@@ -304,7 +304,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                       ? ' · times publicados no link'
                       : ' · quem chega entra na fila de espera'}
                   </span>
-                  <span className="shrink-0 text-ink-500">{convitesAbertos ? 'Esconder' : convocacao ? 'Convocação e lista' : 'Convites e lista'}</span>
+                  <span className="shrink-0 text-ink-500">{convitesAbertos ? 'Esconder' : convocacao ? 'Convocação' : 'Convites e lista'}</span>
                   <ChevronDown size={14} className={cn('shrink-0 text-ink-500 transition-transform', convitesAbertos && 'rotate-180')} />
                 </button>
               )}
@@ -331,8 +331,11 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 }
               >
                 <MessageCircle size={17} />
-                {convocacao ? 'Enviar convocação' : 'Convidar para o jogo'}
+                {convocacao ? 'Enviar convocação' : pro ? 'Enviar o link do jogo' : 'Convidar para o jogo'}
               </Button>
+              {/* Convocação (11/12/2026, pedido do Guilherme): o técnico já escolheu quem
+                  vai, então não há lista aberta para mandar no grupo. No convite, sim */}
+              {!convocacao && (
               <Button
                 variant="secondary"
                 className="mt-2 w-full"
@@ -341,6 +344,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 <MessageCircle size={17} />
                 Mandar a lista no grupo
               </Button>
+              )}
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
                 As respostas {convocacao ? 'da convocação' : 'dos links'} entram na lista de confirmados e atualizam sozinhas.
