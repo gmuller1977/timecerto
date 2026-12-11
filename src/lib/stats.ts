@@ -163,7 +163,7 @@ export function topAttendance(all: PlayerStats[], limit = 5): RankingEntry[] {
     .map((s) => ({
       stats: s,
       value: s.appearances,
-      label: `${s.appearances} ${s.appearances === 1 ? 'pelada' : 'peladas'} · ${Math.round(s.attendanceRate * 100)}%`,
+      label: `${s.appearances} ${s.appearances === 1 ? 'jogo' : 'jogos'} · ${Math.round(s.attendanceRate * 100)}%`,
     }));
 }
 

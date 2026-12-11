@@ -383,7 +383,7 @@ export function ApresentacaoPage() {
           <div className="mx-auto mt-8 flex max-w-2xl items-start gap-4 rounded-2xl border border-brand-700/60 bg-brand-500/10 p-5">
             <Wallet size={28} className="shrink-0 text-brand-400" />
             <p className="text-sm leading-relaxed text-ink-300">
-              <b className="text-ink-50">Uma assinatura só, um Pix só.</b> Organiza a pelada e também é
+              <b className="text-ink-50">Uma assinatura só, um Pix só.</b> Organiza o vôlei amador e também é
               técnico? Junte o Amador e a faixa do Profissional num pagamento só, com tudo vencendo no
               mesmo dia. Exemplo: Amador + Profissional 1 grupo ={' '}
               <b className="text-ink-50">{formatarReais(PRECO_AMADOR_CENTS + 2990)}/mês</b>.
@@ -437,7 +437,7 @@ export function ApresentacaoPage() {
       </section>
 
       <footer className="border-t border-ink-800 py-8 text-center text-xs text-ink-500">
-        TimeCerto · Organização de vôlei, pelada e times
+        TimeCerto · Organização de vôlei amador e times
       </footer>
 
       {/* Chamada fixa no celular */}

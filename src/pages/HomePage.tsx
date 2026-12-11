@@ -23,7 +23,7 @@ const MODES: { id: AppMode; title: string; tagline: string; detail: string; icon
   {
     id: 'amador',
     title: 'Amador',
-    tagline: 'Turma, pelada, racha, time de amigos',
+    tagline: 'Turma, racha, time de amigos',
     detail:
       'Cadastre quem veio, sorteie times equilibrados por nível e posição, compartilhe no WhatsApp e acompanhe o placar.',
     icon: NOME_DO_TIPO_ICONE.amador,

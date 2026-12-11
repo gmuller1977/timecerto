@@ -11,7 +11,7 @@ export const ROTATIONS: Record<RotationSystem, RotationConfig> = {
     setters: 0,
     summary: 'Sem levantador fixo',
     description:
-      'Todo mundo levanta quando chega na frente. Sem especialista. Comum em iniciação e em pelada de gente que está começando.',
+      'Todo mundo levanta quando chega na frente. Sem especialista. Comum em iniciação e em jogo de gente que está começando.',
     rotates: true,
   },
   '4x2': {
@@ -47,7 +47,7 @@ export const ROTATIONS: Record<RotationSystem, RotationConfig> = {
     setters: 1,
     summary: 'Levantador parado no meio, sem rodízio',
     description:
-      'O levantador fica na posição 3 e não roda. Não é sistema oficial, é convenção de quadra — e é como boa parte das peladas joga.',
+      'O levantador fica na posição 3 e não roda. Não é sistema oficial, é convenção de quadra — e é como boa parte dos jogos recreativos funciona.',
     rotates: false,
   },
 };

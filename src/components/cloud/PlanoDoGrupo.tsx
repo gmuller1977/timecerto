@@ -202,7 +202,7 @@ export function PlanoDoGrupo() {
       <div className="mt-2 flex flex-col gap-2">
         {cartao({
           nome: 'Amador',
-          preco: `${formatBRL(PRECO_DO_PLANO_CENTS)} por mês, para todas as suas peladas, sem limite de jogos`,
+          preco: `${formatBRL(PRECO_DO_PLANO_CENTS)} por mês, para todos os seus grupos amadores, sem limite de jogos`,
           lista: pago,
           atual: atual === 'pago',
         })}

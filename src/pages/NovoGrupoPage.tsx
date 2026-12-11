@@ -26,7 +26,7 @@ const MODES: {
   {
     id: 'amador',
     title: 'Amador',
-    tagline: 'Turma, pelada, racha, time de amigos',
+    tagline: 'Turma, racha, time de amigos',
     detail:
       'Cadastre quem veio, sorteie times equilibrados por nível e posição, compartilhe no WhatsApp e acompanhe o placar.',
     icon: Shuffle,
@@ -332,7 +332,7 @@ export function NovoGrupoPage() {
                     ? 'Nome (ex.: Sub-17 feminino)'
                     : esporteNovo === 'volei'
                       ? 'Nome (ex.: Vôlei de domingo)'
-                      : 'Nome (ex.: Pelada de quinta)'
+                      : 'Nome (ex.: Vôlei de quinta)'
                 }
                 aria-label="Nome do grupo"
                 className="w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"

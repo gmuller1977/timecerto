@@ -805,7 +805,7 @@ export function GuestGroupPage() {
                 <MeuWhatsapp key={mine.id} code={code} playerId={mine.id} />
                 {/*
                   Pedido do Guilherme em 12/11/2026: o convidado que se
-                  inscreve recebe o acesso ao grupo da pelada no WhatsApp. É o
+                  inscreve recebe o acesso ao grupo no WhatsApp. É o
                   link de convite que o administrador cola em Ajustes (043);
                   sem ele, o cartão não aparece. Mensalista entra no grupo
                   pelo administrador, depois da aprovação.

@@ -87,7 +87,7 @@ export function LoginPage() {
         </p>
         <h1 className="mt-8 text-center text-2xl font-bold text-ink-50">Bem-vindo!</h1>
         <p className="mt-1 text-center text-sm text-ink-400">
-          Organize sua pelada ou o seu time
+          Organize seu jogo ou o seu time
         </p>
 
         <button
@@ -111,7 +111,7 @@ export function LoginPage() {
           <span className="h-px flex-1 bg-ink-800" />
         </div>
         <p className="mt-4 text-center text-sm leading-relaxed text-ink-400">
-          A conta é do administrador da pelada e do técnico. Com ela você convida
+          A conta é do administrador do grupo e do técnico. Com ela você convida
           pelo WhatsApp e acompanha quem confirmou.
         </p>
         <p className="mt-3 text-center text-sm leading-relaxed text-ink-400">

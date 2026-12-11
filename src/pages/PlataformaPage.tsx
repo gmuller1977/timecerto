@@ -313,7 +313,7 @@ function situacaoDaConta(c: ContaDoPainel, agora: number): { tipo: Situacao; dia
 
 /**
  * Lista por ADMINISTRADOR (migração 049, decisão do Guilherme em 10/12/2026):
- * o contrato é da conta — Amador (todas as peladas) e a faixa do Profissional — e
+ * o contrato é da conta — Amador (todos os grupos amadores) e a faixa do Profissional — e
  * todos os grupos cobertos vencem na mesma data.
  */
 function Administradores() {
@@ -462,7 +462,7 @@ function Administradores() {
 
                 <p className="text-xs text-ink-500">
                   <span className="lg:hidden">Usa </span>
-                  {nPeladas} {nPeladas === 1 ? 'pelada' : 'peladas'}
+                  {nPeladas} {nPeladas === 1 ? 'grupo amador' : 'grupos amadores'}
                   {nTimes > 0 && ` e ${nTimes} ${nTimes === 1 ? 'time' : 'times'}`}
                   {((nPeladas > 0 && c.peladas === 0) || faixaPara(nTimes) > c.proFaixa) && sit.tipo !== 'cortesia' && (
                     <span className="text-amber-200"> · mais do que contratou</span>
@@ -568,7 +568,7 @@ function AcoesDaConta({ c, aoMudar }: { c: ContaDoPainel; aoMudar: () => void })
       {editando ? (
         <div className="mt-3">
           <div className="flex items-center gap-2">
-            <span className="flex-1 text-xs text-ink-300">Amador (todas as peladas)</span>
+            <span className="flex-1 text-xs text-ink-300">Amador (todos os grupos amadores)</span>
             <Button variant={peladas ? 'primary' : 'secondary'} size="sm" onClick={() => setPeladas(peladas ? 0 : 1)}>
               {peladas ? 'Sim' : 'Não'}
             </Button>
@@ -616,7 +616,7 @@ function AcoesDaConta({ c, aoMudar }: { c: ContaDoPainel; aoMudar: () => void })
             Editar contrato
           </Button>
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
-            Liberar sem comprovante fica no histórico como "sem comprovante". O Amador cobre todas as peladas; no
+            Liberar sem comprovante fica no histórico como "sem comprovante". O Amador cobre todos os grupos amadores; no
             Profissional, a faixa cobre os times mais antigos primeiro.
           </p>
         </>

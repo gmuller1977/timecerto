@@ -24,7 +24,7 @@ import {
 } from '@/lib/plataforma';
 
 const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
-const peladasTxt = (n: number) => `${n} ${n === 1 ? 'pelada' : 'peladas'}`;
+const peladasTxt = (n: number) => `${n} ${n === 1 ? 'grupo amador' : 'grupos amadores'}`;
 const resumo = (peladas: number, faixa: number) =>
   [peladas > 0 ? 'Amador' : null, faixa > 0 ? `Profissional ${rotuloDaFaixa(faixa).toLowerCase()}` : null]
     .filter(Boolean)
@@ -189,11 +189,11 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
         <div className="mt-4 rounded-xl border border-ink-800 p-3">
           <p className="text-sm font-semibold text-ink-50">{temContrato ? 'Alterar plano' : 'Escolha seu plano'}</p>
 
-          <p className="mt-2 text-xs font-semibold text-ink-300">Amador (pelada)</p>
+          <p className="mt-2 text-xs font-semibold text-ink-300">Amador</p>
           <div className="mt-1.5 grid grid-cols-2 gap-2">
             {[
               { v: 0, rotulo: 'Não', preco: 'R$ 0' },
-              { v: 1, rotulo: 'Sim, peladas ilimitadas', preco: formatBRL(PRECO_DO_PLANO_CENTS) },
+              { v: 1, rotulo: 'Sim, grupos amadores ilimitados', preco: formatBRL(PRECO_DO_PLANO_CENTS) },
             ].map((o) => (
               <button
                 key={o.v}
@@ -212,7 +212,7 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
             ))}
           </div>
           <p className="mt-1 text-[11px] text-ink-500">
-            Você tem {peladasTxt(contrato.peladasQueTenho)} hoje. O Amador cobre todas, sem limite de jogos.
+            Você tem {peladasTxt(contrato.peladasQueTenho)} hoje. O Amador cobre todos, sem limite de jogos.
           </p>
 
           <p className="mt-3 text-xs font-semibold text-ink-300">Profissional (time)</p>
