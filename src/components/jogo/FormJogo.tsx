@@ -338,7 +338,8 @@ export function FormJogo({
       <div className="mt-1 flex gap-2">
         {onCancel && (
           <Button type="button" variant="secondary" onClick={onCancel}>
-            Cancelar
+            {/* Editando, "Cancelar" se confundia com cancelar o dia (11/12/2026) */}
+            {jogo ? 'Fechar' : 'Cancelar'}
           </Button>
         )}
         <Button type="submit" className="flex-1">

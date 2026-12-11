@@ -6,6 +6,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import {
   ArrowLeft,
   Ban,
+  Trash2,
   BellRing,
   Check,
   ChevronRight,
@@ -210,6 +211,45 @@ function Pagina({
       ],
     });
     navigate('/placar');
+  }
+
+  /*
+   * Excluir de vez (pedido do Guilherme, 11/12/2026): só o dia sem resposta,
+   * sem sorteio e sem partida. Com histórico, o caminho é cancelar.
+   */
+  const temPartida = matches.some((m) => m.jogoId === jogo.id) || live?.jogoId === jogo.id;
+  const temResposta = jogo.confirmations.some((c) => c.status !== 'sem-resposta');
+  const podeExcluir = !temPartida && !temResposta && !jogo.sorteio && !jogo.timesPublicados;
+  const [excluindo, setExcluindo] = useState(false);
+
+  async function excluirDia() {
+    const nome = pro ? 'este jogo' : 'este dia de jogo';
+    if (!window.confirm(`Excluir ${nome}? Ele some da Agenda e dos links, e não dá para desfazer.`)) return;
+    if (jogo.remoteId) {
+      if (!navigator.onLine) {
+        window.alert('Sem internet. Para excluir, o app precisa apagar na nuvem primeiro.');
+        return;
+      }
+      setExcluindo(true);
+      try {
+        const { excluirJogoNaNuvem } = await import('@/lib/cloud');
+        const r = await excluirJogoNaNuvem(jogo.remoteId);
+        if (r === 'ligado') {
+          setExcluindo(false);
+          if (window.confirm('Este dia já tem cobrança ou aviso ligado a ele e não pode ser excluído. Cancelar o dia no lugar?')) {
+            editarJogo(jogo.id, { status: 'cancelado' });
+            setEditando(false);
+          }
+          return;
+        }
+      } catch (e) {
+        setExcluindo(false);
+        window.alert(`Não deu para excluir: ${e instanceof Error ? e.message : 'erro'}`);
+        return;
+      }
+    }
+    useJogoStore.getState().removerJogo(jogo.id);
+    navigate(pro ? '/profissional/jogo' : '/amador', { replace: true });
   }
 
   function mudarStatus(status: Jogo['status']) {
@@ -434,21 +474,40 @@ function Pagina({
       {editando && (
         <section className="mt-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <FormJogo jogo={jogo} onCancel={() => setEditando(false)} onDone={() => setEditando(false)} />
-          <div className="mt-4 flex gap-2 border-t border-ink-800 pt-3">
-            <button
-              onClick={() => mudarStatus('encerrado')}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink-800 py-2 text-xs text-ink-300"
-            >
-              <Flag size={13} />
-              {pro ? 'Encerrar jogo' : 'Encerrar o dia'}
-            </button>
-            <button
-              onClick={() => mudarStatus('cancelado')}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-ink-800 py-2 text-xs text-ink-300"
-            >
-              <Ban size={13} />
-              {pro ? 'Cancelar jogo' : 'Cancelar o dia'}
-            </button>
+          <div className="mt-4 border-t border-ink-800 pt-4">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-500">
+              {pro ? 'Este jogo' : 'Este dia de jogo'}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => mudarStatus('encerrado')}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink-700 text-sm font-medium text-ink-200 active:bg-ink-800"
+              >
+                <Flag size={15} />
+                {pro ? 'Encerrar jogo' : 'Encerrar o dia'}
+              </button>
+              <button
+                onClick={() => mudarStatus('cancelado')}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 text-sm font-medium text-amber-300 active:bg-ink-800"
+              >
+                <Ban size={15} />
+                {pro ? 'Cancelar jogo' : 'Cancelar o dia'}
+              </button>
+            </div>
+            {podeExcluir ? (
+              <button
+                onClick={excluirDia}
+                disabled={excluindo}
+                className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-red-500/40 text-sm font-medium text-red-300 active:bg-ink-800 disabled:opacity-50"
+              >
+                <Trash2 size={15} />
+                {excluindo ? 'Excluindo…' : pro ? 'Excluir jogo' : 'Excluir o dia'}
+              </button>
+            ) : (
+              <p className="mt-2 text-xs text-ink-500">
+                Já tem respostas{pro ? '' : ', sorteio'} ou partidas: para tirar da agenda, cancele. O histórico fica guardado.
+              </p>
+            )}
           </div>
         </section>
       )}

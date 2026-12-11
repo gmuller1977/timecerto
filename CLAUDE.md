@@ -581,6 +581,15 @@ horário e promoção), em Promoção (Ajustes), nas datas do Financeiro e no
 saldo inicial do caixa. Nascimento (fichas e links) e os filtros do Histórico
 seguem nativos.
 
+**Excluir o dia de jogo** (pedido do Guilherme, 11/12/2026): na edição do
+dia (lápis), o rodapé "Este dia de jogo" tem Encerrar, Cancelar e, só para o
+dia sem resposta, sem sorteio e sem partida, **Excluir** — apaga o evento na
+nuvem antes (`excluirJogoNaNuvem`; respostas em cascade) e tira do aparelho.
+Com cobrança ou aviso ligado, o banco recusa (foreign key) e a tela oferece
+cancelar. Os outros aparelhos tiram o dia que sumiu da nuvem
+(`tirarJogosExcluidos`, só jogo já enviado, sem sorteio nem partida). O
+"Cancelar" ao lado do "Salvar" virou "Fechar" na edição.
+
 **Troca de grupo no celular** (`GrupoNoCabecalho`): o "nome ▾" pequeno virou
 um cartão de largura inteira acima do título, com "Grupo", o nome e o botão
 "⇄ Trocar" (o "Maverick ▾" não se entendia, disse o Guilherme).

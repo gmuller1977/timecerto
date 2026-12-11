@@ -1296,7 +1296,55 @@ export async function sincronizarJogos(groupId: string): Promise<void> {
   prepararJogosLegado();
   await receberJogos(groupId);
   await enviarJogos(groupId);
+  await tirarJogosExcluidos(groupId);
   await sincronizarRespostas(groupId);
+}
+
+/**
+ * Dia de jogo criado por engano (pedido do Guilherme, 11/12/2026). Só sai de
+ * vez o dia sem resposta nenhuma, sem sorteio e sem partida: o resto é
+ * cancelado, para não perder histórico. As respostas vão junto (cascade);
+ * cobrança, partida ou aviso ligados ao evento fazem o banco recusar
+ * (foreign key), e aí a tela oferece cancelar.
+ */
+export async function excluirJogoNaNuvem(remoteId: string): Promise<'ok' | 'ligado'> {
+  const { data, error } = await db().from('events').delete().eq('id', remoteId).select('id');
+  if (error) {
+    if (error.code === '23503') return 'ligado';
+    throw error;
+  }
+  if ((data ?? []).length === 0) {
+    // Nada apagado: ou já não existia, ou a política recusou em silêncio
+    const { data: ainda, error: e2 } = await db().from('events').select('id').eq('id', remoteId);
+    if (e2) throw e2;
+    if ((ainda ?? []).length > 0) throw new Error('Sem permissão para excluir este dia.');
+  }
+  return 'ok';
+}
+
+/**
+ * O dia que outro aparelho excluiu: a leitura incremental não traz linha
+ * apagada, então os programados deste aparelho são conferidos. Só sai o que
+ * já subiu, sem sorteio e sem partida — nunca por erro de rede.
+ */
+async function tirarJogosExcluidos(groupId: string) {
+  noGrupo(groupId);
+  const partidas = new Set(useMatchStore.getState().matches.map((m) => m.jogoId).filter(Boolean));
+  const candidatos = useJogoStore
+    .getState()
+    .jogos.filter((j) => j.remoteId && j.status === 'aberto' && !jogoNaoEnviado(j) && !j.sorteio && !partidas.has(j.id));
+  if (candidatos.length === 0) return;
+  const ids = candidatos.map((j) => j.remoteId!);
+  const existem = new Set<string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await db().from('events').select('id').eq('group_id', groupId).in('id', ids.slice(i, i + 100));
+    if (error) throw error;
+    for (const r of data ?? []) existem.add(r.id as string);
+  }
+  noGrupo(groupId);
+  const sumiram = new Set(candidatos.filter((j) => !existem.has(j.remoteId!)).map((j) => j.id));
+  if (sumiram.size === 0) return;
+  useJogoStore.setState((s) => ({ jogos: s.jogos.filter((j) => !sumiram.has(j.id)) }));
 }
 
 /** Jogo de antes da base única, já na nuvem, segue a nuvem; os outros sobem */

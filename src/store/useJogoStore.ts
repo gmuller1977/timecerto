@@ -60,6 +60,8 @@ interface JogoState {
   atualizarJogo: (id: string, patch: Partial<Omit<Jogo, 'id' | 'confirmations'>>) => void;
   /** O sorteio deste jogo: guarda e vai para a nuvem */
   guardarSorteio: (id: string, sorteio: DrawResult) => void;
+  /** Tira o jogo do aparelho (excluir dia criado por engano; a nuvem vem antes) */
+  removerJogo: (id: string) => void;
   /** Um toque na lista: confirmado ↔ sem resposta */
   alternar: (jogoId: string, playerId: string) => void;
   /** Resposta do organizador com status explícito (ex.: o avulso chega confirmado) */
@@ -103,6 +105,8 @@ export const useJogoStore = create<JogoState>()(
 
       atualizarJogo: (id, patch) =>
         set((s) => ({ jogos: noJogo(s.jogos, id, (j) => ({ ...j, ...patch })) })),
+
+      removerJogo: (id) => set((s) => ({ jogos: s.jogos.filter((j) => j.id !== id) })),
 
       guardarSorteio: (id, sorteio) =>
         set((s) => ({
