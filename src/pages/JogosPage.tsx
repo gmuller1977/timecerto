@@ -124,9 +124,9 @@ export function JogosPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
-      <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-4">
+      <header className="safe-top flex flex-wrap items-center justify-between gap-3 pt-6 pb-4">
+        <GrupoNoCabecalho />
         <div className="min-w-0">
-          <GrupoNoCabecalho />
           <h1 className="text-2xl font-bold tracking-tight">{pro ? 'Jogo' : 'Agenda'}</h1>
         </div>
         <button

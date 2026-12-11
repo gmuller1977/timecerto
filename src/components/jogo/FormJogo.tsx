@@ -1,4 +1,5 @@
 import { somarDias } from '@/lib/financeiro';
+import { CampoData, CampoDataHora, CampoHorario } from '@/components/ui/Seletores';
 import { useEffect, useState } from 'react';
 import { usePlano } from '@/store/usePlano';
 import { promoverEmPadrao, usaPromocao, type PromocaoDoGrupo } from '@/lib/promocao';
@@ -244,30 +245,27 @@ export function FormJogo({
         )}
       </div>
       <div className="flex gap-2">
-        <label className="min-w-0 flex-[3]">
+        {/* Seletores do app, não os nativos: o relógio do Android cortava o
+            "Definir" em alguns celulares (11/12/2026) */}
+        <div className="min-w-0 flex-[3]">
           <span className="text-xs font-medium text-ink-400">Data</span>
-          <input
-            type="date"
+          <CampoData
+            titulo="Data do jogo"
             value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
+            onChange={(v) => {
+              setDate(v);
               // A promoção acompanha a data do jogo enquanto ninguém a mexeu à mão
-              if (!promoTocada && !jogo?.promoverEm && usaPromocao(promoGrupo) && e.target.value) {
-                setPromoverEm(paraCampo(promoverEmPadrao(e.target.value, promoGrupo)));
+              if (!promoTocada && !jogo?.promoverEm && usaPromocao(promoGrupo) && v) {
+                setPromoverEm(paraCampo(promoverEmPadrao(v, promoGrupo)));
               }
             }}
-            className={`${input} mt-1 [color-scheme:dark]`}
+            className="mt-1"
           />
-        </label>
-        <label className="min-w-0 flex-[2]">
+        </div>
+        <div className="min-w-0 flex-[2]">
           <span className="text-xs font-medium text-ink-400">Horário</span>
-          <input
-            type="time"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            className={`${input} mt-1 [color-scheme:dark]`}
-          />
-        </label>
+          <CampoHorario titulo="Horário do jogo" value={time} onChange={setTime} className="mt-1" />
+        </div>
       </div>
       <label>
         <span className="text-xs font-medium text-ink-400">Local</span>
@@ -291,21 +289,21 @@ export function FormJogo({
       </label>
       {comPromocao && (
         <div className="mt-1 rounded-xl bg-ink-800 px-3 py-3">
-          <label className="block">
+          <div className="block">
             <span className="block text-[15px] text-ink-50">Convidados entram em</span>
             <span className="block text-[11px] text-ink-500">
               Até lá, só mensalista tem vaga; convidado se inscreve e espera
             </span>
-            <input
-              type="datetime-local"
-              value={promoverEm}
-              onChange={(e) => {
-                setPromoverEm(e.target.value);
-                setPromoTocada(true);
-              }}
-              className="mt-2 w-full rounded-xl bg-ink-900 px-3 py-2.5 text-[15px] text-ink-50 outline-none [color-scheme:dark]"
-            />
-          </label>
+            <div className="mt-2">
+              <CampoDataHora
+                value={promoverEm}
+                onChange={(v) => {
+                  setPromoverEm(v);
+                  setPromoTocada(true);
+                }}
+              />
+            </div>
+          </div>
           <label className="mt-3 flex items-center justify-between gap-3">
             <span>
               <span className="block text-[14px] text-ink-50">Mensalista mantém a preferência depois</span>

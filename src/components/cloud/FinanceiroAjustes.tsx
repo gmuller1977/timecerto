@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CampoData } from '@/components/ui/Seletores';
 import { Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/store/useAuth';
@@ -211,15 +212,10 @@ export function FinanceiroAjustes() {
                   className={input}
                 />
               </label>
-              <label className="min-w-0 flex-[2]">
+              <div className="min-w-0 flex-[2]">
                 <span className={rotulo}>em</span>
-                <input
-                  type="date"
-                  value={f.caixaEm}
-                  onChange={(e) => setF({ ...f, caixaEm: e.target.value })}
-                  className={`${input} [color-scheme:dark]`}
-                />
-              </label>
+                <CampoData titulo="Data do saldo inicial" value={f.caixaEm} onChange={(v) => setF({ ...f, caixaEm: v })} />
+              </div>
             </div>
           </div>
           <div className="border-t border-ink-800 pt-3">

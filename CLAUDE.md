@@ -571,6 +571,20 @@ mudaram.
   confirmação nenhuma. Com o set terminado, "Próximo set" e "Finalizar jogo"
   continuam lado a lado no rodapé, como antes.
 
+### Seletores de data e horário do app (11/12/2026)
+
+Pedido do Guilherme: no Android o relógio nativo cortava o botão "Definir".
+`components/ui/Seletores.tsx` (`CampoData`, `CampoHorario`, `CampoDataHora`)
+abre uma folha do próprio app: grade de horas 00–23 e minutos de 5 em 5, e
+calendário do mês com "Hoje". Usado no formulário do dia de jogo (data,
+horário e promoção), em Promoção (Ajustes), nas datas do Financeiro e no
+saldo inicial do caixa. Nascimento (fichas e links) e os filtros do Histórico
+seguem nativos.
+
+**Troca de grupo no celular** (`GrupoNoCabecalho`): o "nome ▾" pequeno virou
+um cartão de largura inteira acima do título, com "Grupo", o nome e o botão
+"⇄ Trocar" (o "Maverick ▾" não se entendia, disse o Guilherme).
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store

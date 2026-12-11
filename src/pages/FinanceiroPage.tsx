@@ -1,4 +1,5 @@
 import { CriarGrupoAviso } from '@/components/cloud/CriarGrupoAviso';
+import { CampoData } from '@/components/ui/Seletores';
 import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { iconeDoTipo } from '@/lib/listaDoJogo';
@@ -326,9 +327,9 @@ export function FinanceiroPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
-      <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-2">
+      <header className="safe-top flex flex-wrap items-center justify-between gap-3 pt-6 pb-2">
+        <GrupoNoCabecalho />
         <div className="min-w-0">
-          <GrupoNoCabecalho />
           <h1 className="text-2xl font-bold tracking-tight">Financeiro</h1>
         </div>
       </header>
@@ -1169,15 +1170,10 @@ function Devedor({
                 className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 outline-none"
               />
             </label>
-            <label className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1">
               <span className="text-xs text-ink-400">Data</span>
-              <input
-                type="date"
-                value={data}
-                onChange={(e) => setData(e.target.value)}
-                className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 outline-none [color-scheme:dark]"
-              />
-            </label>
+              <CampoData titulo="Data do pagamento" value={data} onChange={setData} className="mt-1" />
+            </div>
           </div>
           <div className="flex gap-2" role="radiogroup" aria-label="Forma de pagamento">
             {(['pix', 'dinheiro'] as const).map((m) => (
@@ -1446,13 +1442,7 @@ function Despesas({
               placeholder="Valor (R$)"
               className="min-w-0 flex-1 rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
             />
-            <input
-              type="date"
-              value={data}
-              onChange={(e) => setData(e.target.value)}
-              aria-label="Data"
-              className="min-w-0 flex-1 rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 outline-none [color-scheme:dark]"
-            />
+            <CampoData titulo="Data da despesa" value={data} onChange={setData} className="min-w-0 flex-1" />
           </div>
           {erro && <p className="text-sm text-red-300">{erro}</p>}
           <div className="flex gap-2">
@@ -1634,15 +1624,10 @@ function CobrancaAvulsa({
             className="mt-0.5 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
           />
         </label>
-        <label className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
           <span className="text-[11px] text-ink-500">Data da cobrança</span>
-          <input
-            type="date"
-            value={vence}
-            onChange={(e) => setVence(e.target.value)}
-            className="mt-0.5 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 outline-none [color-scheme:dark]"
-          />
-        </label>
+          <CampoData titulo="Data da cobrança" value={vence} onChange={setVence} className="mt-0.5" />
+        </div>
       </div>
       {erro && <p className="text-sm text-red-300">{erro}</p>}
       <div className="flex gap-2">

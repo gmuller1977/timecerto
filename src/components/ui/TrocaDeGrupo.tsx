@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, Check, ChevronDown, ChevronUp, ClipboardList, Plus, Shuffle, X } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronUp, ClipboardList, Plus, Shuffle, X } from 'lucide-react';
 import { ativarGrupo } from '@/store/trocarGrupo';
 import { useGrupoAtivo, useGruposGuardados } from '@/store/useGrupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
@@ -65,11 +65,17 @@ export function GrupoNoCabecalho() {
     <>
       <button
         onClick={() => setAberta(true)}
-        className="toque -ml-1 flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-semibold text-brand-300 active:bg-ink-900 md:hidden"
+        className="flex min-h-12 w-full basis-full items-center gap-3 rounded-2xl border border-ink-700 bg-ink-900 px-3 py-2 text-left active:bg-ink-800 md:hidden"
         aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
       >
-        <span className="min-w-0 truncate">{ativo.name ?? 'Grupo'}</span>
-        <ChevronDown size={15} className="shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-medium uppercase tracking-wide text-ink-400">Grupo</span>
+          <span className="block truncate text-[15px] font-semibold text-ink-50">{ativo.name ?? 'Grupo'}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-500/15 px-3 py-2 text-sm font-semibold text-brand-300">
+          <ArrowLeftRight size={16} />
+          Trocar
+        </span>
       </button>
       {aberta && createPortal(<ListaDeGrupos onClose={() => setAberta(false)} />, document.body)}
     </>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CampoHorario } from '@/components/ui/Seletores';
 import { CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/store/useAuth';
@@ -117,15 +118,10 @@ export function PromocaoAjustes() {
               ))}
             </div>
           </div>
-          <label className="block">
+          <div className="block">
             <span className="text-xs font-medium text-ink-400">A que horas</span>
-            <input
-              type="time"
-              value={f.hora ?? '20:00'}
-              onChange={(e) => muda({ hora: e.target.value })}
-              className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 outline-none [color-scheme:dark]"
-            />
-          </label>
+            <CampoHorario titulo="A que horas" value={f.hora ?? '20:00'} onChange={(v) => muda({ hora: v })} className="mt-1" />
+          </div>
           <div>
             <span className="text-xs font-medium text-ink-400">Depois da promoção</span>
             <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Preferência do mensalista">
