@@ -31,6 +31,7 @@ type EdicaoDoJogo = Partial<
     | 'competicao'
     | 'convocados'
     | 'motivoCancelamento'
+    | 'convocacaoFinal'
     | 'promoverEm'
     | 'promovidoEm'
     | 'preferenciaPermanente'

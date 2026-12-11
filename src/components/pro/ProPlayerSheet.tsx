@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Trash2, X } from 'lucide-react';
+import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { AgeGroup, Naipe, ProPlayer } from '@/types';
 import { AGE_GROUPS, NAIPES, ageOn, suggestAgeGroup } from '@/lib/pro';
 import { SPORTS } from '@/lib/sports';
@@ -77,6 +78,8 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
     setPosicoes((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]));
   // O número de sempre; cada jogo pode trocar na escalação (08/10/2026)
   const [numero, setNumero] = useState(player?.numero != null ? String(player.numero) : '');
+  // CPF (11/12/2026): opcional, para a convocação. Só o administrador vê
+  const [cpf, setCpf] = useState(formatarCpf(player?.cpf));
   const [error, setError] = useState<string | null>(null);
 
   const age = birthDate ? ageOn(birthDate) : null;
@@ -104,8 +107,11 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
     if (n !== undefined && (!Number.isInteger(n) || n < 0 || n > 99)) {
       return setError('Número da camisa de 0 a 99.');
     }
+    const cpfDigitos = soDigitos(cpf);
+    if (cpfDigitos && !cpfValido(cpfDigitos)) return setError('CPF inválido. Confira os números.');
     onSave({
       numero: n,
+      cpf: cpfDigitos || undefined,
       name: name.trim(),
       birthDate: birthDate || undefined,
       ageGroup,
@@ -200,6 +206,18 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
         </div>
         </>
         )}
+
+        <label className="mt-4 block text-xs font-medium text-ink-400">
+          CPF <span className="font-normal text-ink-500">— aparece na convocação; só o administrador vê</span>
+        </label>
+        <input
+          value={cpf}
+          onChange={(e) => setCpf(formatarCpf(e.target.value))}
+          inputMode="numeric"
+          placeholder="000.000.000-00"
+          aria-label="CPF"
+          className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] tabular-nums text-ink-50 placeholder:text-ink-600 outline-none"
+        />
 
         <div className="mt-4 flex gap-3">
           <div className="w-20 shrink-0">

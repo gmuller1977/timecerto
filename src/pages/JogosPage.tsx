@@ -444,7 +444,7 @@ function CartaoJogo({
           </span>
         )}
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-400">
-          <SeloStatus status={status} convocacao={jogo.convocados != null} />
+          <SeloStatus status={status} convocacao={jogo.convocados != null} finalizada={Boolean(jogo.convocacaoFinal)} />
           <span>
             <strong className="text-ink-200">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
             {jogo.vagas != null && ` de ${jogo.vagas}`}

@@ -86,6 +86,9 @@ function LineupEditor() {
   const daConvocacao = Boolean(jogoDaConvocacao);
   const [convocados, setConvocados] = useState<Set<string>>(() => {
     const jogo = jogoDaConvocacao;
+    // Convocação finalizada: a lista final, sem conta nenhuma
+    const finais = Object.keys(jogo?.convocacaoFinal?.numeros ?? {}).filter((id) => elenco.some((p) => p.id === id));
+    if (finais.length) return new Set(finais);
     if (jogo?.convocados?.length) {
       const doElenco = jogo.convocados.filter((id) => elenco.some((p) => p.id === id));
       const confirmados = doElenco.filter((id) =>
@@ -96,8 +99,14 @@ function LineupEditor() {
     const salvos = saved?.convocados?.filter((id) => elenco.some((p) => p.id === id));
     return new Set(salvos?.length ? salvos : elenco.map((p) => p.id));
   });
+  // Os números da convocação finalizada valem neste jogo (11/12/2026)
   const [numeros, setNumeros] = useState<Record<string, string>>(() =>
-    Object.fromEntries(elenco.map((p) => [p.id, p.numero != null ? String(p.numero) : ''])),
+    Object.fromEntries(
+      elenco.map((p) => {
+        const n = jogoDaConvocacao?.convocacaoFinal?.numeros[p.id] ?? p.numero;
+        return [p.id, n != null ? String(n) : ''];
+      }),
+    ),
   );
   const [adversarioSaca, setAdversarioSaca] = useState(false);
   const volleyPlayers = elenco.filter((p) => convocados.has(p.id));

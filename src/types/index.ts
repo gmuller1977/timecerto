@@ -70,6 +70,8 @@ export interface Player {
   weightKg?: number;
   /** Nº da camisa (migração 039): o de sempre; cada jogo pode trocar */
   numero?: number;
+  /** CPF, só dígitos (migração 053). Só o administrador vê; nunca vai aos links */
+  cpf?: string;
   /** Token do link pessoal do atleta — vem do banco, nunca nasce no aparelho */
   inviteToken?: string;
   /**
@@ -154,6 +156,11 @@ export interface Jogo {
   convocados?: string[] | null;
   /** Profissional: por que o jogo foi cancelado (migração 053). Fica no histórico */
   motivoCancelamento?: string | null;
+  /**
+   * "Finalizar convocação" (11/12/2026): quando, e o nº da camisa de cada
+   * convocado neste jogo, por id LOCAL. Mexer na convocação desfaz.
+   */
+  convocacaoFinal?: { em: string; numeros: Record<string, number> } | null;
   /**
    * Inscrição em duas fases (migração 028). Sem data, a regra de vagas é a de
    * sempre. Com data: até ela, só mensalista tem vaga; nela, os convidados da
@@ -408,6 +415,8 @@ export interface ProPlayer {
   outrasPosicoes?: string[];
   /** Nº da camisa (migração 039) */
   numero?: number;
+  /** CPF, só dígitos (migração 053) */
+  cpf?: string;
   createdAt: string;
   /** Id na nuvem (players.id), depois que o grupo foi criado no banco */
   remoteId?: string;

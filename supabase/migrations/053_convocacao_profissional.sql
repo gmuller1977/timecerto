@@ -21,7 +21,15 @@
 alter table public.events
   add column if not exists convocados uuid[],
   -- Profissional (11/12/2026): jogo só se cancela, com o motivo, que fica no histórico
-  add column if not exists motivo_cancelamento text;
+  add column if not exists motivo_cancelamento text,
+  -- "Finalizar convocação": quando, e o nº da camisa de cada convocado neste
+  -- jogo ({"em": ISO, "numeros": {"<id do atleta>": 7}})
+  add column if not exists convocacao_final jsonb;
+
+-- CPF do atleta (só dígitos). Só o administrador vê: nenhuma função guest_*
+-- devolve esta coluna
+alter table public.players
+  add column if not exists cpf text check (cpf is null or cpf ~ '^[0-9]{11}$');
 
 -- Profissional (11/12/2026): "Treino" é o terceiro tipo de jogo
 alter table public.events drop constraint if exists events_competicao_check;
@@ -37,17 +45,17 @@ begin
   end if;
   insert into public.events as e
     (id, group_id, title, starts_at, location, slots, sport, status, closed, sorteio, cobra_diaria,
-     competicao, promover_em, promovido_em, preferencia_permanente, convocados, motivo_cancelamento, updated_at)
+     competicao, promover_em, promovido_em, preferencia_permanente, convocados, motivo_cancelamento, convocacao_final, updated_at)
   select r.id, p_group, r.title, r.starts_at, r.location, r.slots,
          coalesce(r.sport, (select g.sport from public.groups g where g.id = p_group)),
          coalesce(r.status, 'programado'), coalesce(r.status, 'programado') <> 'programado',
          r.sorteio, coalesce(r.cobra_diaria, true), r.competicao,
-         r.promover_em, r.promovido_em, coalesce(r.preferencia_permanente, false), r.convocados, r.motivo_cancelamento, r.updated_at
+         r.promover_em, r.promovido_em, coalesce(r.preferencia_permanente, false), r.convocados, r.motivo_cancelamento, r.convocacao_final, r.updated_at
     from jsonb_to_recordset(p_rows) as r(
            id uuid, title text, starts_at timestamptz, location text, slots int,
            sport text, status text, sorteio jsonb, cobra_diaria boolean, competicao text,
            promover_em timestamptz, promovido_em timestamptz, preferencia_permanente boolean,
-           convocados uuid[], motivo_cancelamento text, updated_at timestamptz)
+           convocados uuid[], motivo_cancelamento text, convocacao_final jsonb, updated_at timestamptz)
   on conflict (id) do update set
     title                  = excluded.title,
     starts_at              = excluded.starts_at,
@@ -64,6 +72,7 @@ begin
     preferencia_permanente = excluded.preferencia_permanente,
     convocados             = excluded.convocados,
     motivo_cancelamento    = excluded.motivo_cancelamento,
+    convocacao_final       = excluded.convocacao_final,
     updated_at             = excluded.updated_at
   where e.group_id = p_group
     and e.updated_at < excluded.updated_at;
@@ -186,5 +195,58 @@ begin
                            then public.attendance.answered_at else now() end,
         aparelho = coalesce(excluded.aparelho, public.attendance.aparelho);
   perform set_config('timecerto.via_link', '', true);
+end;
+$$;
+
+-- ── Atletas: o CPF vai junto (o resto é a 039) ──
+create or replace function public.salvar_jogadores(p_group uuid, p_rows jsonb)
+returns void language plpgsql security invoker set search_path = public as $$
+begin
+  if not public.can_manage_group(p_group) then
+    raise exception 'Sem permissão neste grupo';
+  end if;
+
+  insert into public.players as p
+    (id, group_id, name, nickname, skills, positions, is_keeper, kind, pending,
+     birth_date, phone, age_group, naipe, height_cm, weight_kg, outras_posicoes, numero,
+     cpf, active, deleted_at, updated_at)
+  select r.id, p_group, r.name, r.nickname,
+         coalesce(r.skills, '{}'::jsonb), coalesce(r.positions, '{}'::jsonb),
+         coalesce(r.is_keeper, false), coalesce(r.kind, 'mensalista'),
+         coalesce(r.pending, false), r.birth_date, r.phone,
+         r.age_group, r.naipe, r.height_cm, r.weight_kg,
+         coalesce(r.outras_posicoes, '{}'::text[]), r.numero,
+         nullif(r.cpf, ''),
+         r.deleted_at is null, r.deleted_at, r.updated_at
+    from jsonb_to_recordset(p_rows) as r(
+           id uuid, name text, nickname text, skills jsonb, positions jsonb,
+           is_keeper boolean, kind text, pending boolean, birth_date date,
+           phone text, age_group text, naipe text, height_cm int, weight_kg numeric,
+           outras_posicoes text[], numero smallint, cpf text, deleted_at timestamptz, updated_at timestamptz)
+  on conflict (id) do update set
+    name       = excluded.name,
+    nickname   = excluded.nickname,
+    skills     = excluded.skills,
+    positions  = excluded.positions,
+    is_keeper  = excluded.is_keeper,
+    kind       = excluded.kind,
+    pending    = excluded.pending,
+    birth_date = excluded.birth_date,
+    phone      = excluded.phone,
+    age_group  = excluded.age_group,
+    naipe      = excluded.naipe,
+    height_cm  = excluded.height_cm,
+    weight_kg  = excluded.weight_kg,
+    outras_posicoes = excluded.outras_posicoes,
+    numero     = excluded.numero,
+    cpf        = excluded.cpf,
+    active     = excluded.active,
+    deleted_at = excluded.deleted_at,
+    updated_at = excluded.updated_at
+  where p.group_id = p_group
+    and (p.updated_at < excluded.updated_at
+         -- Pedido do link ainda pendente: a decisão do administrador (aprovar,
+         -- juntar, recusar) vence sempre, qualquer que seja o relógio do celular
+         or (p.pending and (excluded.deleted_at is not null or not excluded.pending)));
 end;
 $$;

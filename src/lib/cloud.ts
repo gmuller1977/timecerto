@@ -727,6 +727,8 @@ async function enviarAtletas(groupId: string) {
     weight_kg: p.weightKg ?? null,
     outras_posicoes: p.outrasPosicoes ?? [],
     numero: p.numero ?? null,
+    // Migração 053; antes dela, o banco ignora o campo
+    cpf: p.cpf ?? null,
     deleted_at: null,
     updated_at: p.updatedAt,
   });
@@ -754,11 +756,8 @@ async function enviarAtletas(groupId: string) {
   // a versão velha, reenviando para sempre.
   const ids = vivos.map((p) => p.remoteId!);
   for (let i = 0; i < ids.length; i += 100) {
-    const { data, error: e2 } = await db()
-      .from('players')
-      .select(PLAYER_SYNC_COLS)
-      .in('id', ids.slice(i, i + 100));
-    if (e2) throw e2;
+    const lote = ids.slice(i, i + 100);
+    const data = await lerJogadores((cols) => db().from('players').select(cols).in('id', lote));
     noGrupo(groupId);
     mesclar((data ?? []) as unknown as LinhaJogador[]);
   }
@@ -768,6 +767,22 @@ const PLAYER_SYNC_COLS =
   'id, name, nickname, skills, positions, is_keeper, kind, pending, birth_date, phone, ' +
   'age_group, naipe, height_cm, weight_kg, invite_token, outras_posicoes, numero, ' +
   'added_via_link, active, deleted_at, updated_at, synced_at, created_at';
+
+/** Igual a `lerEventos`: o CPF nasce na migração 053; antes dela, lê sem ele */
+let semColunaCpf = false;
+async function lerJogadores<T>(
+  consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
+): Promise<T | null> {
+  if (!semColunaCpf) {
+    const r = await consulta(`${PLAYER_SYNC_COLS}, cpf`);
+    if (!r.error) return r.data;
+    if (r.error.code !== '42703') throw r.error;
+    semColunaCpf = true;
+  }
+  const r = await consulta(PLAYER_SYNC_COLS);
+  if (r.error) throw r.error;
+  return r.data;
+}
 
 interface LinhaJogador {
   id: string;
@@ -787,6 +802,8 @@ interface LinhaJogador {
   invite_token: string | null;
   outras_posicoes: string[] | null;
   numero: number | null;
+  /** Migração 053. Ausente = a coluna ainda não existe */
+  cpf?: string | null;
   added_via_link: boolean | null;
   active: boolean;
   deleted_at: string | null;
@@ -813,6 +830,7 @@ const doJogador = (r: LinhaJogador) => ({
   inviteToken: r.invite_token ?? undefined,
   outrasPosicoes: r.outras_posicoes?.length ? r.outras_posicoes : undefined,
   numero: r.numero ?? undefined,
+  ...(r.cpf !== undefined ? { cpf: r.cpf ?? undefined } : {}),
   remoteId: r.id,
   updatedAt: r.updated_at,
   enviadoEm: r.updated_at,
@@ -834,14 +852,9 @@ async function receberAtletas(groupId: string): Promise<number> {
   let novos = 0;
   for (;;) {
     const desde = useAppStore.getState().leituraNuvem ?? LEGADO;
-    const { data, error } = await db()
-      .from('players')
-      .select(PLAYER_SYNC_COLS)
-      .eq('group_id', groupId)
-      .gt('synced_at', desde)
-      .order('synced_at')
-      .limit(500);
-    if (error) throw error;
+    const data = await lerJogadores((cols) =>
+      db().from('players').select(cols).eq('group_id', groupId).gt('synced_at', desde).order('synced_at').limit(500),
+    );
     const linhas = (data ?? []) as unknown as LinhaJogador[];
     noGrupo(groupId);
     if (linhas.length === 0) return novos;
@@ -1329,6 +1342,7 @@ interface LinhaJogo {
   /** Migração 053 (ids da NUVEM). Ausente = a coluna ainda não existe */
   convocados?: string[] | null;
   motivo_cancelamento?: string | null;
+  convocacao_final?: { em: string; numeros: Record<string, number> } | null;
   updated_at: string;
   synced_at: string;
   created_at: string;
@@ -1344,7 +1358,7 @@ async function lerEventos<T>(
   consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
 ): Promise<T | null> {
   if (!semColunaConvocados) {
-    const r = await consulta(`${EVENT_SYNC_COLS}, convocados, motivo_cancelamento`);
+    const r = await consulta(`${EVENT_SYNC_COLS}, convocados, motivo_cancelamento, convocacao_final`);
     if (!r.error) return r.data;
     if (r.error.code !== '42703') throw r.error;
     semColunaConvocados = true;
@@ -1359,6 +1373,27 @@ function convocadosDaNuvem(ids: string[] | null): string[] | null {
   if (!ids) return null;
   const local = new Map(useAppStore.getState().players.filter((p) => p.remoteId).map((p) => [p.remoteId!, p.id]));
   return ids.map((id) => local.get(id)).filter((id): id is string => Boolean(id));
+}
+/** Os números da convocação finalizada: por id da nuvem lá, por id local aqui */
+function finalDaNuvem(f: { em: string; numeros: Record<string, number> } | null): Jogo['convocacaoFinal'] {
+  if (!f) return null;
+  const local = new Map(useAppStore.getState().players.filter((p) => p.remoteId).map((p) => [p.remoteId!, p.id]));
+  const numeros: Record<string, number> = {};
+  for (const [rid, n] of Object.entries(f.numeros ?? {})) {
+    const id = local.get(rid);
+    if (id) numeros[id] = n;
+  }
+  return { em: f.em, numeros };
+}
+function finalParaNuvem(f: Jogo['convocacaoFinal']) {
+  if (!f) return null;
+  const remoto = new Map(useAppStore.getState().players.map((p) => [p.id, p.remoteId]));
+  const numeros: Record<string, number> = {};
+  for (const [id, n] of Object.entries(f.numeros)) {
+    const rid = remoto.get(id);
+    if (rid) numeros[rid] = n;
+  }
+  return { em: f.em, numeros };
 }
 function convocadosParaNuvem(ids: string[] | null | undefined): string[] | null {
   if (!ids) return null;
@@ -1387,6 +1422,7 @@ function doEvento(r: LinhaJogo, jogoId: string) {
     ...(r.competicao ? { competicao: r.competicao } : {}),
     ...(r.convocados !== undefined ? { convocados: convocadosDaNuvem(r.convocados) } : {}),
     ...(r.motivo_cancelamento !== undefined ? { motivoCancelamento: r.motivo_cancelamento } : {}),
+    ...(r.convocacao_final !== undefined ? { convocacaoFinal: finalDaNuvem(r.convocacao_final) } : {}),
     promoverEm: r.promover_em,
     promovidoEm: r.promovido_em,
     preferenciaPermanente: Boolean(r.preferencia_permanente),
@@ -1541,6 +1577,7 @@ async function enviarJogos(groupId: string) {
     competicao: j.competicao ?? null,
     convocados: convocadosParaNuvem(j.convocados),
     motivo_cancelamento: j.motivoCancelamento ?? null,
+    convocacao_final: finalParaNuvem(j.convocacaoFinal),
     promover_em: j.promoverEm ?? null,
     promovido_em: j.promovidoEm ?? null,
     preferencia_permanente: Boolean(j.preferenciaPermanente),

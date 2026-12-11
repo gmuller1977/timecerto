@@ -20,6 +20,7 @@ import {
   Search,
   Shuffle,
   ClipboardList,
+  ClipboardCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ import { computeAllStats, formatDate } from '@/lib/stats';
 import { SPORTS, nomeDaPosicao } from '@/lib/sports';
 import { setsWonBy } from '@/lib/volleyStats';
 import { cn, formatBRL, initials } from '@/lib/utils';
+import { formatarCpf } from '@/lib/cpf';
 import type { Jogo, Player, SportId } from '@/types';
 
 // A parte dos links traz o Supabase: só para quem tem sessão salva
@@ -227,6 +229,8 @@ function Pagina({
   // Pedido do Guilherme (11/12/2026): não há excluir. O jogo só se cancela, com
   // o motivo, que fica no histórico (amador e profissional)
   const [cancelando, setCancelando] = useState(false);
+  // "Finalizar convocação": camisa de cada convocado confirmado, com o CPF
+  const [finalizando, setFinalizando] = useState(false);
 
   function mudarStatus(status: Jogo['status']) {
     if (status === 'encerrado') return encerrarODia();
@@ -318,7 +322,15 @@ function Pagina({
           ? { texto: 'Continuar a partida', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
           : soConsulta
             ? { texto: 'Plano vencido', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: true }
-            : { texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
+            : // Convocação (11/12/2026): primeiro finaliza (camisas e CPF), depois escala
+              jogo.convocados != null && !jogo.convocacaoFinal
+              ? {
+                  texto: 'Finalizar convocação',
+                  icone: <ClipboardCheck size={19} />,
+                  acao: () => setFinalizando(true),
+                  desabilitado: players.every((p) => !joga(dist.situacao.get(p.id))),
+                }
+              : { texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
         ? { texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : !sortearOk
@@ -389,6 +401,7 @@ function Pagina({
         <SeloStatus
           status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })}
           convocacao={jogo.convocados != null}
+          finalizada={Boolean(jogo.convocacaoFinal)}
         />
         <span>
         <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
@@ -481,6 +494,28 @@ function Pagina({
             </div>
           </div>
         </section>
+      )}
+      {finalizando && (
+        <FinalizarConvocacaoSheet
+          jogo={jogo}
+          atletas={players.filter((p) => joga(dist.situacao.get(p.id)))}
+          onFechar={() => setFinalizando(false)}
+          onFinalizar={(numeros) => {
+            editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } });
+            setFinalizando(false);
+          }}
+        />
+      )}
+      {pro && jogo.convocacaoFinal && jogo.status === 'aberto' && (
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5">
+          <ClipboardCheck size={17} className="shrink-0 text-brand-300" />
+          <span className="min-w-0 flex-1 text-sm text-brand-100">
+            Convocação finalizada · {Object.keys(jogo.convocacaoFinal.numeros).length} atletas
+          </span>
+          <button onClick={() => setFinalizando(true)} className="shrink-0 text-xs font-medium text-brand-300 underline">
+            Ver ou mudar
+          </button>
+        </div>
       )}
       {cancelando && (
         <CancelarJogoSheet
@@ -780,7 +815,8 @@ function Confirmados({
           jogo={jogo}
           onFechar={() => setConvocando(false)}
           onSalvar={(ids) => {
-            editarJogo(jogo.id, { convocados: ids });
+            // Mexer na convocação desfaz a finalização: a lista final muda
+            editarJogo(jogo.id, { convocados: ids, convocacaoFinal: null });
             setConvocando(false);
           }}
         />
@@ -1394,6 +1430,125 @@ function CancelarJogoSheet({
           </Button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/**
+ * Finalizar convocação (pedido do Guilherme, 11/12/2026): os convocados que
+ * confirmaram, com o nº da camisa neste jogo e o CPF do cadastro, para
+ * conferir antes de escalar. Os números valem só para este jogo; o da ficha
+ * do atleta não muda.
+ */
+function FinalizarConvocacaoSheet({
+  jogo,
+  atletas,
+  onFechar,
+  onFinalizar,
+}: {
+  jogo: Jogo;
+  atletas: Player[];
+  onFechar: () => void;
+  onFinalizar: (numeros: Record<string, number>) => void;
+}) {
+  const lista = useMemo(
+    () => [...atletas].sort((a, b) => nomeDeExibicao(a).localeCompare(nomeDeExibicao(b), 'pt-BR')),
+    [atletas],
+  );
+  const [numeros, setNumeros] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      lista.map((p) => {
+        const n = jogo.convocacaoFinal?.numeros[p.id] ?? p.numero;
+        return [p.id, n != null ? String(n) : ''];
+      }),
+    ),
+  );
+  const contagem = new Map<string, number>();
+  for (const p of lista) {
+    const n = numeros[p.id]?.trim();
+    if (n) contagem.set(n, (contagem.get(n) ?? 0) + 1);
+  }
+  const repetido = (id: string) => {
+    const n = numeros[id]?.trim();
+    return Boolean(n) && (contagem.get(n) ?? 0) > 1;
+  };
+  const semNumero = lista.filter((p) => !numeros[p.id]?.trim()).length;
+  const semCpf = lista.filter((p) => !p.cpf).length;
+  const algumRepetido = lista.some((p) => repetido(p.id));
+  const ok = lista.length > 0 && semNumero === 0 && !algumRepetido;
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
+      <div className="safe-bottom relative flex max-h-[92vh] flex-col rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-lg md:rounded-3xl md:border md:px-5">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
+        <div className="mb-1 flex items-center justify-between">
+          <p className="text-[17px] font-semibold text-ink-50">Finalizar convocação</p>
+          <button onClick={onFechar} className="p-1 text-ink-500" aria-label="Fechar">
+            <X size={20} />
+          </button>
+        </div>
+        <p className="mb-3 text-xs leading-relaxed text-ink-400">
+          {lista.length === 1 ? '1 convocado confirmado' : `${lista.length} convocados confirmados`}. Confira o
+          número da camisa neste jogo e o CPF. Quem não confirmou fica fora.
+        </p>
+        <div className="-mx-1 flex-1 overflow-y-auto px-1">
+          <div className="flex flex-col">
+            {lista.map((p) => (
+              <div key={p.id} className="flex items-center gap-3 border-t border-ink-800 py-2.5">
+                <input
+                  value={numeros[p.id] ?? ''}
+                  onChange={(e) =>
+                    setNumeros((n) => ({ ...n, [p.id]: e.target.value.replace(/\D/g, '').slice(0, 2) }))
+                  }
+                  inputMode="numeric"
+                  placeholder="Nº"
+                  aria-label={`Número da camisa de ${p.name}`}
+                  className={cn(
+                    'h-11 w-14 shrink-0 rounded-lg bg-ink-800 text-center text-[16px] font-semibold tabular-nums text-ink-50 placeholder:text-ink-600 outline-none',
+                    repetido(p.id) && 'ring-2 ring-red-500',
+                  )}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] text-ink-50">{p.name}</span>
+                  {p.cpf ? (
+                    <span className="block text-xs tabular-nums text-ink-400">CPF {formatarCpf(p.cpf)}</span>
+                  ) : (
+                    <span className="block text-xs text-amber-300">Sem CPF no cadastro</span>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        {algumRepetido && (
+          <p className="mt-2 text-xs text-red-300">Dois atletas com o mesmo número. Troque um deles.</p>
+        )}
+        {semNumero > 0 && !algumRepetido && (
+          <p className="mt-2 text-xs text-amber-200">
+            {semNumero === 1 ? 'Falta o número de 1 atleta.' : `Falta o número de ${semNumero} atletas.`}
+          </p>
+        )}
+        {semCpf > 0 && (
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+            {semCpf === 1 ? '1 atleta está' : `${semCpf} atletas estão`} sem CPF. Complete em Atletas, na ficha de
+            cada um; dá para finalizar assim mesmo.
+          </p>
+        )}
+        <div className="mt-3 flex gap-2">
+          <Button variant="secondary" onClick={onFechar}>
+            Voltar
+          </Button>
+          <Button
+            className="flex-1"
+            disabled={!ok}
+            onClick={() => onFinalizar(Object.fromEntries(lista.map((p) => [p.id, Number(numeros[p.id])])))}
+          >
+            <ClipboardCheck size={17} />
+            Finalizar convocação
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
