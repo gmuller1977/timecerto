@@ -1,7 +1,7 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Menu, X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import { hasSavedSession } from '@/lib/sessao';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { useSecoes } from '@/pages/ajustesSecoes';
@@ -13,30 +13,10 @@ const AtalhoDoPainel = lazy(() =>
 
 /**
  * Menu ☰ (pedido do Guilherme, 11/12/2026: "ao invés de Ajustes vamos usar
- * como menu com os 3 riscos"). A aba Ajustes saiu da barra do celular, que
- * ficou com três abas; o ☰ mora no topo das telas das abas, ao lado do grupo,
- * e abre a mesma lista de seções que a tela /ajustes tinha. No menu lateral
- * (tablet e computador) o item "Menu" abre o mesmo painel.
+ * como menu com os 3 riscos"). A aba Ajustes virou "Menu" (☰) na barra de
+ * baixo do celular e no menu lateral, e abre este painel com as seções que a
+ * tela /ajustes tinha.
  */
-export function BotaoDoMenu({ className }: { className?: string }) {
-  const [aberto, setAberto] = useState(false);
-  return (
-    <>
-      <button
-        onClick={() => setAberto(true)}
-        className={cn(
-          'flex size-12 shrink-0 items-center justify-center rounded-2xl border border-ink-700 bg-ink-900 text-ink-100 active:bg-ink-800',
-          className,
-        )}
-        aria-label="Abrir o menu"
-      >
-        <Menu size={22} />
-      </button>
-      {aberto && <MenuDoApp onClose={() => setAberto(false)} />}
-    </>
-  );
-}
-
 export function MenuDoApp({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const secoes = useSecoes();

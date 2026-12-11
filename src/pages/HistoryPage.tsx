@@ -49,7 +49,7 @@ export function HistoryPage() {
           <ArrowLeft size={22} />
         </button>
         <div>
-          <h1 className="text-xl font-bold">{pro ? 'Partidas' : 'Histórico'}</h1>
+          <h1 className="text-xl font-bold">Histórico</h1>
           <p className="text-xs text-ink-400">
             {filtrando && doModo.length > 0
               ? `${matches.length} de ${doModo.length} no período`

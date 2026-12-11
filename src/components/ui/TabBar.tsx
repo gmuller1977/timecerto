@@ -42,8 +42,8 @@ export const TABS: Aba[] = [
     prefixes: ['/elenco', '/jogador'],
   },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet, root: '/financeiro', prefixes: ['/financeiro'] },
-  // Ajustes virou o menu ☰ (11/12/2026): some da barra do celular (o ☰ fica no
-  // topo das telas) e, no menu lateral, abre o mesmo painel em vez de ir à tela
+  // Ajustes virou o menu ☰ (11/12/2026): continua na barra, como "Menu", e abre
+  // o painel com as seções em vez de ir a uma tela
   { id: 'ajustes', label: 'Menu', icon: Menu, root: '/ajustes', prefixes: ['/ajustes', '/plataforma'] },
 ];
 
@@ -152,8 +152,7 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
               onClick={() => go(tab)}
               aria-current={on ? 'page' : undefined}
               className={cn(
-                tab.id === 'ajustes' ? 'hidden md:flex' : 'flex',
-                'flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+                'flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
                 'md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-[15px]',
                 on
                   ? 'text-brand-400 md:bg-brand-500/15 md:text-brand-300'

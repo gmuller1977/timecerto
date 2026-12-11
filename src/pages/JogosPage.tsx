@@ -132,11 +132,11 @@ export function JogosPage() {
         <button
           onClick={() => navigate('/historico')}
           className="flex min-h-10 items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-300"
-          aria-label={pro ? 'Partidas' : 'Histórico das partidas'}
+          aria-label="Histórico das partidas"
         >
           <History size={14} />
           {/* "Histórico", não "Jogos": "jogo" já era o dia e a partida (análise de navegação, 11/12/2026) */}
-          {pro ? 'Partidas' : 'Histórico'}
+          Histórico
           {matchCount > 0 && <span className="text-ink-500">{matchCount}</span>}
         </button>
       </header>

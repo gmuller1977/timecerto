@@ -7,7 +7,6 @@ import { useGrupoAtivo, useGruposGuardados } from '@/store/useGrupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
 import type { AppMode } from '@/types';
 import { cn } from '@/lib/utils';
-import { BotaoDoMenu } from '@/components/ui/MenuDoApp';
 
 const INICIO: Record<AppMode, string> = { amador: '/amador', profissional: '/profissional/jogo' };
 const NOME_DO_TIPO: Record<AppMode, string> = { amador: 'Pelada', profissional: 'Time profissional' };
@@ -60,13 +59,13 @@ export function GrupoNoCabecalho() {
   const ativo = useGrupoAtivo();
   const [aberta, setAberta] = useState(false);
   // Profissional também (Guilherme, 11/12/2026): a troca fica em cima nos dois modos
-  // O ☰ fica ao lado do grupo, no celular (menu no lugar da aba Ajustes, 11/12/2026)
+  if (!ativo) return null;
   return (
-    <div className="flex basis-full items-stretch gap-2 md:hidden">
-      {ativo ? (
+    <>
+      {(
         <button
           onClick={() => setAberta(true)}
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-2xl border border-ink-700 bg-ink-900 px-3 py-2 text-left active:bg-ink-800"
+          className="flex min-h-12 w-full basis-full items-center gap-3 rounded-2xl md:hidden border border-ink-700 bg-ink-900 px-3 py-2 text-left active:bg-ink-800"
           aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
         >
           <span className="min-w-0 flex-1">
@@ -78,12 +77,9 @@ export function GrupoNoCabecalho() {
             Trocar
           </span>
         </button>
-      ) : (
-        <span className="flex-1" />
       )}
-      <BotaoDoMenu className="h-auto min-h-12 w-12" />
       {aberta && createPortal(<ListaDeGrupos onClose={() => setAberta(false)} />, document.body)}
-    </div>
+    </>
   );
 }
 
