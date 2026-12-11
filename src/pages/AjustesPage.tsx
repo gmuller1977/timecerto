@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
+import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -173,7 +174,10 @@ export function AjustesPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top pt-6 pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">Ajustes</h1>
+        <div className="min-w-0">
+          <GrupoNoCabecalho />
+          <h1 className="text-2xl font-bold tracking-tight">Ajustes</h1>
+        </div>
       </header>
       <nav className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3" aria-label="Seções dos ajustes">
         {secoes.map((s) => (

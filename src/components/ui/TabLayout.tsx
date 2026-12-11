@@ -58,7 +58,8 @@ export function TabLayout() {
 
   // Com grupo, a barra ganha a faixa do grupo em cima: o que fica acima dela
   // (rodapés fixos, o espaçador do fim da lista) sobe junto — index.css
-  const comGrupo = Boolean(useGrupoAtivo());
+  // Só o profissional ainda tem a faixa no rodapé do celular (análise de navegação, 11/12/2026)
+  const comGrupo = Boolean(useGrupoAtivo()) && mode === 'profissional';
   useLayoutEffect(() => {
     if (!show || !comGrupo) return;
     document.documentElement.dataset.tabbarGrupo = '';

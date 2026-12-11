@@ -1,4 +1,5 @@
 import { CriarGrupoAviso } from '@/components/cloud/CriarGrupoAviso';
+import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { iconeDoTipo } from '@/lib/listaDoJogo';
 import { normalizar } from '@/lib/juntar';
@@ -326,7 +327,10 @@ export function FinanceiroPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-2">
-        <h1 className="text-2xl font-bold tracking-tight">Financeiro</h1>
+        <div className="min-w-0">
+          <GrupoNoCabecalho />
+          <h1 className="text-2xl font-bold tracking-tight">Financeiro</h1>
+        </div>
       </header>
 
       {erro && (
@@ -428,9 +432,12 @@ function Conteudo({
         </Link>
       )}
 
-      {/* Computador (xl+): caixa e cobranças à esquerda; crédito, recebimentos e despesas à direita */}
-      <div className="xl:grid xl:grid-cols-2 xl:items-start xl:gap-8">
-      <div className="min-w-0">
+      {/* Computador (xl+): cobranças à esquerda, a coluna longa; à direita o mês e
+          o caixa no alto, depois crédito, recebimentos e despesas. Antes o caixa
+          ficava em cima das cobranças e a direita quase vazia (análise de
+          navegação, 11/12/2026). No celular a ordem continua: caixa, cobranças, resto */}
+      <div className="xl:grid xl:grid-cols-2 xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-8">
+      <div className="min-w-0 xl:col-start-2 xl:row-start-1">
       {/* O mês */}
       <div className="mt-3 flex items-center justify-between">
         <button onClick={() => setMes(moverMes(mes, -1))} className="p-2 text-ink-400" aria-label="Mês anterior">
@@ -476,6 +483,7 @@ function Conteudo({
           qualquer mês.
         </p>
       </section>
+      </div>
 
       {/*
         Cobranças (pedido do Guilherme, 29/09/2026): o título com "+ Nova
@@ -483,7 +491,7 @@ function Conteudo({
         TUDO o que está em aberto, de qualquer mês — filtrar pelo mês faria uma
         dívida antiga sumir da tela sem ter sido paga.
       */}
-      <section className="mt-6">
+      <section className="mt-6 min-w-0 xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:mt-3">
         <div className="mb-2 flex items-center justify-between">
           <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">
             Cobranças do mês ({devedores.length})
@@ -544,8 +552,7 @@ function Conteudo({
         </div>
       </section>
 
-      </div>
-      <div className="min-w-0 xl:mt-3">
+      <div className="min-w-0 xl:col-start-2 xl:row-start-2">
       <ComCredito saldos={saldos} dados={dados} nome={nome} recarregar={recarregar} />
       <Recebimentos mes={mes} dados={dados} nome={nome} recarregar={recarregar} />
       <Despesas mes={mes} grupo={grupo} dados={dados} recarregar={recarregar} />
@@ -945,6 +952,13 @@ function Devedor({
   const enviados = lembretesDe(dados, saldo.playerId);
   const ultimo = enviados[0];
 
+  function iniciarRecebimento() {
+    setValor(centavosParaCampo(saldo.saldoCents));
+    setData(hoje());
+    setErro(null);
+    setRecebendo(true);
+  }
+
   function cobrar() {
     abrirWhatsApp(mensagemDeCobranca(saldo, nome, grupo, dados), jogador?.phone);
     anotar(grupo, 'individual', [saldo], recarregar);
@@ -1000,10 +1014,11 @@ function Devedor({
   return (
     <div className="rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3">
       {/* Fechado: só o nome e o valor (pedido do Guilherme em 06/10/2026) */}
+      <div className="flex items-center gap-2">
       <button
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
-        className="flex w-full items-center gap-2 text-left"
+        className="flex min-w-0 flex-1 items-center gap-2 text-left"
       >
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink-50">
           <span aria-hidden className="mr-1.5">{iconeDoTipo(jogador?.kind)}</span>
@@ -1028,6 +1043,18 @@ function Devedor({
         )}
         <ChevronDown size={16} className={cn('shrink-0 text-ink-500 transition-transform', aberto && 'rotate-180')} />
       </button>
+      {/* Baixa sem abrir a linha (análise de navegação, 11/12/2026): é a tarefa
+          mais comum do Financeiro, e morava dentro de cada cartão */}
+      {!aberto && !soLeitura && !quitado && !recibo && !recebendo && (
+        <button
+          onClick={iniciarRecebimento}
+          className="-my-1 flex min-h-9 shrink-0 items-center rounded-lg border border-brand-500/40 bg-brand-500/10 px-2.5 text-xs font-semibold text-brand-300"
+          aria-label={`Recebi de ${nome}`}
+        >
+          Recebi
+        </button>
+      )}
+      </div>
 
       {aberto && (
         <div className="mt-2 border-t border-ink-800 pt-2 text-xs">
@@ -1186,15 +1213,7 @@ function Devedor({
             Cobrar
           </Button>
           {!soLeitura && (
-            <Button
-              size="sm"
-              onClick={() => {
-                setValor(centavosParaCampo(saldo.saldoCents));
-                setData(hoje());
-                setErro(null);
-                setRecebendo(true);
-              }}
-            >
+            <Button size="sm" onClick={iniciarRecebimento}>
               Recebi
             </Button>
           )}

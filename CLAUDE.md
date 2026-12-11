@@ -532,6 +532,28 @@ amador; o profissional e as telas congeladas do vôlei não mudaram.
   grupo quebra em até duas linhas. O link do jogador diz que os times
   aparecem quando o organizador "publicar".
 
+### Navegação, onda 2 (11/12/2026)
+
+Mesma análise, aprovada pelo Guilherme ("pode seguir"). Só amador.
+
+- **Grupo no cabeçalho no celular** (`GrupoNoCabecalho` em
+  `TrocaDeGrupo.tsx`): o nome do grupo, tocável, acima do título de Agenda,
+  Atletas, Financeiro e Ajustes; abre a mesma lista de grupos. A faixa em cima
+  da barra de abas sai do celular no amador (`data-tabbar-grupo` só no
+  profissional): o rodapé fixo da página do jogo caiu de 182 para 146 px. No
+  profissional e no menu lateral (md+) a faixa continua.
+- **Dia de jogo com a lista fechada**: os convites ("Convidar para o jogo",
+  "Mandar a lista no grupo", "Reabrir a lista") recolhem atrás da linha
+  "Lista fechada · Convites e lista". A "Vaga aberta" da espera continua
+  sempre à vista. A ação do momento segue no rodapé.
+- **Atletas**: o cadastro rápido abre por "+ Adicionar" no cabeçalho e fecha
+  no X; grupo sem atletas já o vê aberto.
+- **Financeiro**: "Recebi" na linha fechada de cada devedor (abre o mesmo
+  formulário de pagamento). No computador (xl), cobranças à esquerda e mês,
+  caixa, crédito, recebimentos e despesas à direita; no celular a ordem não
+  mudou.
+- **Agenda no computador**: o próximo dia ocupa a linha inteira da grade.
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, Check, ChevronUp, ClipboardList, Plus, Shuffle, X } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, ChevronUp, ClipboardList, Plus, Shuffle, X } from 'lucide-react';
 import { ativarGrupo } from '@/store/trocarGrupo';
 import { useGrupoAtivo, useGruposGuardados } from '@/store/useGrupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
 import type { AppMode } from '@/types';
 import { cn } from '@/lib/utils';
+import { useAppStore } from '@/store/useAppStore';
 
 const INICIO: Record<AppMode, string> = { amador: '/amador', profissional: '/profissional/jogo' };
 const NOME_DO_TIPO: Record<AppMode, string> = { amador: 'Pelada', profissional: 'Time profissional' };
@@ -21,7 +22,7 @@ const NOME_DO_TIPO: Record<AppMode, string> = { amador: 'Pelada', profissional: 
  * atualizada ao abrir: trocar funciona sem rede, porque o conteúdo de cada
  * grupo já está no aparelho.
  */
-export function FaixaDoGrupo() {
+export function FaixaDoGrupo({ className }: { className?: string }) {
   const ativo = useGrupoAtivo();
   const [aberta, setAberta] = useState(false);
   if (!ativo) return null;
@@ -29,7 +30,10 @@ export function FaixaDoGrupo() {
     <>
       <button
         onClick={() => setAberta(true)}
-        className="mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left active:bg-ink-900 md:mx-3 md:h-auto md:min-h-11 md:py-2 md:w-auto md:max-w-none md:rounded-xl md:border md:border-ink-800 md:bg-ink-900 md:px-3 md:hover:border-ink-700"
+        className={cn(
+          'mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left active:bg-ink-900 md:mx-3 md:h-auto md:min-h-11 md:py-2 md:w-auto md:max-w-none md:rounded-xl md:border md:border-ink-800 md:bg-ink-900 md:px-3 md:hover:border-ink-700',
+          className,
+        )}
         aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
       >
         <ArrowLeftRight size={14} className="shrink-0 text-brand-400" />
@@ -40,6 +44,33 @@ export function FaixaDoGrupo() {
       </button>
       {/* No corpo da página: dentro da barra, o desfoque dela prenderia a folha
           (backdrop-filter vira a referência de quem é "fixed" lá dentro) */}
+      {aberta && createPortal(<ListaDeGrupos onClose={() => setAberta(false)} />, document.body)}
+    </>
+  );
+}
+
+/**
+ * O grupo no alto das abas da pelada, no celular (análise de navegação,
+ * 11/12/2026): a faixa em cima da barra de abas ocupava 37 px fixos em toda
+ * tela para uma ação rara. No amador ela sai do rodapé do celular e o nome do
+ * grupo vira esta linha tocável acima do título, que abre a mesma lista. No
+ * profissional e no menu lateral (md+) a faixa continua como era.
+ */
+export function GrupoNoCabecalho() {
+  const ativo = useGrupoAtivo();
+  const mode = useAppStore((s) => s.mode) ?? 'amador';
+  const [aberta, setAberta] = useState(false);
+  if (!ativo || mode !== 'amador') return null;
+  return (
+    <>
+      <button
+        onClick={() => setAberta(true)}
+        className="toque -ml-1 flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-semibold text-brand-300 active:bg-ink-900 md:hidden"
+        aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
+      >
+        <span className="min-w-0 truncate">{ativo.name ?? 'Grupo'}</span>
+        <ChevronDown size={15} className="shrink-0" />
+      </button>
       {aberta && createPortal(<ListaDeGrupos onClose={() => setAberta(false)} />, document.body)}
     </>
   );

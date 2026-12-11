@@ -1,7 +1,8 @@
+import { cn } from '@/lib/utils';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellOff, BellRing, ChevronRight, Send, Lock, LockOpen, MessageCircle, RefreshCw, SkipForward } from 'lucide-react';
+import { Bell, BellOff, BellRing, ChevronDown, ChevronRight, Send, Lock, LockOpen, MessageCircle, RefreshCw, SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/store/useAuth';
 import { useJogoStore } from '@/store/useJogoStore';
@@ -118,6 +119,9 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Pelada'));
   const [busy, setBusy] = useState(false);
+  // Lista fechada: os convites recolhem (análise de navegação, 11/12/2026). No
+  // dia do jogo o verde do topo era "Convidar", a ação de três dias antes
+  const [convitesAbertos, setConvitesAbertos] = useState(false);
   const [linkAdded, setLinkAdded] = useState(0);
   // Ids da NUVEM dos atletas com aviso no celular (migração 016). Vazio se a
   // migração ainda não rodou — aí o painel só não mostra quem tem aviso
@@ -274,14 +278,24 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 <ChamadasDaEspera jogo={jogo} group={group} detalhes={detalhes} comAviso={comAviso} />
               )}
               {jogo.listaFechada && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-300">
+                <button
+                  onClick={() => setConvitesAbertos((v) => !v)}
+                  aria-expanded={convitesAbertos}
+                  className="mt-1 flex min-h-11 w-full items-center gap-1.5 text-left text-xs font-medium text-ink-300"
+                >
                   <Lock size={13} className="shrink-0 text-ink-500" />
-                  Lista fechada
-                  {jogo.timesPublicados
-                    ? ' · times publicados no link'
-                    : ' · quem chega entra na fila de espera'}
-                </p>
+                  <span className="min-w-0 flex-1">
+                    Lista fechada
+                    {jogo.timesPublicados
+                      ? ' · times publicados no link'
+                      : ' · quem chega entra na fila de espera'}
+                  </span>
+                  <span className="shrink-0 text-ink-500">{convitesAbertos ? 'Esconder' : 'Convites e lista'}</span>
+                  <ChevronDown size={14} className={cn('shrink-0 text-ink-500 transition-transform', convitesAbertos && 'rotate-180')} />
+                </button>
               )}
+              {(!jogo.listaFechada || convitesAbertos) && (
+              <>
               {/* O link só de convidados saiu da tela em 05/10/2026 (pedido do Guilherme):
                   o link do jogo já serve aos dois. Os links antigos continuam abrindo */}
               {/* Tablet e computador: os dois botões lado a lado */}
@@ -321,6 +335,8 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 {jogo.listaFechada ? <LockOpen size={15} /> : <Lock size={15} />}
                 {jogo.listaFechada ? 'Reabrir a lista' : 'Fechar a lista sem sortear'}
               </Button>
+              </>
+              )}
               {comAviso.size > 0 && <AvisarInscritos group={group} quantos={comAviso.size} />}
             </>
           )}

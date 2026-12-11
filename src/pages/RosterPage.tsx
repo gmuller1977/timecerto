@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { avisoDeLimite } from '@/lib/plano';
 import { usePremium } from '@/store/usePlano';
 import { ChevronRight, Plus, Search, Send, X } from 'lucide-react';
@@ -79,6 +80,11 @@ export function RosterPage() {
   const [skill, setSkill] = useState<SkillLevel>(3);
   const [position, setPosition] = useState('');
   const [kind, setKind] = useState<PlayerKind>('mensalista');
+  // O cadastro rápido abre por "+ Adicionar" (análise de navegação, 11/12/2026):
+  // sempre aberto, ocupava o topo de quem vem consultar ou ajustar alguém.
+  // Grupo sem atletas já começa com ele aberto, porque é a primeira tarefa
+  const [adicionando, setAdicionando] = useState(false);
+  const formAberto = adicionando || players.length === 0;
   const [query, setQueryState] = useState(buscaGuardada);
   const setQuery = (q: string) => {
     buscaGuardada = q;
@@ -139,14 +145,28 @@ export function RosterPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">Atletas</h1>
-        <button
-          onClick={() => setConvidando(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-brand-500/40 bg-brand-500/10 px-3 py-2 text-xs font-medium text-brand-300"
-        >
-          <Send size={14} />
-          Convidar
-        </button>
+        <div className="min-w-0">
+          <GrupoNoCabecalho />
+          <h1 className="text-2xl font-bold tracking-tight">Atletas</h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {!formAberto && (
+            <button
+              onClick={() => setAdicionando(true)}
+              className="flex min-h-10 items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-200"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              Adicionar
+            </button>
+          )}
+          <button
+            onClick={() => setConvidando(true)}
+            className="flex min-h-10 items-center gap-1.5 rounded-lg border border-brand-500/40 bg-brand-500/10 px-3 py-2 text-xs font-medium text-brand-300"
+          >
+            <Send size={14} />
+            Convidar
+          </button>
+        </div>
       </header>
 
       <Pendentes
@@ -157,13 +177,27 @@ export function RosterPage() {
         onJuntar={juntar}
       />
 
+      {formAberto && (
       <form onSubmit={handleAdd} className="rounded-2xl border border-ink-800 bg-ink-900 p-3">
+        <div className="flex items-start gap-2">
         <input
+          autoFocus={adicionando}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Nome do jogador (ou cole vários, separados por vírgula)"
-          className="w-full bg-transparent text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
         />
+        {players.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setAdicionando(false)}
+            className="toque -m-1 shrink-0 p-1 text-ink-500"
+            aria-label="Fechar o cadastro rápido"
+          >
+            <X size={18} />
+          </button>
+        )}
+        </div>
         <div className="mt-3 flex gap-1.5">
           {(['mensalista', 'convidado'] as PlayerKind[]).map((k) => (
             <button
@@ -203,6 +237,7 @@ export function RosterPage() {
           </Button>
         </div>
       </form>
+      )}
 
       {players.length > 0 && (
         <>

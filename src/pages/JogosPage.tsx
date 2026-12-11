@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { CriarGrupoAviso } from '@/components/cloud/CriarGrupoAviso';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
@@ -125,6 +126,7 @@ export function JogosPage() {
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-4">
         <div className="min-w-0">
+          <GrupoNoCabecalho />
           <h1 className="text-2xl font-bold tracking-tight">{pro ? 'Jogo' : 'Agenda'}</h1>
         </div>
         <button
@@ -247,6 +249,7 @@ export function JogosPage() {
                   players={ativos}
                   status={statusDe.get(j.id)!}
                   destaque={j.id === proximo?.id}
+                  largo={!pro && j.id === proximo?.id}
                   onOpen={() => navigate(`/jogo/${j.id}`)}
                 />
               ))}
@@ -378,6 +381,7 @@ function CartaoJogo({
   players,
   status,
   destaque = false,
+  largo = false,
   onOpen,
 }: {
   jogo: Jogo;
@@ -385,6 +389,8 @@ function CartaoJogo({
   status: StatusDoJogo;
   /** O jogo que está nos links */
   destaque?: boolean;
+  /** O próximo dia ocupa a linha inteira no computador (análise de navegação, 11/12/2026) */
+  largo?: boolean;
   onOpen: () => void;
 }) {
   const dist = vagasDoJogo(jogo, players);
@@ -396,6 +402,7 @@ function CartaoJogo({
       className={cn(
         'flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left active:scale-[0.99]',
         destaque ? 'border-brand-500/40 bg-ink-900' : 'border-ink-800 bg-ink-900',
+        largo && 'lg:col-span-2',
       )}
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-800" aria-hidden>
