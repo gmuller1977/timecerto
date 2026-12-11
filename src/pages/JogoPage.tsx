@@ -42,7 +42,7 @@ import { computeAllStats, formatDate } from '@/lib/stats';
 import { SPORTS, nomeDaPosicao } from '@/lib/sports';
 import { setsWonBy } from '@/lib/volleyStats';
 import { cn, formatBRL, initials } from '@/lib/utils';
-import { formatarCpf } from '@/lib/cpf';
+import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { Jogo, Player, SportId } from '@/types';
 
 // A parte dos links traz o Supabase: só para quem tem sessão salva
@@ -1449,7 +1449,7 @@ function FinalizarConvocacaoSheet({
   jogo: Jogo;
   atletas: Player[];
   onFechar: () => void;
-  onFinalizar: (numeros: Record<string, number>) => void;
+  onFinalizar: (numeros: Record<string, number | null>) => void;
 }) {
   const lista = useMemo(
     () => [...atletas].sort((a, b) => nomeDeExibicao(a).localeCompare(nomeDeExibicao(b), 'pt-BR')),
@@ -1475,7 +1475,22 @@ function FinalizarConvocacaoSheet({
   const semNumero = lista.filter((p) => !numeros[p.id]?.trim()).length;
   const semCpf = lista.filter((p) => !p.cpf).length;
   const algumRepetido = lista.some((p) => repetido(p.id));
-  const ok = lista.length > 0 && semNumero === 0 && !algumRepetido;
+  // Dá para finalizar sem número e sem CPF (Guilherme, 11/12/2026); só o
+  // número repetido trava
+  const ok = lista.length > 0 && !algumRepetido;
+  // CPF que falta: toca no nome, digita, e vai para a ficha do atleta
+  const updatePlayer = useAppStore((s) => s.updatePlayer);
+  const [editandoCpf, setEditandoCpf] = useState<string | null>(null);
+  const [cpfDigitado, setCpfDigitado] = useState('');
+  const [erroCpf, setErroCpf] = useState<string | null>(null);
+  function salvarCpf(id: string) {
+    const d = soDigitos(cpfDigitado);
+    if (!cpfValido(d)) return setErroCpf('CPF inválido. Confira os números.');
+    updatePlayer(id, { cpf: d });
+    setEditandoCpf(null);
+    setCpfDigitado('');
+    setErroCpf(null);
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
@@ -1509,14 +1524,48 @@ function FinalizarConvocacaoSheet({
                     repetido(p.id) && 'ring-2 ring-red-500',
                   )}
                 />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] text-ink-50">{p.name}</span>
-                  {p.cpf ? (
-                    <span className="block text-xs tabular-nums text-ink-400">CPF {formatarCpf(p.cpf)}</span>
-                  ) : (
-                    <span className="block text-xs text-amber-300">Sem CPF no cadastro</span>
-                  )}
-                </span>
+                {editandoCpf === p.id ? (
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] text-ink-50">{p.name}</span>
+                    <span className="mt-1 flex gap-2">
+                      <input
+                        autoFocus
+                        value={cpfDigitado}
+                        onChange={(e) => {
+                          setCpfDigitado(formatarCpf(e.target.value));
+                          setErroCpf(null);
+                        }}
+                        onKeyDown={(e) => e.key === 'Enter' && salvarCpf(p.id)}
+                        inputMode="numeric"
+                        placeholder="000.000.000-00"
+                        aria-label={`CPF de ${p.name}`}
+                        className="h-10 min-w-0 flex-1 rounded-lg bg-ink-800 px-2.5 text-[15px] tabular-nums text-ink-50 placeholder:text-ink-600 outline-none"
+                      />
+                      <Button size="sm" onClick={() => salvarCpf(p.id)} disabled={soDigitos(cpfDigitado).length !== 11}>
+                        Salvar
+                      </Button>
+                    </span>
+                    {erroCpf && <span className="mt-1 block text-xs text-red-300">{erroCpf}</span>}
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => {
+                      if (p.cpf) return;
+                      setEditandoCpf(p.id);
+                      setCpfDigitado('');
+                      setErroCpf(null);
+                    }}
+                    className="min-w-0 flex-1 text-left"
+                    disabled={Boolean(p.cpf)}
+                  >
+                    <span className="block truncate text-[15px] text-ink-50">{p.name}</span>
+                    {p.cpf ? (
+                      <span className="block text-xs tabular-nums text-ink-400">CPF {formatarCpf(p.cpf)}</span>
+                    ) : (
+                      <span className="block text-xs text-amber-300">Sem CPF · toque para adicionar</span>
+                    )}
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -1524,15 +1573,15 @@ function FinalizarConvocacaoSheet({
         {algumRepetido && (
           <p className="mt-2 text-xs text-red-300">Dois atletas com o mesmo número. Troque um deles.</p>
         )}
-        {semNumero > 0 && !algumRepetido && (
-          <p className="mt-2 text-xs text-amber-200">
-            {semNumero === 1 ? 'Falta o número de 1 atleta.' : `Falta o número de ${semNumero} atletas.`}
-          </p>
-        )}
-        {semCpf > 0 && (
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
-            {semCpf === 1 ? '1 atleta está' : `${semCpf} atletas estão`} sem CPF. Complete em Atletas, na ficha de
-            cada um; dá para finalizar assim mesmo.
+        {(semNumero > 0 || semCpf > 0) && !algumRepetido && (
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
+            {[
+              semNumero > 0 && (semNumero === 1 ? '1 atleta sem número' : `${semNumero} atletas sem número`),
+              semCpf > 0 && (semCpf === 1 ? '1 sem CPF' : `${semCpf} sem CPF`),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            . Dá para finalizar assim mesmo e completar depois.
           </p>
         )}
         <div className="mt-3 flex gap-2">
@@ -1542,7 +1591,13 @@ function FinalizarConvocacaoSheet({
           <Button
             className="flex-1"
             disabled={!ok}
-            onClick={() => onFinalizar(Object.fromEntries(lista.map((p) => [p.id, Number(numeros[p.id])])))}
+            onClick={() =>
+              onFinalizar(
+                Object.fromEntries(
+                  lista.map((p) => [p.id, numeros[p.id]?.trim() ? Number(numeros[p.id]) : null]),
+                ),
+              )
+            }
           >
             <ClipboardCheck size={17} />
             Finalizar convocação

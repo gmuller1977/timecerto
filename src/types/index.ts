@@ -160,7 +160,7 @@ export interface Jogo {
    * "Finalizar convocação" (11/12/2026): quando, e o nº da camisa de cada
    * convocado neste jogo, por id LOCAL. Mexer na convocação desfaz.
    */
-  convocacaoFinal?: { em: string; numeros: Record<string, number> } | null;
+  convocacaoFinal?: { em: string; numeros: Record<string, number | null> } | null;
   /**
    * Inscrição em duas fases (migração 028). Sem data, a regra de vagas é a de
    * sempre. Com data: até ela, só mensalista tem vaga; nela, os convidados da

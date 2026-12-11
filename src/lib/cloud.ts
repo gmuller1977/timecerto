@@ -1342,7 +1342,7 @@ interface LinhaJogo {
   /** Migração 053 (ids da NUVEM). Ausente = a coluna ainda não existe */
   convocados?: string[] | null;
   motivo_cancelamento?: string | null;
-  convocacao_final?: { em: string; numeros: Record<string, number> } | null;
+  convocacao_final?: { em: string; numeros: Record<string, number | null> } | null;
   updated_at: string;
   synced_at: string;
   created_at: string;
@@ -1375,10 +1375,10 @@ function convocadosDaNuvem(ids: string[] | null): string[] | null {
   return ids.map((id) => local.get(id)).filter((id): id is string => Boolean(id));
 }
 /** Os números da convocação finalizada: por id da nuvem lá, por id local aqui */
-function finalDaNuvem(f: { em: string; numeros: Record<string, number> } | null): Jogo['convocacaoFinal'] {
+function finalDaNuvem(f: { em: string; numeros: Record<string, number | null> } | null): Jogo['convocacaoFinal'] {
   if (!f) return null;
   const local = new Map(useAppStore.getState().players.filter((p) => p.remoteId).map((p) => [p.remoteId!, p.id]));
-  const numeros: Record<string, number> = {};
+  const numeros: Record<string, number | null> = {};
   for (const [rid, n] of Object.entries(f.numeros ?? {})) {
     const id = local.get(rid);
     if (id) numeros[id] = n;
@@ -1388,7 +1388,7 @@ function finalDaNuvem(f: { em: string; numeros: Record<string, number> } | null)
 function finalParaNuvem(f: Jogo['convocacaoFinal']) {
   if (!f) return null;
   const remoto = new Map(useAppStore.getState().players.map((p) => [p.id, p.remoteId]));
-  const numeros: Record<string, number> = {};
+  const numeros: Record<string, number | null> = {};
   for (const [id, n] of Object.entries(f.numeros)) {
     const rid = remoto.get(id);
     if (rid) numeros[rid] = n;
