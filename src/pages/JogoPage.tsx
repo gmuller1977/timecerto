@@ -1282,6 +1282,24 @@ function ConvocacaoSheet({
         .sort((a, b) => nomeDeExibicao(a).localeCompare(nomeDeExibicao(b), 'pt-BR')),
     [cadastro],
   );
+  const grupos = useMemo(() => {
+    const ordem = SPORTS.volei.positions.map((x) => x.id);
+    const PLURAL: Record<string, string> = {
+      levantador: 'Levantadores',
+      oposto: 'Opostos',
+      ponteiro: 'Ponteiros',
+      central: 'Centrais',
+      libero: 'Líberos',
+      livre: 'Jogam em qualquer posição',
+    };
+    const titulo = (id: string) => PLURAL[id] ?? nomeDaPosicao('volei', id);
+    const lista = ordem
+      .map((id) => ({ id, titulo: titulo(id), atletas: elenco.filter((p) => p.positions?.volei === id) }))
+      .filter((g) => g.atletas.length > 0);
+    const sem = elenco.filter((p) => !p.positions?.volei || !ordem.includes(p.positions.volei));
+    if (sem.length) lista.push({ id: 'sem', titulo: 'Sem posição', atletas: sem });
+    return lista;
+  }, [elenco]);
   const [marcados, setMarcados] = useState<Set<string>>(() => new Set(jogo.convocados ?? []));
   const alternar = (id: string) =>
     setMarcados((m) => {
@@ -1315,38 +1333,56 @@ function ConvocacaoSheet({
               O elenco está vazio. Cadastre os atletas em Atletas.
             </p>
           )}
-          <div className="flex flex-col gap-1.5">
-            {elenco.map((p) => {
-              const on = marcados.has(p.id);
-              const pos = nomeDaPosicao('volei', p.positions?.volei);
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => alternar(p.id)}
-                  aria-pressed={on}
-                  className={cn(
-                    'flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-left',
-                    on ? 'border-brand-500/60 bg-brand-500/10' : 'border-ink-800 bg-ink-950',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'flex size-6 shrink-0 items-center justify-center rounded-md border',
-                      on ? 'border-brand-500 bg-brand-500 text-ink-950' : 'border-ink-600',
-                    )}
-                  >
-                    {on && <Check size={15} strokeWidth={3} />}
+          {/* Agrupada pela posição principal (pedido do Guilherme, 11/12/2026),
+              na ordem do vôlei; quem não tem posição fica no fim */}
+          <div className="flex flex-col gap-4">
+            {grupos.map(({ id, titulo, atletas }) => (
+              <section key={id}>
+                <p className="mb-1.5 flex items-baseline justify-between text-xs font-semibold tracking-wide text-ink-400 uppercase">
+                  {titulo}
+                  <span className="font-normal normal-case tabular-nums text-ink-500">
+                    {atletas.filter((p) => marcados.has(p.id)).length} de {atletas.length}
                   </span>
-                  {p.numero != null && (
-                    <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-ink-300">
-                      {p.numero}
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1 truncate text-[15px] text-ink-50">{nomeDeExibicao(p)}</span>
-                  {pos && <span className="shrink-0 text-xs text-ink-500">{pos}</span>}
-                </button>
-              );
-            })}
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  {atletas.map((p) => {
+                    const on = marcados.has(p.id);
+                    const outras = (p.outrasPosicoes ?? []).map((x) => nomeDaPosicao('volei', x)).filter(Boolean);
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => alternar(p.id)}
+                        aria-pressed={on}
+                        className={cn(
+                          'flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-left',
+                          on ? 'border-brand-500/60 bg-brand-500/10' : 'border-ink-800 bg-ink-950',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'flex size-6 shrink-0 items-center justify-center rounded-md border',
+                            on ? 'border-brand-500 bg-brand-500 text-ink-950' : 'border-ink-600',
+                          )}
+                        >
+                          {on && <Check size={15} strokeWidth={3} />}
+                        </span>
+                        {p.numero != null && (
+                          <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-ink-300">
+                            {p.numero}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-[15px] text-ink-50">{nomeDeExibicao(p)}</span>
+                        {outras.length > 0 && (
+                          <span className="max-w-[40%] shrink-0 truncate text-xs text-ink-500">
+                            também {outras.join(', ').toLowerCase()}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         </div>
         {tiradosQueConfirmaram > 0 && (
