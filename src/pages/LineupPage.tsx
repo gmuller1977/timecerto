@@ -73,10 +73,19 @@ function LineupEditor() {
    * cadastro; trocar aqui vale só para este jogo (fica na partida).
    */
   const [passo, setPasso] = useState<1 | 2>(1);
-  const [convocados, setConvocados] = useState<Set<string>>(() => {
-    // Do jogo com convocação (11/12/2026): os convocados que confirmaram; se
-    // ninguém confirmou ainda, a convocação inteira
+  /*
+   * Escalação usa a convocação (decisão do Guilherme, 11/12/2026): no jogo
+   * com convocação, quem joga já foi decidido no jogo — os convocados que
+   * confirmaram (ou a convocação inteira, se ninguém confirmou). O passo 1
+   * vira conferência de camisa, levantador e líbero; sem marcar e desmarcar.
+   */
+  const [jogoDaConvocacao] = useState(() => {
     const jogo = doJogo?.jogoId ? useJogoStore.getState().jogos.find((j) => j.id === doJogo.jogoId) : undefined;
+    return jogo?.convocados?.length ? jogo : undefined;
+  });
+  const daConvocacao = Boolean(jogoDaConvocacao);
+  const [convocados, setConvocados] = useState<Set<string>>(() => {
+    const jogo = jogoDaConvocacao;
     if (jogo?.convocados?.length) {
       const doElenco = jogo.convocados.filter((id) => elenco.some((p) => p.id === id));
       const confirmados = doElenco.filter((id) =>
@@ -343,7 +352,9 @@ function LineupEditor() {
           <h1 className="text-xl font-bold">{passo === 1 ? 'Escalação' : 'Posição em quadra'}</h1>
           <p className="truncate text-xs text-ink-400">
             {passo === 1
-              ? `Quem joga e com qual camisa · ${volleyPlayers.length} marcados`
+              ? daConvocacao
+                ? `Confira camisas e funções · ${volleyPlayers.length} da convocação`
+                : `Quem joga e com qual camisa · ${volleyPlayers.length} marcados`
               : `🏐 ${volleyPlayers.length} ${volleyPlayers.length === 1 ? 'atleta' : 'atletas'}`}
           </p>
         </div>
@@ -361,17 +372,25 @@ function LineupEditor() {
 
       {volleyPlayers.length < 6 && (
         <p className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-amber-200">
-          São necessários pelo menos 6 atletas em {scope}. Cadastre mais no
-          elenco ou troque o filtro de categoria lá.
+          {daConvocacao
+            ? 'São necessários pelo menos 6 atletas confirmados. Volte ao jogo e confirme a presença ou convoque mais.'
+            : `São necessários pelo menos 6 atletas em ${scope}. Cadastre mais no elenco ou troque o filtro de categoria lá.`}
         </p>
       )}
 
       {passo === 1 && (
         <>
           <section>
-            <p className="mb-2 text-sm font-medium text-ink-300">Atletas do jogo</p>
+            <p className="mb-2 text-sm font-medium text-ink-300">
+              {daConvocacao ? 'Convocados confirmados' : 'Atletas do jogo'}
+            </p>
+            {daConvocacao && (
+              <p className="mb-2 text-[11px] leading-relaxed text-ink-500">
+                Quem joga vem da convocação. Para mudar, volte ao jogo e edite a convocação ou a presença.
+              </p>
+            )}
             <div className="flex flex-col">
-              {elenco.map((pl) => {
+              {(daConvocacao ? volleyPlayers : elenco).map((pl) => {
                 const marcado = convocados.has(pl.id);
                 const pos = posicaoDaCor(pl, liberoId, levantadorId);
                 const rep2 = marcado && repetido(pl.id);
@@ -380,6 +399,7 @@ function LineupEditor() {
                     key={pl.id}
                     className={cn('flex items-center gap-3 border-t border-ink-800 py-2.5', !marcado && 'opacity-50')}
                   >
+                    {!daConvocacao && (
                     <button
                       onClick={() => alternar(pl.id)}
                       aria-pressed={marcado}
@@ -391,12 +411,16 @@ function LineupEditor() {
                     >
                       {marcado && <Check size={15} strokeWidth={3} />}
                     </button>
+                    )}
                     <span
                       aria-hidden
                       className="size-2.5 shrink-0 rounded-full"
                       style={{ background: pos ? cores[pos] : 'transparent' }}
                     />
-                    <button onClick={() => alternar(pl.id)} className="min-w-0 flex-1 truncate text-left text-[15px] text-ink-100">
+                    <button
+                      onClick={() => !daConvocacao && alternar(pl.id)}
+                      className="min-w-0 flex-1 truncate text-left text-[15px] text-ink-100"
+                    >
                       {pl.name}
                       {pos && <span className="ml-1.5 text-xs text-ink-500">{siglaDa(pos)}</span>}
                     </button>
@@ -733,7 +757,11 @@ function LineupEditor() {
               disabled={volleyPlayers.length < 6 || !numerosOk}
               onClick={irParaPosicoes}
             >
-              {volleyPlayers.length < 6 ? 'Marque pelo menos 6 atletas' : 'Próximo: posição em quadra'}
+              {volleyPlayers.length < 6
+                ? daConvocacao
+                  ? 'Menos de 6 confirmados'
+                  : 'Marque pelo menos 6 atletas'
+                : 'Próximo: posição em quadra'}
             </Button>
           ) : (
             <div className="flex gap-2">
