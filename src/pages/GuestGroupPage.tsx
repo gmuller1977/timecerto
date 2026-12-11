@@ -812,7 +812,7 @@ export function GuestGroupPage() {
                 */}
                 {mine.kind === 'convidado' && linkGrupo && (
                   <div className="mt-3 rounded-2xl border border-ink-700 bg-ink-900 p-4">
-                    <p className="text-sm font-semibold text-ink-50">Grupo da pelada no WhatsApp</p>
+                    <p className="text-sm font-semibold text-ink-50">Grupo no WhatsApp</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-ink-400">
                       Entre no grupo para acompanhar a lista, os avisos e os times.
                     </p>

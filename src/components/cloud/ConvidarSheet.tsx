@@ -56,7 +56,7 @@ export function ConvidarParaOGrupo() {
   const session = useAuth((s) => s.session);
   const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Pelada'));
+  const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Meu grupo'));
   const [busy, setBusy] = useState(false);
   const [quem, setQuem] = useState<'mensalista' | 'convidado'>('mensalista');
 

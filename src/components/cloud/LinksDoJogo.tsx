@@ -131,7 +131,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   }, [cadastro, convocacao, jogo.convocados]);
   const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Pelada'));
+  const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Meu grupo'));
   const [busy, setBusy] = useState(false);
   // Lista fechada: os convites recolhem (análise de navegação, 11/12/2026). No
   // dia do jogo o verde do topo era "Convidar", a ação de três dias antes

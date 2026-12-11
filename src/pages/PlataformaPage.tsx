@@ -35,7 +35,7 @@ const doContrato = (c: ComprovanteDoPainel) =>
   [c.peladas ? 'Amador' : null, c.proFaixa ? `Profissional ${rotuloDaFaixa(c.proFaixa).toLowerCase()}` : null]
     .filter(Boolean)
     .join(' + ');
-const tipoDo = (m: string) => (m === 'profissional' ? 'Time' : 'Pelada');
+const tipoDo = (m: string) => (m === 'profissional' ? 'Profissional' : 'Amador');
 
 /** A mesma conta do banco (aprovar_comprovante): +1 mês a partir do maior entre o vencimento e hoje */
 function ficaraAte(atual: string | null): Date {
