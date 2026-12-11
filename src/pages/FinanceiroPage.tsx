@@ -1,3 +1,4 @@
+import { CriarGrupoAviso } from '@/components/cloud/CriarGrupoAviso';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { iconeDoTipo } from '@/lib/listaDoJogo';
 import { normalizar } from '@/lib/juntar';
@@ -35,6 +36,7 @@ import {
   reaisParaCentavos,
   resumoDoMes,
   saldosPorJogador,
+  somarDias,
   type Cobranca,
   type SaldoDoJogador,
 } from '@/lib/financeiro';
@@ -93,8 +95,16 @@ function mensagemDeCobranca(saldo: SaldoDoJogador, nome: string, grupo: CloudGro
   // procurar na lista. O convidado vai pelo link dos convidados
   const convidado = dados.jogadores.get(saldo.playerId)?.kind === 'convidado';
   const base = convidado && grupo.guestCode ? guestLink(grupo.guestCode) : grupo.code ? groupLink(grupo.code) : null;
+  // Em atraso, o link não aceita "Já paguei" (044): a mensagem pede o
+  // comprovante em vez de mandar confirmar no link (jornada de 11/12/2026)
+  const prazo = dados.bloqueio?.prazoDiaria ?? 3;
+  const atrasada = saldo.abertas.some(
+    (a) => (a.cobranca.tipo === 'diaria' ? somarDias(a.cobranca.venceEm, prazo) : a.cobranca.venceEm) < hoje(),
+  );
   const link = base
-    ? `\n\nApós o pagamento, clique no link abaixo e confirme o valor.\n${base}?aba=pagamento&eu=${saldo.playerId}`
+    ? atrasada
+      ? `\n\nJá venceu: depois de pagar, me mande o comprovante aqui que eu dou a baixa${dados.bloqueio?.bloquear ? ' e libero seu nome na lista' : ''}. No link você vê o Pix com o valor.\n${base}?aba=pagamento&eu=${saldo.playerId}`
+      : `\n\nApós o pagamento, clique no link abaixo e confirme o valor.\n${base}?aba=pagamento&eu=${saldo.playerId}`
     : '';
   return (
     `Oi, ${nome}!\n\nPassando para lembrar do pagamento dos jogos do ${grupo.name}:\n\n${linhas.join('\n')}\n\n` +
@@ -144,10 +154,14 @@ function mensagemDoMes(grupo: CloudGroup, dados: DadosFinanceiros, saldos: Map<s
       const emAberto = cob ? saldos.get(j.id)?.abertas.some((a) => a.cobranca.id === cob.id) : true;
       return { nome: j.nome, ok: isento || Boolean(cob && (!emAberto || cob.informadoEm)) };
     });
+  // O vencimento de verdade da cobrança do mês: desde a 052, a mensalidade
+  // que nasce depois do dia escolhido vence 5 dias depois de nascer
+  const doMes = dados.cobrancas.find((x) => x.tipo === 'mensalidade' && x.referencia === mes && !x.canceladaEm);
   return mensagemDaMensalidade({
     grupo: grupo.name,
     mes,
-    venceEm: `${mes}-${String(c.mensalidadeDia).padStart(2, '0')}`,
+    venceEm: doMes?.venceEm ?? `${mes}-${String(c.mensalidadeDia).padStart(2, '0')}`,
+    hoje: hoje(),
     valorCents: c.mensalidadeCents,
     pixChave: c.pixChave,
     lista,
@@ -319,7 +333,7 @@ export function FinanceiroPage() {
         <p className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-300">{erro}</p>
       )}
       {grupo === null && (
-        <p className="mt-4 text-sm leading-relaxed text-ink-400">Crie o grupo na aba Agenda para usar o financeiro.</p>
+        <CriarGrupoAviso motivo="O financeiro é do grupo: crie o grupo para cobrar mensalidade e diária com Pix." />
       )}
       {grupo && !dados && !erro && <p className="mt-6 text-center text-sm text-ink-500">Carregando…</p>}
       {grupo && dados && !situacaoDoPlano(grupo.plano).premium && (
@@ -388,7 +402,7 @@ function Conteudo({
     <>
       {semConfig && (
         <Link
-          to="/ajustes"
+          to="/ajustes/financeiro"
           className="mt-2 flex items-center gap-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 px-4 py-3"
         >
           <Wallet size={18} className="shrink-0 text-brand-300" />
@@ -396,6 +410,21 @@ function Conteudo({
             Configure a mensalidade, a diária e o Pix em <strong>Ajustes › Financeiro</strong>.
           </span>
           <ChevronRight size={17} className="shrink-0 text-brand-300" />
+        </Link>
+      )}
+
+      {/* Sem o WhatsApp do administrador, quem está em atraso fica bloqueado
+          sem botão para falar com ninguém (jornada de 11/12/2026) */}
+      {!semConfig && dados.bloqueio?.bloquear && !dados.bloqueio.adminWhatsapp && (
+        <Link
+          to="/ajustes/financeiro"
+          className="mt-2 flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
+        >
+          <MessageCircle size={18} className="shrink-0 text-amber-300" />
+          <span className="min-w-0 flex-1 text-sm text-amber-100">
+            Cadastre o seu WhatsApp: quem está em atraso fica fora da lista e precisa de um botão para falar com você.
+          </span>
+          <ChevronRight size={17} className="shrink-0 text-amber-300" />
         </Link>
       )}
 
@@ -509,7 +538,7 @@ function Conteudo({
           })}
           {lista.length === 0 && (
             <p className="rounded-2xl border border-dashed border-ink-800 px-4 py-4 text-center text-sm text-ink-400">
-              Ninguém devendo. 🎉
+              {semConfig ? 'Nenhuma cobrança ainda. Configure a mensalidade e ela nasce sozinha todo mês.' : 'Ninguém devendo. 🎉'}
             </p>
           )}
         </div>
@@ -758,12 +787,12 @@ export function CobrarVarios({
         </p>
         <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
           {doMes
-            ? 'Quem pagar confirma no link e manda a lista de volta com o ✅. O pagamento fica a conferir aqui até você dar a baixa. No WhatsApp, escolha o grupo da pelada.'
+            ? 'Quem pagar confirma no link e manda a lista de volta com o ✅. O pagamento fica a conferir aqui até você dar a baixa. No WhatsApp, escolha o grupo da turma.'
             : doDia
-              ? 'Quem já pagou fica na lista com ✅. No WhatsApp, escolha o grupo da pelada.'
+              ? 'Quem já pagou fica na lista com ✅. No WhatsApp, escolha o grupo da turma.'
               : dosConvidados
-                ? 'Só o que está em aberto, uma linha por pessoa: quem pagou sai da lista. No WhatsApp, escolha o grupo da pelada.'
-                : 'O Pix vai sem valor: cada um deve um valor diferente. No WhatsApp, escolha o grupo da pelada.'}
+                ? 'Só o que está em aberto, uma linha por pessoa: quem pagou sai da lista. No WhatsApp, escolha o grupo da turma.'
+                : 'O Pix vai sem valor: cada um deve um valor diferente. No WhatsApp, escolha o grupo da turma.'}
         </p>
         <div className={cn('mt-3 grid gap-2', copiavel && 'grid-cols-2')}>
           {copiavel && (

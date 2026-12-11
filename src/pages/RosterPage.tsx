@@ -271,7 +271,7 @@ export function RosterPage() {
         <div className="mt-10 text-center">
           <p className="text-5xl">{SPORTS[sport].emoji}</p>
           <p className="mt-3 text-sm text-ink-400">
-            Adicione os jogadores da sua pelada
+            Adicione os jogadores da sua turma
             <br />
             para sortear os times.
           </p>

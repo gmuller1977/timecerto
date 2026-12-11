@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store/useAppStore';
 import { useJogo, useJogoStore, useProximoJogo, usePresentes } from '@/store/useJogoStore';
 import { useHydrated } from '@/store/useHydrated';
-import { SPORTS } from '@/lib/sports';
-import { TEAM_COLOR_CLASSES, drawTeams, skillOf } from '@/lib/draw';
+import { SPORTS, getPositionLabel } from '@/lib/sports';
+import { TEAM_COLOR_CLASSES, drawTeams, skillOf, trocarJogadores } from '@/lib/draw';
 import { copyToClipboard, formatResultText, shareOnWhatsApp } from '@/lib/share';
 import { cn } from '@/lib/utils';
 
@@ -36,6 +36,8 @@ export function ResultPage() {
   const [publishedId, setPublishedId] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [publishMsg, setPublishMsg] = useState<string | null>(null);
+  // Troca à mão (11/12/2026): o primeiro toque marca, o segundo, noutro time, troca
+  const [marcado, setMarcado] = useState<string | null>(null);
 
   // Espera o armazenamento: decidir "não há resultado" antes da leitura
   // expulsava o usuário de um sorteio que existia (ver Armadilhas, CLAUDE.md)
@@ -65,6 +67,19 @@ export function ResultPage() {
       guardarSorteio(jogo.id, doJogo);
       setResult(doJogo);
     } else setResult(next);
+  }
+
+  function tocarJogador(id: string) {
+    if (!result || !refazerOk) return;
+    if (!marcado || marcado === id) return setMarcado(marcado === id ? null : id);
+    const mesmoTime = result.teams.some(
+      (t) => t.players.some((p) => p.id === marcado) && t.players.some((p) => p.id === id),
+    );
+    if (mesmoTime) return setMarcado(id);
+    const novo = trocarJogadores(result, marcado, id);
+    if (jogo) guardarSorteio(jogo.id, novo);
+    setResult(novo);
+    setMarcado(null);
   }
 
   // Carregado sob demanda: o cliente do Supabase não entra no pacote do placar
@@ -122,6 +137,13 @@ export function ResultPage() {
         )}
       </header>
 
+      {refazerOk && (
+        <p className="mb-2 text-xs leading-relaxed text-ink-500">
+          {marcado
+            ? 'Agora toque em quem vai para o lugar dele, no outro time.'
+            : 'Quer mudar alguém de lado? Toque num jogador e depois em outro, do outro time, para trocar os dois.'}
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {result.teams.map((team) => {
           const c = TEAM_COLOR_CLASSES[team.color];
@@ -141,18 +163,28 @@ export function ResultPage() {
                 </span>
               </div>
               <div className="border-t border-ink-800">
-                {team.players.map((p, i) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center gap-3 border-b border-ink-800/60 px-4 py-2.5 last:border-b-0"
-                  >
-                    <span className="w-4 text-xs text-ink-600">{i + 1}</span>
-                    <span className="flex-1 text-[15px] text-ink-100">{nomeDeExibicao(p)}</span>
-                    <span className="text-xs text-amber-400/80">
-                      {'★'.repeat(skillOf(p, result.sport))}
-                    </span>
-                  </div>
-                ))}
+                {team.players.map((p, i) => {
+                  // A posição ao lado do nome: dá para ver se cada time ficou com levantador
+                  const pos = getPositionLabel(result.sport, p.positions?.[result.sport]);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => tocarJogador(p.id)}
+                      disabled={!refazerOk}
+                      aria-pressed={marcado === p.id}
+                      className={cn(
+                        'flex w-full items-center gap-3 border-b border-ink-800/60 px-4 py-2.5 text-left last:border-b-0',
+                        marcado === p.id && 'bg-brand-500/15',
+                      )}
+                    >
+                      <span className="w-4 text-xs text-ink-600">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate text-[15px] text-ink-100">{nomeDeExibicao(p)}</span>
+                      {pos !== '—' && <span className="shrink-0 text-[11px] font-semibold text-ink-400">{pos}</span>}
+                      <span className="shrink-0 text-xs text-amber-400/80">{'★'.repeat(skillOf(p, result.sport))}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           );
@@ -213,7 +245,7 @@ export function ResultPage() {
         }}
       >
         <PlayCircle size={19} />
-        {jogo ? 'Começar jogo e fazer o scout' : 'Começar partida e fazer o scout'}
+        Começar o placar
       </Button>
 
       <button

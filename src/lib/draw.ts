@@ -310,3 +310,25 @@ export function encaixarNoSorteio(
     mudancas,
   };
 }
+
+/**
+ * Troca dois jogadores de times diferentes, à mão (pedido do Guilherme em
+ * 11/12/2026, exceção ao congelamento do vôlei, só no amador): o casal que
+ * joga separado, os dois que não podem ficar juntos. Recalcula as médias e o
+ * equilíbrio, e ganha id novo — o link mostra que há um sorteio a publicar.
+ * Mesmo time, ou alguém que não está nos times, devolve o sorteio como veio.
+ */
+export function trocarJogadores(sorteio: DrawResult, a: string, b: string): DrawResult {
+  const ta = sorteio.teams.findIndex((t) => t.players.some((p) => p.id === a));
+  const tb = sorteio.teams.findIndex((t) => t.players.some((p) => p.id === b));
+  if (ta < 0 || tb < 0 || ta === tb) return sorteio;
+  const teams = sorteio.teams.map((t) => ({ ...t, players: [...t.players] }));
+  const ia = teams[ta].players.findIndex((p) => p.id === a);
+  const ib = teams[tb].players.findIndex((p) => p.id === b);
+  const pa = teams[ta].players[ia];
+  teams[ta].players[ia] = teams[tb].players[ib];
+  teams[tb].players[ib] = pa;
+  recalc(teams[ta], sorteio.sport);
+  recalc(teams[tb], sorteio.sport);
+  return { ...sorteio, id: uid(), teams, balanceScore: balanceScore(teams) };
+}

@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { CriarGrupoAviso } from '@/components/cloud/CriarGrupoAviso';
+import { useGrupoAtivo } from '@/store/useGrupoAtivo';
+import { hasSavedSession } from '@/lib/sessao';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { PartidasPeloLink } from '@/components/scout/PartidasPeloLink';
@@ -84,6 +87,9 @@ export function JogosPage() {
   const [agora] = useState(() => Date.now());
 
   const filtrando = Boolean(filtros.sport || filtros.dia || filtros.status);
+  // Conta logada sem grupo: o primeiro passo é criar o grupo
+  const grupoAtivo = useGrupoAtivo();
+  const semGrupo = hasSavedSession() && !grupoAtivo;
 
   const { proximos, anteriores, proximo, statusDe } = useMemo(() => {
     const prox = proximoJogo(jogos, agora);
@@ -218,7 +224,12 @@ export function JogosPage() {
         </p>
       )}
 
-      {migrado && jogos.length > 0 && !pro && (
+      {!pro && semGrupo && (
+        <CriarGrupoAviso motivo="Comece criando o grupo da turma: com ele você tem o link do WhatsApp para a lista, o financeiro e mais administradores." />
+      )}
+
+      {/* Filtros só quando há jogos para filtrar (jornada de 11/12/2026: com um jogo só, eram ruído) */}
+      {migrado && (jogos.length >= 5 || filtrando) && !pro && (
         <FiltroBar filtros={filtros} setFiltros={setFiltros} filtrando={filtrando} />
       )}
 

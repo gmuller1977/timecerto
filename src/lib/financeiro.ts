@@ -161,15 +161,24 @@ export function mensagemDaMensalidade(m: {
   pixChave: string | null;
   lista: { nome: string; ok: boolean }[];
   link: string;
+  /**
+   * Hoje (AAAA-MM-DD). Com a mensalidade já vencida, o link não aceita mais
+   * "Já paguei" (044): a mensagem pede o comprovante ao administrador, em vez
+   * de prometer uma confirmação que o link recusa (jornada de 11/12/2026).
+   */
+  hoje?: string;
 }): string {
   const linhas = m.lista.map((x) => `• ${x.nome}${x.ok ? ' ✅' : ''}`).join('\n');
   const pix = m.pixChave ? `\n\nPix: ${m.pixChave}` : '';
+  const vencida = Boolean(m.hoje && m.venceEm < m.hoje);
   return (
     `⚡ ${m.grupo} · Mensalidade de ${rotuloDoMes(m.mes)}\n\n` +
     `Vencimento: dia ${m.venceEm.slice(8, 10)}/${m.venceEm.slice(5, 7)}\n` +
     `Valor: ${formatBRL(m.valorCents)}\n\n` +
     `${linhas}${pix}\n\n` +
-    `Quando fizer o pagamento, entre no link abaixo e confirme o pagamento.\n${m.link}`
+    (vencida
+      ? `A mensalidade já venceu: depois de pagar, mande o comprovante para o administrador dar a baixa. No link você vê o Pix com o valor.\n${m.link}`
+      : `Quando fizer o pagamento, entre no link abaixo e confirme o pagamento.\n${m.link}`)
   );
 }
 

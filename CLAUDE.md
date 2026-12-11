@@ -485,6 +485,34 @@ acima no que diz do grátis e do limite de 20 mensalistas.
   de e-mail, o WhatsApp de Ajustes (`groups.admin_whatsapp`) com botão, e o
   plano contratado com a situação ao lado (migração 051).
 
+### Jornada do administrador de vôlei (11/12/2026)
+
+Correções pedidas pelo Guilherme depois de uma jornada completa como
+administrador de vôlei amador (relatório no projeto).
+
+- **Mensalidade não nasce vencida** (migração 052): nascendo depois do dia de
+  vencimento do mês, vence 5 dias depois de nascer. Antes, ligar o financeiro
+  num dia 11 com vencimento 10 bloqueava a turma inteira no dia seguinte.
+- **Cobrança em atraso pede comprovante**: a mensagem individual e a da
+  mensalidade vencida não mandam mais "confirmar no link" (o link recusa
+  "Já paguei" em atraso, 044). O Financeiro avisa quando o bloqueio está
+  ligado e falta o WhatsApp do administrador.
+- **Primeiro grupo logo depois do login** (`HomePage`): conta sem grupo vê o
+  formulário com tipo, esporte e nome. A escolha da página de vendas vem
+  marcada (`lib/interesse.ts`, vôlei). O esporte vai para `useAppStore.sport`
+  e `groups.sport`, e com ele as posições e as vagas. Sem grupo, Agenda,
+  Financeiro e Ajustes › Grupo mostram "Criar o grupo" (`CriarGrupoAviso`).
+- **Exceção ao congelamento do vôlei, só no amador** (decisão do Guilherme):
+  o resultado do sorteio mostra a posição e deixa trocar dois jogadores de
+  times diferentes (`trocarJogadores` em `lib/draw.ts`, id novo para
+  republicar); partida sem escalação começa em "Só placar"; o resumo só lê
+  "de onde vieram os pontos" com pelo menos metade dos pontos detalhada
+  (`parteDetalhada`). O profissional e o PDF não mudaram.
+- Link do jogador: depois de se identificar, Confirmados vêm antes de
+  "A confirmar"; na fila, "Estou na fila"/"Sair da fila"; com vagas
+  esgotadas, "Entrar na fila". Jogo novo repete horário e local do último,
+  uma semana depois. Filtros da Agenda só com 5 jogos ou mais.
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store

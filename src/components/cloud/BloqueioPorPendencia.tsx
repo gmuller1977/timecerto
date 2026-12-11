@@ -143,7 +143,7 @@ export function BloqueioPorPendencia() {
           <input
             value={nome}
             onChange={(e) => setNome(e.target.value.slice(0, 40))}
-            placeholder="Ex.: Guilherme"
+            placeholder="Seu nome, como a turma conhece"
             className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] font-normal text-ink-50 placeholder:text-ink-500 outline-none"
           />
         </label>

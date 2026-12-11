@@ -2,7 +2,7 @@ import { ACTION_LABEL } from '@/lib/volley';
 import {
   SERIES,
   STATUS,
-  hasDetail,
+  parteDetalhada,
   hasPlayerDetail,
   playerScouts,
   readGiftedShare,
@@ -20,7 +20,10 @@ export function ScoutDaPartida({ match, players }: { match: Match; players: Play
   const [teamA, teamB] = match.teams;
   const scoutA = teamScout(match, teamA.id);
   const scoutB = teamScout(match, teamB.id);
-  const detailed = hasDetail(match);
+  // Só lê "de onde vieram os pontos" com pelo menos metade dos pontos detalhada
+  const parte = parteDetalhada(match);
+  const detailed = parte.detalhados > 0 && parte.detalhados * 2 >= parte.total;
+  const parcial = parte.detalhados > 0 && parte.detalhados < parte.total;
   const byPlayer = playerScouts([match]);
 
   const nameOf = (pid: string) =>
@@ -40,8 +43,9 @@ export function ScoutDaPartida({ match, players }: { match: Match; players: Play
     <>
       {!detailed && (
         <p className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3 text-sm leading-relaxed text-ink-400">
-          Esta partida foi registrada só no placar. Para ver de onde vieram os
-          pontos, use o scout do time ou do atleta na próxima.
+          {parcial
+            ? `Só ${parte.detalhados} de ${parte.total} pontos tiveram o detalhe de como saíram — pouco para dizer de onde vieram os pontos. Para ver isso, detalhe a maioria dos pontos na próxima.`
+            : 'Esta partida foi registrada só no placar. Para ver de onde vieram os pontos, use o scout do time ou do atleta na próxima.'}
         </p>
       )}
 
@@ -52,6 +56,11 @@ export function ScoutDaPartida({ match, players }: { match: Match; players: Play
             <h2 className="mb-1 text-sm font-semibold text-ink-200">
               De onde vieram os pontos
             </h2>
+            {parcial && (
+              <p className="mb-1 text-xs text-ink-500">
+                Conta só os {parte.detalhados} de {parte.total} pontos que tiveram o detalhe.
+              </p>
+            )}
             <p className="mb-3 text-xs leading-relaxed text-ink-500">
               {readGiftedShare(
                 (scoutA.gifted + scoutB.gifted) /

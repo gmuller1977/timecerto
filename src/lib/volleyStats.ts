@@ -162,6 +162,17 @@ export function hasDetail(match: Match): boolean {
   return allRallies(match).some((r) => r.action !== 'indefinido');
 }
 
+/**
+ * Quantos pontos tiveram o detalhe (como saiu) e quantos foram ao todo. Bug
+ * achado na jornada de 11/12/2026: com 8 de 25 pontos detalhados, o resumo
+ * mostrava "100% de eficiência" e "0% de erro do adversário", como se os
+ * 8 fossem o jogo inteiro.
+ */
+export function parteDetalhada(match: Match): { detalhados: number; total: number } {
+  const rallies = allRallies(match);
+  return { detalhados: rallies.filter((r) => r.action !== 'indefinido').length, total: rallies.length };
+}
+
 export function hasPlayerDetail(match: Match): boolean {
   return allRallies(match).some((r) => Boolean(r.playerId));
 }

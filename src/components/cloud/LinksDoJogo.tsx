@@ -116,7 +116,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   const players = useAppStore((s) => s.players);
   const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState('Pelada');
+  const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Pelada'));
   const [busy, setBusy] = useState(false);
   const [linkAdded, setLinkAdded] = useState(0);
   // Ids da NUVEM dos atletas com aviso no celular (migração 016). Vazio se a

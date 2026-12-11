@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { codigosLembrados } from '@/lib/linksLembrados';
 import { hasSavedSession } from '@/lib/sessao';
+import { lembrarInteresse } from '@/lib/interesse';
+import type { AppMode } from '@/types';
 
 /**
  * Página de vendas (pedido do Guilherme em 10/12/2026): quem abre o app sem
@@ -40,7 +42,11 @@ export function ApresentacaoPage() {
   const [barra, setBarra] = useState(false);
   // Já entrou neste aparelho: o login seria pulado, então o botão diz o que acontece
   const [logado] = useState(hasSavedSession);
-  const comecar = () => navigate('/entrar');
+  // Com o caminho escolhido, a criação do grupo depois do login já vem marcada
+  const comecar = (modo?: AppMode | React.MouseEvent) => {
+    if (modo === 'amador' || modo === 'profissional') lembrarInteresse(modo);
+    navigate('/entrar');
+  };
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
   // A chamada fixa do rodapé aparece depois que o topo sai da tela
@@ -118,14 +124,20 @@ export function ApresentacaoPage() {
                 titulo="Organizo o vôlei da turma"
                 texto="Lista, sorteio e caixa"
                 preco="R$ 19,90/mês, jogos ilimitados"
-                onClick={() => irPara('amador')}
+                onClick={() => {
+                  lembrarInteresse('amador');
+                  irPara('amador');
+                }}
               />
               <Caminho
                 titulo="Sou técnico, time ou clube"
                 texto="Elenco, escalação e scout"
                 preco="a partir de R$ 29,90/mês"
                 destaque
-                onClick={() => irPara('profissional')}
+                onClick={() => {
+                  lembrarInteresse('profissional');
+                  irPara('profissional');
+                }}
               />
             </div>
             {links.map((c) => (
@@ -285,7 +297,7 @@ export function ApresentacaoPage() {
             <FaixasPro />
             <div className="mt-6 flex flex-col items-center gap-2">
               <button
-                onClick={comecar}
+                onClick={() => comecar('profissional')}
                 className="flex h-14 w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-brand-500 text-base font-bold text-ink-950 shadow-lg shadow-brand-500/20 active:scale-[0.98]"
               >
                 Testar no meu time por 30 dias <ArrowRight size={18} />
@@ -326,7 +338,7 @@ export function ApresentacaoPage() {
                 ))}
               </ul>
               <button
-                onClick={comecar}
+                onClick={() => comecar('amador')}
                 className="mt-7 h-14 w-full rounded-2xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98]"
               >
                 Testar 30 dias grátis
@@ -356,7 +368,7 @@ export function ApresentacaoPage() {
                 ))}
               </ul>
               <button
-                onClick={comecar}
+                onClick={() => comecar('profissional')}
                 className="mt-7 h-14 w-full rounded-2xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98] lg:mt-auto"
               >
                 Testar 30 dias grátis

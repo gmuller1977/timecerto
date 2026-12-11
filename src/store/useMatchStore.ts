@@ -187,7 +187,10 @@ const criador = (set: Set, get: Get): MatchState => ({
             },
           ),
         ],
-        scout: { ...DEFAULT_SCOUT, ...scout },
+        // Amador (sem escalação) começa em "Só placar", 1 toque por ponto: a
+        // turma quer o placar, não o scout (exceção ao congelamento pedida pelo
+        // Guilherme em 11/12/2026). O detalhe continua nos ajustes do placar.
+        scout: { ...DEFAULT_SCOUT, ...(lineup ? {} : { mode: 'placar' as const }), ...scout },
         finished: false,
         ...(lineup && {
           pro: {

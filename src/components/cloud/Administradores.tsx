@@ -1,3 +1,4 @@
+import { CriarGrupoAviso } from '@/components/cloud/CriarGrupoAviso';
 import { useCallback, useEffect, useState } from 'react';
 import { situacaoDoPlano } from '@/lib/plano';
 import { ShieldCheck, UserMinus, X } from 'lucide-react';
@@ -124,11 +125,11 @@ export function Administradores({ mode: modoPedido }: { mode?: AppMode }) {
       {group === undefined ? (
         <p className="mt-2 text-sm text-ink-500">Carregando…</p>
       ) : !group ? (
-        <p className="mt-2 text-sm leading-relaxed text-ink-400">
-          {mode === 'profissional'
-            ? 'Crie o time para poder ter mais administradores.'
-            : 'Crie o grupo na aba Agenda para poder ter mais administradores.'}
-        </p>
+        mode === 'profissional' ? (
+          <p className="mt-2 text-sm leading-relaxed text-ink-400">Crie o time para poder ter mais administradores.</p>
+        ) : (
+          <CriarGrupoAviso motivo="Crie o grupo para ter mais administradores, os links do WhatsApp e o financeiro." />
+        )
       ) : (
         <>
           <ul className="mt-3 flex flex-col gap-2">

@@ -1,3 +1,4 @@
+import { somarDias } from '@/lib/financeiro';
 import { useEffect, useState } from 'react';
 import { usePlano } from '@/store/usePlano';
 import { promoverEmPadrao, usaPromocao, type PromocaoDoGrupo } from '@/lib/promocao';
@@ -38,9 +39,26 @@ export function FormJogo({
   const editarJogo = useJogoStore((s) => s.editarJogo);
   const vagasPadrao = (sp: SportId) => String(SPORTS[sp].defaultTeamSize * settings.numberOfTeams);
   const [sport, setSport] = useState<SportId>(jogo?.sport ?? (pro ? 'volei' : sportDoApp));
-  const [date, setDate] = useState(() => jogo?.date ?? hoje());
-  const [time, setTime] = useState(jogo?.time ?? '20:00');
-  const [place, setPlace] = useState(jogo?.place ?? '');
+  /*
+   * Jogo novo repete o último (jornada de 11/12/2026): a turma joga no mesmo
+   * dia da semana, horário e lugar, e o formulário voltava sempre para hoje,
+   * 20:00 e local em branco. Data = uma semana depois do último, ou a próxima
+   * do mesmo dia da semana se essa já passou.
+   */
+  const [ultimo] = useState(() => {
+    if (jogo) return null;
+    const meus = useJogoStore.getState().jogos.filter((j) => j.status !== 'cancelado');
+    return [...meus].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))[0] ?? null;
+  });
+  const [date, setDate] = useState(() => {
+    if (jogo) return jogo.date;
+    if (!ultimo) return hoje();
+    let d = somarDias(ultimo.date, 7);
+    while (d < hoje()) d = somarDias(d, 7);
+    return d;
+  });
+  const [time, setTime] = useState(jogo?.time ?? ultimo?.time ?? '20:00');
+  const [place, setPlace] = useState(jogo?.place ?? ultimo?.place ?? '');
   const [vagas, setVagas] = useState(() =>
     jogo
       ? jogo.vagas == null

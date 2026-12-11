@@ -259,6 +259,8 @@ export function GuestGroupPage() {
     preferenciaPermanente: event?.preferenciaPermanente,
   };
   const dist = distribuirVagas(event?.slots ?? null, data.players, promocaoDoJogo);
+  // Vagas esgotadas: quem se inscreve vai para a fila, e o botão diz isso
+  const lotado = event?.slots != null && dist.mensalistasConfirmados + dist.convidadosComVaga >= event.slots;
   const fase = faseDoJogo(promocaoDoJogo);
   // "quinta-feira (08/10) às 6h" — o mesmo texto na faixa, no formulário e no cartão
   const diaDaAbertura =
@@ -567,7 +569,9 @@ export function GuestGroupPage() {
             : fechada
               ? 'Entrar na fila de espera'
               : souEu
-                ? 'Quero jogar'
+                ? lotado
+                  ? 'Entrar na fila'
+                  : 'Quero jogar'
                 : 'Incluir convidado'}
         </button>
       </div>
@@ -832,7 +836,7 @@ export function GuestGroupPage() {
                     <p className="mt-0.5 text-xs leading-relaxed text-brand-100/80">
                       {saiuDaLista
                         ? 'Mande a lista atualizada no grupo, para todo mundo saber que abriu vaga.'
-                        : 'Agora mande a lista atualizada no grupo da pelada, para todo mundo ver quem vai.'}
+                        : 'Agora mande a lista atualizada no grupo, para todo mundo ver quem vai.'}
                     </p>
                     <button
                       onClick={() => abrirWhatsappComTexto(listaParaOGrupo)}
@@ -909,7 +913,7 @@ export function GuestGroupPage() {
             próprio nome; quem já confirmou, embaixo. Sem jogo marcado não há
             resposta, e a lista fica inteira em "A confirmar".
           */}
-          {gruposDeMensalistas(mine ? mensalistas : mensalistasVisiveis).map((g) => (
+          {gruposDeMensalistas(mine ? mensalistas : mensalistasVisiveis, Boolean(mine)).map((g) => (
             <div key={g.titulo} className="mb-4">
               <p className="mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
                 {g.titulo} ({g.jogadores.length})
@@ -1111,11 +1115,15 @@ type Mensalista = GuestGroup['players'][number];
  * Guilherme em 29/09/2026): a confirmar, confirmados, lista de espera e não
  * vão. Grupo vazio não aparece. Dentro de cada um, a ordem do link (alfabética).
  */
-function gruposDeMensalistas(lista: Mensalista[]): { titulo: string; jogadores: Mensalista[] }[] {
+function gruposDeMensalistas(lista: Mensalista[], confirmadosPrimeiro = false): { titulo: string; jogadores: Mensalista[] }[] {
   const de = (f: (p: Mensalista) => boolean) => lista.filter(f);
+  const aConfirmar = { titulo: 'A confirmar', jogadores: de((p) => !p.status || p.status === 'pulado') };
+  const confirmados = { titulo: 'Confirmados', jogadores: de((p) => p.status === 'vou') };
+  // Quem já disse quem é quer ver quem vai (jornada de 11/12/2026): os
+  // confirmados sobem. Antes de se identificar, a pessoa procura o próprio nome
+  // em "A confirmar", que continua em cima.
   return [
-    { titulo: 'A confirmar', jogadores: de((p) => !p.status || p.status === 'pulado') },
-    { titulo: 'Confirmados', jogadores: de((p) => p.status === 'vou') },
+    ...(confirmadosPrimeiro ? [confirmados, aConfirmar] : [aConfirmar, confirmados]),
     { titulo: 'Lista de espera', jogadores: de((p) => p.status === 'espera' || p.status === 'chamado') },
     { titulo: 'Não vão', jogadores: de((p) => p.status === 'nao_vou') },
   ].filter((g) => g.jogadores.length > 0);
@@ -1706,6 +1714,8 @@ function MyCard({
   }
 
   const vai = situacao?.tipo === 'confirmado' || situacao?.tipo === 'vaga' || situacao?.tipo === 'fila';
+  // Na fila, "Vou" aceso parecia presença confirmada (jornada de 11/12/2026)
+  const naFila = situacao?.tipo === 'fila';
   const status =
     situacao?.tipo === 'vaga'
       ? { text: 'Você tem vaga neste jogo', tone: 'ok' as const }
@@ -1742,10 +1752,14 @@ function MyCard({
           onClick={() => onAnswer('vou')}
           className={cn(
             'flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl border text-base font-semibold active:scale-[0.98] disabled:opacity-40',
-            vai ? 'border-brand-500 bg-brand-500 text-ink-950' : 'border-ink-700 bg-ink-800 text-ink-100',
+            naFila
+              ? 'border-brand-500/60 bg-brand-500/10 text-brand-200'
+              : vai
+                ? 'border-brand-500 bg-brand-500 text-ink-950'
+                : 'border-ink-700 bg-ink-800 text-ink-100',
           )}
         >
-          <Check size={20} /> Vou
+          <Check size={20} /> {naFila ? 'Estou na fila' : 'Vou'}
         </button>
         <button
           disabled={saving}
@@ -1757,7 +1771,7 @@ function MyCard({
               : 'border-ink-700 bg-ink-800 text-ink-100',
           )}
         >
-          <X size={20} /> Não vou
+          <X size={20} /> {naFila ? 'Sair da fila' : 'Não vou'}
         </button>
       </div>
       {convidado && vai && (
