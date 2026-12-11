@@ -49,6 +49,7 @@ export function LinksDoJogo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | nul
   const ready = useAuth((s) => s.ready);
   const session = useAuth((s) => s.session);
   const navigate = useNavigate();
+  const pro = useAppStore((s) => s.mode) === 'profissional';
 
   if (!ready) return null;
   if (!session) {
@@ -60,7 +61,9 @@ export function LinksDoJogo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | nul
         <MessageCircle size={17} className="shrink-0 text-brand-400" />
         <span className="min-w-0 flex-1 text-sm text-ink-300">
           Confirmação pelo WhatsApp
-          <span className="block text-xs text-ink-500">Entre para convidar o grupo</span>
+          <span className="block text-xs text-ink-500">
+            {pro ? 'Entre para convocar os atletas' : 'Entre para convidar o grupo'}
+          </span>
         </span>
         <ChevronRight size={17} className="shrink-0 text-ink-600" />
       </button>
@@ -115,6 +118,9 @@ function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup): string {
 function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   const atualizarJogo = useJogoStore((s) => s.atualizarJogo);
   const players = useAppStore((s) => s.players);
+  // Profissional (pedido do Guilherme, 11/12/2026): o técnico convoca, não
+  // convida. Só o vocabulário muda; o fluxo dos links é o mesmo do amador
+  const pro = useAppStore((s) => s.mode) === 'profissional';
   const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(() => (useAppStore.getState().sport === 'volei' ? 'Vôlei da turma' : 'Pelada'));
@@ -222,7 +228,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
       )}
       {!group ? (
         <>
-          <p className="text-sm font-semibold text-ink-50">Convide pelo WhatsApp</p>
+          <p className="text-sm font-semibold text-ink-50">{pro ? 'Convoque pelo WhatsApp' : 'Convide pelo WhatsApp'}</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-400">
             Crie o grupo para ter os links. Os jogadores e os jogos deste aparelho vão junto;
             a nuvem passa a guardar tudo.
@@ -290,7 +296,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                       ? ' · times publicados no link'
                       : ' · quem chega entra na fila de espera'}
                   </span>
-                  <span className="shrink-0 text-ink-500">{convitesAbertos ? 'Esconder' : 'Convites e lista'}</span>
+                  <span className="shrink-0 text-ink-500">{convitesAbertos ? 'Esconder' : pro ? 'Convocação e lista' : 'Convites e lista'}</span>
                   <ChevronDown size={14} className={cn('shrink-0 text-ink-500 transition-transform', convitesAbertos && 'rotate-180')} />
                 </button>
               )}
@@ -304,12 +310,14 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 className="mt-2 w-full"
                 onClick={() =>
                   convidar(
-                    `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
+                    pro
+                      ? `📣 *Convocação · ${group.name}*\n${detalhes}\n\n✅ Procure seu nome no link e confirme presença.\n\n👉 ${groupLink(group.code)}`
+                      : `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
                   )
                 }
               >
                 <MessageCircle size={17} />
-                Convidar para o jogo
+                {pro ? 'Enviar convocação' : 'Convidar para o jogo'}
               </Button>
               <Button
                 variant="secondary"
@@ -321,7 +329,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               </Button>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-                As respostas dos links entram na lista de confirmados e atualizam sozinhas.
+                As respostas {pro ? 'da convocação' : 'dos links'} entram na lista de confirmados e atualizam sozinhas.
               </p>
               {/* Ação que desfaz (reabrir tira os times do link): botão de verdade, separado dos
                   convites, e não um link de 16 px colado neles (análise de navegação, 11/12/2026) */}

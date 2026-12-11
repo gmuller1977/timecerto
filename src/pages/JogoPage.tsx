@@ -588,7 +588,9 @@ function Pagina({
                   <MessageCircle size={17} className="shrink-0 text-brand-400" />
                   <span className="min-w-0 flex-1 text-sm text-ink-300">
                     Confirmação pelo WhatsApp
-                    <span className="block text-xs text-ink-500">Entre para convidar o grupo</span>
+                    <span className="block text-xs text-ink-500">
+                      {pro ? 'Entre para convocar os atletas' : 'Entre para convidar o grupo'}
+                    </span>
                   </span>
                   <ChevronRight size={17} className="shrink-0 text-ink-600" />
                 </button>
@@ -702,6 +704,7 @@ function Confirmados({
   dividas: Map<string, number>;
 }) {
   const addPlayer = useAppStore((s) => s.addPlayer);
+  const pro = useAppStore((s) => s.mode) === 'profissional';
   const alternar = useJogoStore((s) => s.alternar);
   const responder = useJogoStore((s) => s.responder);
   const [query, setQueryState] = useState(buscaGuardada);
@@ -847,7 +850,9 @@ function Confirmados({
               className="w-full bg-transparent text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
             />
             <p className="mt-1 text-[11px] text-ink-500">
-              Entra confirmado, como convidado. Nível e posição você completa em Atletas.
+              {pro
+                ? 'Entra já convocado e confirmado. Posição e dados você completa em Atletas.'
+                : 'Entra confirmado, como convidado. Nível e posição você completa em Atletas.'}
             </p>
             <div className="mt-3 flex gap-2">
               <Button type="button" variant="secondary" size="sm" onClick={() => { setAvulsoOpen(false); setAvulso(''); }}>
