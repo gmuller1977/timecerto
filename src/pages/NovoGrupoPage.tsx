@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ClipboardList, Lock, Mail, MessageCircle, Plus, Shuffle, X } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, Lock, MessageCircle, Plus, Shuffle, X } from 'lucide-react';
 import { isValidPhone, maskPhoneInput, onlyDigits } from '@/lib/phone';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { CategoriaENaipe } from '@/components/pro/CategoriaENaipe';
@@ -124,12 +124,12 @@ export function NovoGrupoPage() {
     const emailOutro = outroEmail.trim().toLowerCase();
     const querOutro = comOutro && Boolean(outroNome.trim() || foneOutro || emailOutro);
     if (querOutro && outroNome.trim().length < 2) return setErro('Informe o nome do outro administrador.');
-    if (querOutro && !EMAIL.test(emailOutro))
-      return setErro('Informe o e-mail do outro administrador (o da conta Google).');
-    if (querOutro && meuEmail && emailOutro === meuEmail.toLowerCase())
+    if (querOutro && !isValidPhone(foneOutro))
+      return setErro('Informe o WhatsApp do outro administrador com DDD: o convite vai por lá.');
+    if (querOutro && emailOutro && !EMAIL.test(emailOutro))
+      return setErro('Confira o e-mail do outro administrador ou deixe em branco.');
+    if (querOutro && emailOutro && meuEmail && emailOutro === meuEmail.toLowerCase())
       return setErro('O e-mail do outro administrador é igual ao seu.');
-    if (querOutro && foneOutro && !isValidPhone(foneOutro))
-      return setErro('Confira o WhatsApp do outro administrador (com DDD) ou deixe em branco.');
     if (querOutro && foneOutro && foneOutro === foneAdmin) return setErro('O WhatsApp do outro administrador é igual ao seu.');
     // O esporte define as posições do cadastro, as vagas e o jogo novo (e vai
     // para groups.sport em createGroup). Achado da jornada de 11/12/2026: sem
@@ -166,13 +166,9 @@ export function NovoGrupoPage() {
     const primeiroNome = outroNome.trim().split(/\s+/)[0];
     const eu = meuNome.trim().split(/\s+/)[0];
     const texto = criado.link
-      ? `Olá, ${primeiroNome}! ${eu} te convidou para administrar ${criado.nome} no TimeCerto.\n\nToque no link, entre com a sua conta Google (${outroEmail.trim()}) e aceite. O link vale para uma pessoa e por 48 horas.\n${criado.link}`
+      ? `Olá, ${primeiroNome}! ${eu} te convidou para administrar ${criado.nome} no TimeCerto.\n\nToque no link, entre com a sua conta Google${outroEmail.trim() ? ` (${outroEmail.trim()})` : ''} e aceite. O link vale para uma pessoa e por 48 horas.\n${criado.link}`
       : '';
     const foneOutro = onlyDigits(outroFone);
-    function porEmail() {
-      const assunto = `Convite para administrar ${criado!.nome} no TimeCerto`;
-      window.location.href = `mailto:${encodeURIComponent(outroEmail.trim())}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
-    }
     function porWhatsapp() {
       abrirWhatsappComTexto(`🛡️ ${texto}`, undefined, foneOutro);
     }
@@ -186,20 +182,14 @@ export function NovoGrupoPage() {
         {criado.link ? (
           <>
             <p className="mt-2 text-sm leading-relaxed text-ink-400">
-              Falta mandar o convite para <span className="text-ink-200">{outroNome.trim()}</span> (
-              {outroEmail.trim()}). A pessoa entra com a conta Google pelo link e vira administradora. O link vale
+              Falta mandar o convite para <span className="text-ink-200">{outroNome.trim()}</span> no WhatsApp. A
+              pessoa entra com a conta Google pelo link e vira administradora. O link vale
               para uma pessoa e por 48 horas.
             </p>
-            <Button onClick={porEmail} className="mt-6 w-full">
-              <Mail size={18} />
-              Mandar o convite por e-mail
+            <Button onClick={porWhatsapp} className="mt-6 w-full">
+              <MessageCircle size={18} />
+              Mandar o convite no WhatsApp
             </Button>
-            {foneOutro && (
-              <Button variant="secondary" onClick={porWhatsapp} className="mt-3 w-full">
-                <MessageCircle size={18} />
-                Mandar também no WhatsApp
-              </Button>
-            )}
           </>
         ) : (
           <p className="mt-2 text-sm leading-relaxed text-amber-300">
@@ -352,7 +342,7 @@ export function NovoGrupoPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[15px] font-semibold text-ink-50">Outro administrador</p>
-                      <p className="mt-0.5 text-xs text-ink-500">Opcional. Recebe o convite por e-mail (e no WhatsApp, se informar).</p>
+                      <p className="mt-0.5 text-xs text-ink-500">Opcional. Recebe o convite pelo WhatsApp.</p>
                     </div>
                     <button
                       type="button"
@@ -377,21 +367,21 @@ export function NovoGrupoPage() {
                     className={campo}
                   />
                   <input
+                    value={outroFone}
+                    onChange={(e) => setOutroFone(maskPhoneInput(e.target.value))}
+                    inputMode="tel"
+                    placeholder="WhatsApp com DDD"
+                    aria-label="WhatsApp do outro administrador"
+                    className={campo}
+                  />
+                  <input
                     value={outroEmail}
                     onChange={(e) => setOutroEmail(e.target.value)}
                     type="email"
                     inputMode="email"
                     autoCapitalize="none"
-                    placeholder="E-mail da conta Google"
+                    placeholder="E-mail da conta Google (opcional)"
                     aria-label="E-mail do outro administrador"
-                    className={campo}
-                  />
-                  <input
-                    value={outroFone}
-                    onChange={(e) => setOutroFone(maskPhoneInput(e.target.value))}
-                    inputMode="tel"
-                    placeholder="WhatsApp com DDD (opcional)"
-                    aria-label="WhatsApp do outro administrador"
                     className={campo}
                   />
                 </div>

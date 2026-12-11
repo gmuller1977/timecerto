@@ -644,9 +644,9 @@ depois; a tela de sucesso tem "Mandar o convite no WhatsApp" (toque, porque
 depois de um await o navegador barra a janela), direto no número dele.
 Depois (mesmo dia): o e-mail do administrador aparece só para leitura (é o
 da conta Google, `meusDadosDeAdmin().email`); o outro administrador tem
-e-mail obrigatório e WhatsApp opcional. O convite sai por e-mail num
-`mailto:` (o app de e-mail da pessoa, com assunto e texto prontos; não há
-serviço de e-mail no projeto) e, com telefone, também no WhatsApp. O link
+WhatsApp obrigatório e e-mail opcional. **O convite vai pelo WhatsApp**
+(decisão do Guilherme, 11/12/2026; o envio por e-mail saiu), direto no
+número da pessoa; o e-mail, se informado, só entra no texto do convite. O link
 já vem montado em `criado.link`, sem await no toque. O convite ainda não é
 travado ao e-mail: quem abrir o link primeiro vira administrador. No alto, a conta conectada
 e "Sair". `meusGrupos` passou a trazer `sport` e as datas do plano. Quem
