@@ -1,5 +1,5 @@
 import { iconeDoTipo } from '@/lib/listaDoJogo';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -111,6 +111,8 @@ function Pagina({
 }) {
   // No time (fase 2): escalar no lugar de sortear
   const pro = (useAppStore((s) => s.mode) ?? 'amador') === 'profissional';
+  // Jogo do profissional com convocação: o envio vem depois de convocar
+  const convocacaoDoPro = pro && jogo.convocados != null;
   const allPlayers = useAppStore((s) => s.players);
   /*
    * Profissional (convocação, 11/12/2026): o jogo é dos convocados. Sem
@@ -600,7 +602,10 @@ function Pagina({
 
       {aba === 'confirmados' && (
         <>
+          {/* Convocação (Guilherme, 11/12/2026): primeiro convocar, depois enviar.
+              Os links vão para dentro de Confirmados, logo depois da convocação */}
           {jogo.status === 'aberto' &&
+            !convocacaoDoPro &&
             (comSessao ? (
               <Suspense fallback={null}>
                 <LinksDoJogo jogo={jogo} proximo={proximo} />
@@ -622,7 +627,19 @@ function Pagina({
                 </button>
               )
             ))}
-          <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} />
+          <Confirmados
+            jogo={jogo}
+            players={players}
+            dist={dist}
+            dividas={dividas}
+            envio={
+              convocacaoDoPro && jogo.status === 'aberto' && comSessao ? (
+                <Suspense fallback={null}>
+                  <LinksDoJogo jogo={jogo} proximo={proximo} />
+                </Suspense>
+              ) : null
+            }
+          />
         </>
       )}
 
@@ -720,12 +737,15 @@ function Confirmados({
   players,
   dist,
   dividas,
+  envio,
 }: {
   jogo: Jogo;
   players: Player[];
   dist: ReturnType<typeof vagasDoJogo>;
   /** Quanto cada um deve, por id local */
   dividas: Map<string, number>;
+  /** Convocação: o envio pelo WhatsApp, mostrado depois de convocar */
+  envio?: ReactNode;
 }) {
   const addPlayer = useAppStore((s) => s.addPlayer);
   const pro = useAppStore((s) => s.mode) === 'profissional';
@@ -858,6 +878,7 @@ function Confirmados({
   return (
     <>
       {blocoConvocacao}
+      {convocacao && envio}
       <div className="mt-5 flex items-center justify-between">
         <p className="text-sm text-ink-400">
           <strong className="text-ink-100">{confirmados}</strong> de {players.length}{' '}
