@@ -152,6 +152,8 @@ export interface Jogo {
    * ausente, lista aberta e o atleta se inscreve. O amador nunca usa.
    */
   convocados?: string[] | null;
+  /** Profissional: por que o jogo foi cancelado (migração 053). Fica no histórico */
+  motivoCancelamento?: string | null;
   /**
    * Inscrição em duas fases (migração 028). Sem data, a regra de vagas é a de
    * sempre. Com data: até ela, só mensalista tem vaga; nela, os convidados da
@@ -467,9 +469,14 @@ export interface ScoutSettings {
 }
 
 /** O tipo do jogo do profissional */
-export type TipoDeJogo = 'amistoso' | 'campeonato';
+// Treino entrou em 11/12/2026 (pedido do Guilherme, migração 053)
+export type TipoDeJogo = 'amistoso' | 'campeonato' | 'treino';
 
-export const NOME_DA_COMPETICAO: Record<TipoDeJogo, string> = { amistoso: 'Amistoso', campeonato: 'Campeonato' };
+export const NOME_DA_COMPETICAO: Record<TipoDeJogo, string> = {
+  amistoso: 'Amistoso',
+  campeonato: 'Campeonato',
+  treino: 'Treino',
+};
 
 export interface Match {
   id: string;

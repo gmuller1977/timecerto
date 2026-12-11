@@ -1321,13 +1321,14 @@ interface LinhaJogo {
   /** Migração 019 */
   cobra_diaria: boolean | null;
   /** Migração 023 */
-  competicao: 'amistoso' | 'campeonato' | null;
+  competicao: 'amistoso' | 'campeonato' | 'treino' | null;
   /** Migração 028 */
   promover_em: string | null;
   promovido_em: string | null;
   preferencia_permanente: boolean | null;
   /** Migração 053 (ids da NUVEM). Ausente = a coluna ainda não existe */
   convocados?: string[] | null;
+  motivo_cancelamento?: string | null;
   updated_at: string;
   synced_at: string;
   created_at: string;
@@ -1343,7 +1344,7 @@ async function lerEventos<T>(
   consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
 ): Promise<T | null> {
   if (!semColunaConvocados) {
-    const r = await consulta(`${EVENT_SYNC_COLS}, convocados`);
+    const r = await consulta(`${EVENT_SYNC_COLS}, convocados, motivo_cancelamento`);
     if (!r.error) return r.data;
     if (r.error.code !== '42703') throw r.error;
     semColunaConvocados = true;
@@ -1385,6 +1386,7 @@ function doEvento(r: LinhaJogo, jogoId: string) {
     cobraDiaria: r.cobra_diaria !== false,
     ...(r.competicao ? { competicao: r.competicao } : {}),
     ...(r.convocados !== undefined ? { convocados: convocadosDaNuvem(r.convocados) } : {}),
+    ...(r.motivo_cancelamento !== undefined ? { motivoCancelamento: r.motivo_cancelamento } : {}),
     promoverEm: r.promover_em,
     promovidoEm: r.promovido_em,
     preferenciaPermanente: Boolean(r.preferencia_permanente),
@@ -1538,6 +1540,7 @@ async function enviarJogos(groupId: string) {
     cobra_diaria: j.cobraDiaria !== false,
     competicao: j.competicao ?? null,
     convocados: convocadosParaNuvem(j.convocados),
+    motivo_cancelamento: j.motivoCancelamento ?? null,
     promover_em: j.promoverEm ?? null,
     promovido_em: j.promovidoEm ?? null,
     preferencia_permanente: Boolean(j.preferenciaPermanente),

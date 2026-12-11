@@ -201,8 +201,8 @@ export function FormJogo({
       {pro && (
         <div>
           <span className="text-xs font-medium text-ink-400">Tipo de jogo</span>
-          <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo do jogo">
-            {(['amistoso', 'campeonato'] as const).map((t) => (
+          <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tipo do jogo">
+            {(['treino', 'amistoso', 'campeonato'] as const).map((t) => (
               <button
                 key={t}
                 type="button"

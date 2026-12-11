@@ -453,6 +453,10 @@ function CartaoJogo({
             {jogo.sorteio && ' · times sorteados'}
           </span>
         </span>
+        {/* O motivo do cancelamento fica no histórico (11/12/2026) */}
+        {jogo.status === 'cancelado' && jogo.motivoCancelamento && (
+          <span className="mt-1 block truncate text-xs text-ink-400">Motivo: {jogo.motivoCancelamento}</span>
+        )}
       </span>
       <ChevronRight size={18} className="shrink-0 text-ink-600" />
     </button>

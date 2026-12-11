@@ -30,6 +30,7 @@ type EdicaoDoJogo = Partial<
     | 'cobraDiaria'
     | 'competicao'
     | 'convocados'
+    | 'motivoCancelamento'
     | 'promoverEm'
     | 'promovidoEm'
     | 'preferenciaPermanente'

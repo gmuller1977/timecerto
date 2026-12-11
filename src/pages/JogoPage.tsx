@@ -6,7 +6,6 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import {
   ArrowLeft,
   Ban,
-  Trash2,
   BellRing,
   Check,
   ChevronRight,
@@ -225,57 +224,21 @@ function Pagina({
     navigate('/placar');
   }
 
-  /*
-   * Excluir de vez (pedido do Guilherme, 11/12/2026): só o dia sem resposta,
-   * sem sorteio e sem partida. Com histórico, o caminho é cancelar.
-   */
-  const temPartida = matches.some((m) => m.jogoId === jogo.id) || live?.jogoId === jogo.id;
-  const temResposta = jogo.confirmations.some((c) => c.status !== 'sem-resposta');
-  const podeExcluir = !temPartida && !temResposta && !jogo.sorteio && !jogo.timesPublicados;
-  const [excluindo, setExcluindo] = useState(false);
-
-  async function excluirDia() {
-    const nome = pro ? 'este jogo' : 'este dia de jogo';
-    if (!window.confirm(`Excluir ${nome}? Ele some da Agenda e dos links, e não dá para desfazer.`)) return;
-    if (jogo.remoteId) {
-      if (!navigator.onLine) {
-        window.alert('Sem internet. Para excluir, o app precisa apagar na nuvem primeiro.');
-        return;
-      }
-      setExcluindo(true);
-      try {
-        const { excluirJogoNaNuvem } = await import('@/lib/cloud');
-        const r = await excluirJogoNaNuvem(jogo.remoteId);
-        if (r === 'ligado') {
-          setExcluindo(false);
-          if (window.confirm('Este dia já tem cobrança ou aviso ligado a ele e não pode ser excluído. Cancelar o dia no lugar?')) {
-            editarJogo(jogo.id, { status: 'cancelado' });
-            setEditando(false);
-          }
-          return;
-        }
-      } catch (e) {
-        setExcluindo(false);
-        window.alert(`Não deu para excluir: ${e instanceof Error ? e.message : 'erro'}`);
-        return;
-      }
-    }
-    useJogoStore.getState().removerJogo(jogo.id);
-    navigate(pro ? '/profissional/jogo' : '/amador', { replace: true });
-  }
+  // Pedido do Guilherme (11/12/2026): não há excluir. O jogo só se cancela, com
+  // o motivo, que fica no histórico (amador e profissional)
+  const [cancelando, setCancelando] = useState(false);
 
   function mudarStatus(status: Jogo['status']) {
     if (status === 'encerrado') return encerrarODia();
-    const pergunta =
-      status === 'cancelado'
-        ? pro
-          ? 'Cancelar este jogo? Ele sai dos links e fica em Anteriores.'
-          : 'Cancelar o dia? Ele sai dos links e fica em Anteriores.'
-        : pro
-          ? 'Reabrir este jogo? Ele volta para os próximos jogos.'
-          : 'Reabrir o dia? Ele volta para os próximos.';
+    if (status === 'cancelado') {
+      setCancelando(true);
+      return;
+    }
+    const pergunta = pro
+      ? 'Reabrir este jogo? Ele volta para os próximos jogos.'
+      : 'Reabrir o dia? Ele volta para os próximos.';
     if (!window.confirm(pergunta)) return;
-    editarJogo(jogo.id, { status });
+    editarJogo(jogo.id, { status, motivoCancelamento: null });
     setEditando(false);
     // Reabrir ou cancelar fecha o que era do fim do dia
     setDiarias(false);
@@ -516,22 +479,27 @@ function Pagina({
                 {pro ? 'Cancelar jogo' : 'Cancelar o dia'}
               </button>
             </div>
-            {podeExcluir ? (
-              <button
-                onClick={excluirDia}
-                disabled={excluindo}
-                className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-red-500/40 text-sm font-medium text-red-300 active:bg-ink-800 disabled:opacity-50"
-              >
-                <Trash2 size={15} />
-                {excluindo ? 'Excluindo…' : pro ? 'Excluir jogo' : 'Excluir o dia'}
-              </button>
-            ) : (
-              <p className="mt-2 text-xs text-ink-500">
-                Já tem respostas{pro ? '' : ', sorteio'} ou partidas: para tirar da agenda, cancele. O histórico fica guardado.
-              </p>
-            )}
           </div>
         </section>
+      )}
+      {cancelando && (
+        <CancelarJogoSheet
+          titulo={pro ? 'Cancelar jogo' : 'Cancelar o dia'}
+          onFechar={() => setCancelando(false)}
+          onConfirmar={(motivo) => {
+            editarJogo(jogo.id, { status: 'cancelado', motivoCancelamento: motivo });
+            setCancelando(false);
+            setEditando(false);
+            setDiarias(false);
+            setCobrando(false);
+            setAvisoSemConta(false);
+          }}
+        />
+      )}
+      {jogo.status === 'cancelado' && jogo.motivoCancelamento && (
+        <p className="mt-3 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-sm leading-relaxed text-ink-300">
+          <span className="font-semibold text-ink-100">Cancelado:</span> {jogo.motivoCancelamento}
+        </p>
       )}
       {jogo.status !== 'aberto' && (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -1364,6 +1332,68 @@ function ConvocacaoSheet({
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Cancelar o jogo (pedido do Guilherme, 11/12/2026, amador e profissional):
+ * não há excluir; cancelar pede a justificativa, que aparece no histórico.
+ */
+function CancelarJogoSheet({
+  titulo,
+  onFechar,
+  onConfirmar,
+}: {
+  titulo: string;
+  onFechar: () => void;
+  onConfirmar: (motivo: string) => void;
+}) {
+  const [motivo, setMotivo] = useState('');
+  const ok = motivo.trim().length >= 3;
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok) onConfirmar(motivo.trim());
+        }}
+        className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-lg md:rounded-3xl md:border md:px-5"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
+        <div className="mb-1 flex items-center justify-between">
+          <p className="text-[17px] font-semibold text-ink-50">{titulo}</p>
+          <button type="button" onClick={onFechar} className="p-1 text-ink-500" aria-label="Fechar">
+            <X size={20} />
+          </button>
+        </div>
+        <p className="mb-3 text-xs leading-relaxed text-ink-400">
+          O jogo sai dos links e fica no histórico como cancelado, com o motivo. Dá para reabrir depois.
+        </p>
+        <label className="text-xs font-medium text-ink-400" htmlFor="motivo-cancelamento">
+          Motivo do cancelamento
+        </label>
+        <textarea
+          id="motivo-cancelamento"
+          autoFocus
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          maxLength={200}
+          rows={3}
+          placeholder="Ex.: Quadra fechada por causa da chuva."
+          className="mt-1 w-full resize-none rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
+        />
+        <div className="mt-3 flex gap-2">
+          <Button type="button" variant="secondary" onClick={onFechar}>
+            Voltar
+          </Button>
+          <Button type="submit" className="flex-1" disabled={!ok}>
+            <Ban size={16} />
+            {titulo}
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }

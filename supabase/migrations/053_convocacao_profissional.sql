@@ -19,7 +19,14 @@
 -- ─────────────────────────────────────────────────────────────
 
 alter table public.events
-  add column if not exists convocados uuid[];
+  add column if not exists convocados uuid[],
+  -- Profissional (11/12/2026): jogo só se cancela, com o motivo, que fica no histórico
+  add column if not exists motivo_cancelamento text;
+
+-- Profissional (11/12/2026): "Treino" é o terceiro tipo de jogo
+alter table public.events drop constraint if exists events_competicao_check;
+alter table public.events
+  add constraint events_competicao_check check (competicao in ('amistoso', 'campeonato', 'treino'));
 
 -- ── Sincronização dos jogos: a convocação vai junto ──
 create or replace function public.salvar_jogos(p_group uuid, p_rows jsonb)
@@ -30,17 +37,17 @@ begin
   end if;
   insert into public.events as e
     (id, group_id, title, starts_at, location, slots, sport, status, closed, sorteio, cobra_diaria,
-     competicao, promover_em, promovido_em, preferencia_permanente, convocados, updated_at)
+     competicao, promover_em, promovido_em, preferencia_permanente, convocados, motivo_cancelamento, updated_at)
   select r.id, p_group, r.title, r.starts_at, r.location, r.slots,
          coalesce(r.sport, (select g.sport from public.groups g where g.id = p_group)),
          coalesce(r.status, 'programado'), coalesce(r.status, 'programado') <> 'programado',
          r.sorteio, coalesce(r.cobra_diaria, true), r.competicao,
-         r.promover_em, r.promovido_em, coalesce(r.preferencia_permanente, false), r.convocados, r.updated_at
+         r.promover_em, r.promovido_em, coalesce(r.preferencia_permanente, false), r.convocados, r.motivo_cancelamento, r.updated_at
     from jsonb_to_recordset(p_rows) as r(
            id uuid, title text, starts_at timestamptz, location text, slots int,
            sport text, status text, sorteio jsonb, cobra_diaria boolean, competicao text,
            promover_em timestamptz, promovido_em timestamptz, preferencia_permanente boolean,
-           convocados uuid[], updated_at timestamptz)
+           convocados uuid[], motivo_cancelamento text, updated_at timestamptz)
   on conflict (id) do update set
     title                  = excluded.title,
     starts_at              = excluded.starts_at,
@@ -56,6 +63,7 @@ begin
     promovido_em           = coalesce(e.promovido_em, excluded.promovido_em),
     preferencia_permanente = excluded.preferencia_permanente,
     convocados             = excluded.convocados,
+    motivo_cancelamento    = excluded.motivo_cancelamento,
     updated_at             = excluded.updated_at
   where e.group_id = p_group
     and e.updated_at < excluded.updated_at;
