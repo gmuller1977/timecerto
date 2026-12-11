@@ -72,6 +72,7 @@ export function comoPro(p: Player): ProPlayer {
   return {
     id: p.id,
     name: p.name,
+    nickname: p.nickname,
     birthDate: p.birthDate,
     ageGroup: p.ageGroup ?? 'adulto',
     naipe: p.naipe ?? 'misto',
@@ -91,6 +92,7 @@ export function comoPro(p: Player): ProPlayer {
 export function camposDoPro(d: Partial<ProPlayer>, atual?: Player): Partial<Player> {
   const out: Partial<Player> = {};
   if (d.name !== undefined) out.name = d.name.trim();
+  if ('nickname' in d) out.nickname = d.nickname?.trim() || undefined;
   if ('birthDate' in d) out.birthDate = d.birthDate;
   if (d.ageGroup !== undefined) out.ageGroup = d.ageGroup;
   if (d.naipe !== undefined) out.naipe = d.naipe;

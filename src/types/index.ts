@@ -403,6 +403,8 @@ export type Naipe = 'masculino' | 'feminino' | 'misto';
 export interface ProPlayer {
   id: string;
   name: string;
+  /** Apelido (players.nickname): como o time chama a atleta (055) */
+  nickname?: string;
   /** AAAA-MM-DD. A idade é sempre calculada, nunca guardada */
   birthDate?: string;
   ageGroup: AgeGroup;

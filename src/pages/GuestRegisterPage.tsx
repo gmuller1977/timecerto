@@ -98,7 +98,7 @@ export function GuestRegisterPage() {
         const m = numero(altura);
         // "1,72" é metro; "172" já é centímetro
         const heightCm = m === undefined ? undefined : m < 3 ? Math.round(m * 100) : Math.round(m);
-        await guestRegisterAtleta(code, { name, birthDate: birth, phone: fone, posicoes, heightCm, weightKg: numero(peso) });
+        await guestRegisterAtleta(code, { name, nickname, birthDate: birth, phone: fone, posicoes, heightCm, weightKg: numero(peso) });
       } else {
         await guestRegister(code, { name, nickname, birthDate: birth, phone: fone, position, level });
       }
@@ -139,20 +139,20 @@ export function GuestRegisterPage() {
           className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[16px] text-ink-50 placeholder:text-ink-500 outline-none"
         />
 
-        {!pro && (
-          <>
-            <label className="mt-4 block text-xs font-medium text-ink-400">
-              Apelido <span className="font-normal text-ink-500">— opcional, é como aparece na lista</span>
-            </label>
-            <input
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              maxLength={20}
-              placeholder="Ex.: Cadu"
-              className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[16px] text-ink-50 placeholder:text-ink-500 outline-none"
-            />
-          </>
-        )}
+        {/* Apelido também no time desde 11/12/2026 (migração 055) */}
+        <label className="mt-4 block text-xs font-medium text-ink-400">
+          Apelido{' '}
+          <span className="font-normal text-ink-500">
+            — opcional, {pro ? 'é como o time te chama' : 'é como aparece na lista'}
+          </span>
+        </label>
+        <input
+          value={nickname}
+          onChange={(e) => setNickname(e.target.value)}
+          maxLength={20}
+          placeholder={pro ? 'Ex.: Mari' : 'Ex.: Cadu'}
+          className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[16px] text-ink-50 placeholder:text-ink-500 outline-none"
+        />
 
         <div className="mt-4 flex items-end gap-3">
           <div className="min-w-0 flex-1">

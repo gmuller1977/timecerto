@@ -1,4 +1,5 @@
-import { AGE_GROUPS, NAIPES } from '@/lib/pro';
+import { NAIPES } from '@/lib/pro';
+import { MenuDeCategoria } from '@/components/pro/MenuDeCategoria';
 import type { AgeGroup, Naipe } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -26,20 +27,8 @@ export function CategoriaENaipe({
     <div className="flex flex-col gap-2">
       <div>
         <span className="text-xs font-medium text-ink-400">Categoria</span>
-        <div className="no-scrollbar mt-1 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Categoria">
-          {AGE_GROUPS.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              role="radio"
-              aria-checked={ageGroup === g.id}
-              onClick={() => onChange({ ageGroup: g.id })}
-              className={chip(ageGroup === g.id)}
-            >
-              {g.label}
-            </button>
-          ))}
-        </div>
+        {/* Menu que abre, não faixa de rolar (pedido do Guilherme, 11/12/2026) */}
+        <MenuDeCategoria value={ageGroup} onChange={(g) => onChange({ ageGroup: g })} />
       </div>
       <div>
         <span className="text-xs font-medium text-ink-400">Naipe</span>

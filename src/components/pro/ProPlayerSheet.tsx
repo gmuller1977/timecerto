@@ -3,6 +3,7 @@ import { ArrowLeft, Trash2, X } from 'lucide-react';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { AgeGroup, Naipe, ProPlayer } from '@/types';
 import { AGE_GROUPS, NAIPES, ageOn, suggestAgeGroup } from '@/lib/pro';
+import { MenuDeCategoria } from '@/components/pro/MenuDeCategoria';
 import { SPORTS } from '@/lib/sports';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -53,6 +54,7 @@ const pill = (active: boolean) =>
 
 export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onClose, comoTela, topo }: Props) {
   const [name, setName] = useState(player?.name ?? '');
+  const [nickname, setNickname] = useState(player?.nickname ?? '');
   const [birthDate, setBirthDate] = useState(player?.birthDate ?? '');
   const [ageGroup, setAgeGroup] = useState<AgeGroup>(
     player?.ageGroup ?? defaults.ageGroup ?? 'adulto',
@@ -117,6 +119,7 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
       numero: n,
       cpf: cpfDigitos || undefined,
       name: name.trim(),
+      nickname: nickname.trim() || undefined,
       birthDate: birthDate || undefined,
       ageGroup,
       naipe,
@@ -168,6 +171,17 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
           className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
         />
 
+        <label className="mt-4 block text-xs font-medium text-ink-400">
+          Apelido <span className="font-normal text-ink-500">— opcional, aparece no elenco, na escalação e no placar</span>
+        </label>
+        <input
+          value={nickname}
+          onChange={(e) => setNickname(e.target.value)}
+          maxLength={20}
+          placeholder="Ex.: Mari"
+          className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
+        />
+
         <div className="mt-4 flex items-end gap-3">
           <div className="min-w-0 flex-1">
             <label className="block text-xs font-medium text-ink-400">
@@ -199,20 +213,14 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
             </span>
           )}
         </p>
-        <div className="no-scrollbar mt-1 flex gap-2 overflow-x-auto pb-1">
-          {AGE_GROUPS.map((g) => (
-            <button
-              key={g.id}
-              onClick={() => {
-                setAgeGroup(g.id);
-                setGroupTouched(true);
-              }}
-              className={pill(ageGroup === g.id)}
-            >
-              {g.label}
-            </button>
-          ))}
-        </div>
+        {/* Menu que abre, não faixa de rolar (pedido do Guilherme, 11/12/2026) */}
+        <MenuDeCategoria
+          value={ageGroup}
+          onChange={(g) => {
+            setAgeGroup(g);
+            setGroupTouched(true);
+          }}
+        />
 
         <p className="mt-4 text-xs font-medium text-ink-400">Naipe</p>
         <div className="mt-1 flex gap-2">

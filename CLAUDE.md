@@ -160,6 +160,12 @@ aparece no lugar do nome em listas, links, times, WhatsApp e placar —
 `nomeDeExibicao` em `lib/nome.ts`; nos links, `guest_group` faz a mesma conta.
 As telas de partida recebem o apelido pronto de `useRoster`. O nome completo
 fica na ficha.
+**No profissional também** (migração 055, pedido do Guilherme em 11/12/2026):
+o link de cadastro do atleta e a ficha do técnico têm "Apelido" (opcional,
+até 20 letras, `guest_register_atleta(..., p_nickname)`); o elenco e a
+escalação mostram o apelido, com o nome completo na linha de baixo. Sem a 055
+no banco, o link repete o envio sem o apelido. A categoria (ficha do atleta e
+categoria do time) é um menu que abre (`MenuDeCategoria`), não faixa de rolar.
 
 ### Mais de um administrador (amador)
 

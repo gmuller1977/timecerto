@@ -13,6 +13,7 @@ import { useMatchStore } from '@/store/useMatchStore';
 import { AGE_GROUP_LABEL, NAIPE_LABEL, ageOn, bodyLine, linhaDePosicoes } from '@/lib/pro';
 import type { ProPlayer } from '@/types';
 import { initials } from '@/lib/utils';
+import { nomeDeExibicao } from '@/lib/nome';
 
 export function ProPlayersPage() {
   const navigate = useNavigate();
@@ -49,7 +50,7 @@ export function ProPlayersPage() {
   }
 
   const shown = players
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    .sort((a, b) => nomeDeExibicao(a).localeCompare(nomeDeExibicao(b), 'pt-BR'));
 
 
   return (
@@ -104,9 +105,10 @@ export function ProPlayersPage() {
               const v = comoPro(p);
               return (
                 <div key={p.id} className="rounded-xl border border-ink-800 bg-ink-950 px-3 py-2.5">
-                  <p className="truncate text-[15px] font-semibold text-ink-50">{p.name}</p>
+                  <p className="truncate text-[15px] font-semibold text-ink-50">{nomeDeExibicao(p)}</p>
                   <p className="truncate text-xs text-ink-400">
                     {[
+                      p.nickname?.trim() && p.name,
                       p.birthDate && ageOn(p.birthDate) !== null && `${ageOn(p.birthDate)} anos`,
                       v.position && linhaDePosicoes(v.position, v.outrasPosicoes),
                       bodyLine(v),
@@ -146,6 +148,8 @@ export function ProPlayersPage() {
         {shown.map((p) => {
           const age = p.birthDate ? ageOn(p.birthDate) : null;
           const details = [
+            // Com apelido, o nome completo vai para a linha de baixo (055)
+            p.nickname?.trim() && p.name,
             p.position && linhaDePosicoes(p.position, p.outrasPosicoes),
             age !== null && `${age} anos`,
             bodyLine(p),
@@ -157,11 +161,11 @@ export function ProPlayersPage() {
               className="flex w-full items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-3 py-3 text-left active:scale-[0.99]"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-sm font-bold text-brand-200">
-                {initials(p.name)}
+                {initials(nomeDeExibicao(p))}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium text-ink-50">
-                  {p.name}
+                  {nomeDeExibicao(p)}
                 </span>
                 <span className="block truncate text-xs text-ink-400">
                   {details.join(' · ') || 'Sem detalhes — toque para completar'}

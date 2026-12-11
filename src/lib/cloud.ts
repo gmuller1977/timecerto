@@ -1094,9 +1094,17 @@ export async function guestRegisterInfo(code: string): Promise<InfoDoCadastro> {
  */
 export async function guestRegisterAtleta(
   code: string,
-  input: { name: string; birthDate: string; phone: string; posicoes: string[]; heightCm?: number; weightKg?: number },
+  input: {
+    name: string;
+    nickname?: string;
+    birthDate: string;
+    phone: string;
+    posicoes: string[];
+    heightCm?: number;
+    weightKg?: number;
+  },
 ): Promise<void> {
-  const { error } = await db().rpc('guest_register_atleta', {
+  const base = {
     code,
     p_name: input.name,
     p_birth: input.birthDate,
@@ -1104,7 +1112,16 @@ export async function guestRegisterAtleta(
     p_posicoes: input.posicoes,
     p_height: input.heightCm ?? null,
     p_weight: input.weightKg ?? null,
-  });
+  };
+  const apelido = input.nickname?.trim();
+  if (apelido) {
+    // O apelido chegou com a migração 055. Sem ela no banco, a função com
+    // p_nickname não existe (PGRST202): o cadastro segue sem o apelido
+    const { error } = await db().rpc('guest_register_atleta', { ...base, p_nickname: apelido });
+    if (!error) return;
+    if (error.code !== 'PGRST202') throw error;
+  }
+  const { error } = await db().rpc('guest_register_atleta', base);
   if (error) throw error;
 }
 

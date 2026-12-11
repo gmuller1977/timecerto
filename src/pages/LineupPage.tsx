@@ -35,6 +35,7 @@ import {
 import type { CourtPosition, Lineup, MatchTeam, RotationSystem, TeamColor } from '@/types';
 import { cn, initials, uid } from '@/lib/utils';
 import { nomeCurto, posicaoDaCor, siglaDa, useCoresDasPosicoes } from '@/lib/posicoes';
+import { nomeDeExibicao } from '@/lib/nome';
 
 const COLORS: TeamColor[] = [
   'verde', 'azul', 'vermelho', 'amarelo', 'preto', 'branco', 'laranja', 'roxo',
@@ -63,7 +64,11 @@ function LineupEditor() {
   // INTEIRO: a conversão antiga (proToPlayer) descartava as outras posições,
   // e o aviso de improviso nunca apareceria. Sem filtro: cada categoria é um
   // grupo (Guilherme, 30/09/2026), então disponível é todo o elenco
-  const players = useMemo(() => cadastro.filter((p) => !p.pending), [cadastro]);
+  // Com o apelido no lugar do nome (055): é como o time chama a atleta
+  const players = useMemo(
+    () => cadastro.filter((p) => !p.pending).map((p) => ({ ...p, name: nomeDeExibicao(p) })),
+    [cadastro],
+  );
   const elenco = players;
   const scope = 'Todo o elenco';
 
