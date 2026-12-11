@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { camposDoPro } from '@/lib/pro';
 import type { TipoDeJogo } from '@/types';
@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  ChevronDown,
   CircleDot,
   PlayCircle,
   RotateCw,
@@ -139,7 +140,10 @@ function LineupEditor() {
     saved?.color === 'azul' ? 'vermelho' : 'azul',
   );
   const [court, setCourt] = useState<Court>(initial.court);
-  const [liberoId, setLiberoId] = useState<string | undefined>(initial.liberoId);
+  // Líbero: o salvo, ou quem é líbero no cadastro (11/12/2026)
+  const [liberoId, setLiberoId] = useState<string | undefined>(
+    () => initial.liberoId ?? volleyPlayers.find((p) => p.positions.volei === 'libero')?.id,
+  );
   // O levantador do jogo (pedido do Guilherme em 08/10/2026): o salvo, ou quem
   // é levantador no cadastro
   const [levantadorId, setLevantadorId] = useState<string | undefined>(() => {
@@ -471,25 +475,15 @@ function LineupEditor() {
               Levantador{' '}
               <span className="text-xs font-normal text-ink-500">— quem levanta neste jogo</span>
             </p>
-            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-              {volleyPlayers
-                .filter((pl) => pl.id !== liberoId)
-                .map((pl) => (
-                  <button
-                    key={pl.id}
-                    onClick={() => setLevantadorId(pl.id === levantadorId ? undefined : pl.id)}
-                    aria-pressed={levantadorId === pl.id}
-                    className={cn(
-                      'shrink-0 rounded-xl border px-3 py-2 text-sm font-medium',
-                      levantadorId === pl.id
-                        ? 'border-brand-500 bg-brand-500/15 text-brand-300'
-                        : 'border-ink-800 bg-ink-900 text-ink-400',
-                    )}
-                  >
-                    {pl.name}
-                  </button>
-                ))}
-            </div>
+            {/* Menu que abre, já com quem é levantador no cadastro (11/12/2026) */}
+            <MenuDeAtleta
+              rotulo="Levantador"
+              valor={levantadorId}
+              opcoes={volleyPlayers.filter((pl) => pl.id !== liberoId).map((pl) => ({ ...pl, numero: numeroDe(pl.id) }))}
+              daPosicao="levantador"
+              vazio="Sem levantador definido"
+              onEscolher={setLevantadorId}
+            />
           </section>
 
           <section className="mt-5">
@@ -497,34 +491,17 @@ function LineupEditor() {
               Líbero{' '}
               <span className="text-xs font-normal text-ink-500">— entra no fundo, não ataca nem saca</span>
             </p>
-            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-              <button
-                onClick={() => setLiberoId(undefined)}
-                className={cn(
-                  'shrink-0 rounded-xl border px-3 py-2 text-sm font-medium',
-                  !liberoId ? 'border-brand-500 bg-brand-500/15 text-brand-300' : 'border-ink-800 bg-ink-900 text-ink-400',
-                )}
-              >
-                Sem líbero
-              </button>
-              {volleyPlayers.map((pl) => (
-                <button
-                  key={pl.id}
-                  onClick={() => {
-                    setLiberoId(pl.id === liberoId ? undefined : pl.id);
-                    if (pl.id === levantadorId) setLevantadorId(undefined);
-                  }}
-                  className={cn(
-                    'shrink-0 rounded-xl border px-3 py-2 text-sm font-medium',
-                    liberoId === pl.id
-                      ? 'border-brand-500 bg-brand-500/15 text-brand-300'
-                      : 'border-ink-800 bg-ink-900 text-ink-400',
-                  )}
-                >
-                  {pl.name}
-                </button>
-              ))}
-            </div>
+            <MenuDeAtleta
+              rotulo="Líbero"
+              valor={liberoId}
+              opcoes={volleyPlayers.map((pl) => ({ ...pl, numero: numeroDe(pl.id) }))}
+              daPosicao="libero"
+              vazio="Sem líbero"
+              onEscolher={(id) => {
+                setLiberoId(id);
+                if (id && id === levantadorId) setLevantadorId(undefined);
+              }}
+            />
           </section>
         </>
       )}
@@ -1035,6 +1012,107 @@ function Sheet({
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700" />
         {children}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Levantador e líbero em menu que abre (pedido do Guilherme, 11/12/2026),
+ * com quem tem a posição no cadastro em cima e a opção de não ter.
+ */
+function MenuDeAtleta({
+  rotulo,
+  valor,
+  opcoes,
+  daPosicao,
+  vazio,
+  onEscolher,
+}: {
+  rotulo: string;
+  valor?: string;
+  opcoes: { id: string; name: string; nickname?: string; numero?: number; positions: Partial<Record<string, string>> }[];
+  daPosicao: string;
+  vazio: string;
+  onEscolher: (id: string | undefined) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => {
+      if (caixa.current && !caixa.current.contains(e.target as Node)) setAberto(false);
+    };
+    document.addEventListener('pointerdown', fora);
+    return () => document.removeEventListener('pointerdown', fora);
+  }, [aberto]);
+  // Quem é da posição primeiro, depois o resto em ordem alfabética
+  const ordenadas = [...opcoes].sort(
+    (a, b) =>
+      Number(b.positions.volei === daPosicao) - Number(a.positions.volei === daPosicao) ||
+      a.name.localeCompare(b.name, 'pt-BR'),
+  );
+  const atual = opcoes.find((p) => p.id === valor);
+  const escolher = (id: string | undefined) => {
+    onEscolher(id);
+    setAberto(false);
+  };
+  const item = (ativo: boolean) =>
+    cn(
+      'flex min-h-11 w-full items-center gap-2 px-3 py-2.5 text-left text-[15px]',
+      ativo ? 'bg-brand-500/15 font-semibold text-brand-300' : 'text-ink-100 active:bg-ink-800',
+    );
+
+  return (
+    <div ref={caixa} className="relative">
+      <button
+        type="button"
+        onClick={() => setAberto((a) => !a)}
+        aria-haspopup="listbox"
+        aria-expanded={aberto}
+        aria-label={rotulo}
+        className={cn(
+          'flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border bg-ink-800 px-3 py-3 text-left text-[15px]',
+          aberto ? 'border-brand-500' : 'border-transparent',
+          atual ? 'text-ink-50' : 'text-ink-500',
+        )}
+      >
+        <span className="min-w-0 truncate">
+          {atual ? (
+            <>
+              {atual.numero != null && <span className="mr-2 font-bold tabular-nums text-ink-300">{atual.numero}</span>}
+              {atual.name}
+            </>
+          ) : (
+            vazio
+          )}
+        </span>
+        <ChevronDown size={18} className={cn('shrink-0 text-ink-400 transition-transform', aberto && 'rotate-180')} />
+      </button>
+      {aberto && (
+        <ul
+          role="listbox"
+          aria-label={rotulo}
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-ink-700 bg-ink-900 shadow-xl shadow-black/40"
+        >
+          {ordenadas.map((p) => (
+            <li key={p.id}>
+              <button type="button" role="option" aria-selected={p.id === valor} onClick={() => escolher(p.id)} className={item(p.id === valor)}>
+                <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-ink-400">{p.numero ?? ''}</span>
+                <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                {p.positions.volei === daPosicao && <span className="shrink-0 text-xs font-normal text-ink-500">{rotulo}</span>}
+                {p.id === valor && <Check size={16} className="shrink-0" />}
+              </button>
+            </li>
+          ))}
+          <li className="border-t border-ink-800">
+            <button type="button" role="option" aria-selected={!valor} onClick={() => escolher(undefined)} className={item(!valor)}>
+              <span className="w-6 shrink-0" />
+              <span className="flex-1">{vazio}</span>
+              {!valor && <Check size={16} className="shrink-0" />}
+            </button>
+          </li>
+        </ul>
+      )}
     </div>
   );
 }
