@@ -14,6 +14,8 @@ import { JogoPage } from '@/pages/JogoPage';
 import { RosterPage } from '@/pages/RosterPage';
 import { LineupPage } from '@/pages/LineupPage';
 import { ProPlayersPage } from '@/pages/ProPlayersPage';
+import { ProNovoAtletaPage } from '@/pages/ProNovoAtletaPage';
+import { NovoAtletaPage } from '@/pages/NovoAtletaPage';
 import { DrawPage } from '@/pages/DrawPage';
 import { ResultPage } from '@/pages/ResultPage';
 import { ScoreboardPage } from '@/pages/ScoreboardPage';
@@ -85,6 +87,16 @@ function ElencoDaPelada() {
 function ElencoDoTime() {
   const mode = useAppStore((s) => s.mode);
   return mode === 'amador' ? <Navigate to="/elenco" replace /> : <ProPlayersPage />;
+}
+
+function NovoAtletaDaPelada() {
+  const mode = useAppStore((s) => s.mode);
+  return mode === 'profissional' ? <Navigate to="/profissional/atletas/novo" replace /> : <NovoAtletaPage />;
+}
+
+function NovoAtletaDoTime() {
+  const mode = useAppStore((s) => s.mode);
+  return mode === 'amador' ? <Navigate to="/elenco/novo" replace /> : <ProNovoAtletaPage />;
 }
 
 function ModoDoGrupo() {
@@ -171,6 +183,7 @@ export default function App() {
               {/* Profissional, com as mesmas abas (30/09/2026) */}
               <Route path="/profissional/jogo" element={<JogosPage />} />
               <Route path="/profissional" element={<ElencoDoTime />} />
+              <Route path="/profissional/atletas/novo" element={<NovoAtletaDoTime />} />
               {/* Só o profissional; no amador leva ao Jogo */}
               <Route path="/convites" element={<InvitePage />} />
               <Route path="/jogo/:id" element={<JogoPage />} />
@@ -182,6 +195,8 @@ export default function App() {
               <Route path="/historico" element={<HistoryPage />} />
               {/* Cada modo com a sua tela de atletas: a da pelada nunca abre num time, e vice-versa */}
               <Route path="/elenco" element={<ElencoDaPelada />} />
+              {/* Novo atleta: cadastro na hora e o link de cadastro (11/12/2026) */}
+              <Route path="/elenco/novo" element={<NovoAtletaDaPelada />} />
               <Route path="/jogador/:id" element={<PlayerProfilePage />} />
               <Route
                 path="/financeiro"

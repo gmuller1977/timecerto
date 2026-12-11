@@ -28,6 +28,29 @@ import { explain, ShareRow } from '@/components/cloud/partes';
  * Carregada sob demanda no primeiro toque: é ela que traz o Supabase.
  */
 export function ConvidarSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
+      <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-lg md:rounded-3xl md:border md:px-5">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-[17px] font-semibold text-ink-50">Convidar para o grupo</p>
+          <button onClick={onClose} className="p-1 text-ink-500" aria-label="Fechar">
+            <X size={20} />
+          </button>
+        </div>
+        <ConvidarParaOGrupo />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * O miolo do convite, sem a folha: mora também na tela "Novo atleta"
+ * (pedido do Guilherme, 11/12/2026 — um botão só em Atletas, e o link de
+ * cadastro dentro da tela de cadastro).
+ */
+export function ConvidarParaOGrupo() {
   const navigate = useNavigate();
   const ready = useAuth((s) => s.ready);
   const session = useAuth((s) => s.session);
@@ -176,23 +199,13 @@ ${link}`,
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-lg md:rounded-3xl md:border md:px-5">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-[17px] font-semibold text-ink-50">Convidar para o grupo</p>
-          <button onClick={onClose} className="p-1 text-ink-500" aria-label="Fechar">
-            <X size={20} />
-          </button>
-        </div>
-        {error && (
-          <p className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-        {body}
-      </div>
-    </div>
+    <>
+      {error && (
+        <p className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-300">
+          {error}
+        </p>
+      )}
+      {body}
+    </>
   );
 }

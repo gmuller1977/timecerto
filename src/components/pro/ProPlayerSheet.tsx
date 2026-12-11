@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { ArrowLeft, Trash2, X } from 'lucide-react';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { AgeGroup, Naipe, ProPlayer } from '@/types';
 import { AGE_GROUPS, NAIPES, ageOn, suggestAgeGroup } from '@/lib/pro';
@@ -19,6 +19,10 @@ interface Props {
   onSave: (draft: Draft) => void;
   onDelete?: () => void;
   onClose: () => void;
+  /** Sem a folha: o formulário como tela (Novo atleta, 11/12/2026) */
+  comoTela?: boolean;
+  /** Na tela, entre o título e o formulário (o link de cadastro) */
+  topo?: React.ReactNode;
 }
 
 /** Aceita "1,85", "1.85" ou "185" — quem digita altura pensa nos dois */
@@ -47,7 +51,7 @@ const pill = (active: boolean) =>
       : 'border-ink-800 bg-ink-950 text-ink-400',
   );
 
-export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onClose }: Props) {
+export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onClose, comoTela, topo }: Props) {
   const [name, setName] = useState(player?.name ?? '');
   const [birthDate, setBirthDate] = useState(player?.birthDate ?? '');
   const [ageGroup, setAgeGroup] = useState<AgeGroup>(
@@ -124,18 +128,36 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end">
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="safe-bottom relative max-h-[92vh] overflow-y-auto rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700" />
-        <div className="mb-4 flex items-center justify-between">
-          <p className="text-[17px] font-semibold text-ink-50">
-            {player ? 'Editar atleta' : 'Novo atleta'}
-          </p>
-          <button onClick={onClose} className="p-1 text-ink-500" aria-label="Fechar">
-            <X size={20} />
-          </button>
-        </div>
+    <div className={comoTela ? undefined : 'fixed inset-0 z-50 flex flex-col justify-end'}>
+      {!comoTela && <div className="absolute inset-0 bg-black/70" onClick={onClose} />}
+      <div
+        className={
+          comoTela
+            ? 'mx-auto w-full max-w-lg px-4 pb-10 md:max-w-2xl md:px-8'
+            : 'safe-bottom relative max-h-[92vh] overflow-y-auto rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6'
+        }
+      >
+        {comoTela ? (
+          <header className="safe-top flex items-center gap-3 pt-6 pb-4">
+            <button onClick={onClose} className="toque -ml-1 p-1 text-ink-400" aria-label="Voltar para Atletas">
+              <ArrowLeft size={22} />
+            </button>
+            <h1 className="min-w-0 truncate text-xl font-bold tracking-tight">Novo atleta</h1>
+          </header>
+        ) : (
+          <>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700" />
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-[17px] font-semibold text-ink-50">
+                {player ? 'Editar atleta' : 'Novo atleta'}
+              </p>
+              <button onClick={onClose} className="p-1 text-ink-500" aria-label="Fechar">
+                <X size={20} />
+              </button>
+            </div>
+          </>
+        )}
+        {comoTela && topo}
 
         <label className="block text-xs font-medium text-ink-400">Nome</label>
         <input

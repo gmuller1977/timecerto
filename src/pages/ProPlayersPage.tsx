@@ -4,7 +4,7 @@ import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { useAppStore } from '@/store/useAppStore';
 import { camposDoPro, comoPro } from '@/lib/pro';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Link2, Radio, Send, UserPlus } from 'lucide-react';
+import { ChevronRight, Radio, Send, UserPlus } from 'lucide-react';
 import { avisoDeLimite } from '@/lib/plano';
 import { usePremium } from '@/store/usePlano';
 import { Button } from '@/components/ui/Button';
@@ -22,7 +22,6 @@ export function ProPlayersPage() {
   // Pedidos do link de cadastro (migração 027): aguardam o técnico aprovar
   const pendentes = useMemo(() => cadastro.filter((p) => p.pending), [cadastro]);
   const time = useGrupoAtivo();
-  const addPlayerCompleto = useAppStore((s) => s.addPlayerCompleto);
   const updatePlayerUnico = useAppStore((s) => s.updatePlayer);
   const removePlayer = useAppStore((s) => s.removePlayer);
   const live = useMatchStore((s) => s.live);
@@ -40,34 +39,21 @@ export function ProPlayersPage() {
     if (window.confirm(`Recusar o cadastro de ${nome}?`)) removePlayer(id);
   }
 
-  // O link de cadastro do time (migração 027): o mesmo código da pelada
-  const [enviandoLink, setEnviandoLink] = useState(false);
-  async function enviarLinkDeCadastro() {
-    setEnviandoLink(true);
-    try {
-      const { findActiveGroup, registerLink, shareOnWhatsApp } = await import('@/lib/cloud');
-      const g = await findActiveGroup();
-      if (!g?.registerCode) throw new Error('sem código');
-      const link = registerLink(g.registerCode);
-      shareOnWhatsApp(
-        `📋 Cadastro de atleta — ${g.name}\n\nPreencha uma vez: nome, nascimento, telefone, altura, peso e posições. O técnico aprova e você entra no elenco.\n${link}`,
-      );
-    } catch (e) {
-      console.error('link de cadastro do time', e);
-      window.alert('Não deu para gerar o link agora. Confira a internet.');
-    }
-    setEnviandoLink(false);
-  }
+  // null = fechado · atleta = edição. O novo atleta tem tela própria (11/12/2026)
+  const [editing, setEditing] = useState<ProPlayer | null>(null);
 
-  // null = fechado · 'novo' = cadastro · atleta = edição
-  const [editing, setEditing] = useState<ProPlayer | 'novo' | null>(null);
+  function novoAtleta() {
+    const aviso = avisoDeLimite(premium, players.length);
+    if (aviso) window.alert(aviso.replace('mensalistas', 'atletas').replace(' Convidados não contam.', ''));
+    else navigate('/profissional/atletas/novo');
+  }
 
   const shown = players
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-32">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
       <header className="safe-top flex flex-wrap items-start justify-between gap-3 pt-6 pb-4">
         <GrupoNoCabecalho />
         <div className="flex items-start gap-2">
@@ -87,6 +73,14 @@ export function ProPlayersPage() {
         </div>
         {/* Os links pessoais (Convidar) saíram em 30/09/2026: o link de
             cadastro já pede tudo. Sem time na nuvem, o que resta é criá-lo */}
+        {/* Um botão só (pedido do Guilherme, 11/12/2026): "Link de cadastro" e
+            "Novo atleta" ficavam fixos sobre a lista. O link mora na tela nova */}
+        {time && (
+          <Button size="sm" className="min-h-10 shrink-0" onClick={novoAtleta}>
+            <UserPlus size={16} />
+            Novo atleta
+          </Button>
+        )}
         {!time && (
           <div className="flex shrink-0 gap-1.5">
             <button
@@ -191,34 +185,16 @@ export function ProPlayersPage() {
             <br />
             Com seis ou mais, dá para montar a escalação.
           </p>
+          <Button size="lg" className="mx-auto mt-5" onClick={novoAtleta}>
+            <UserPlus size={18} />
+            Cadastrar atletas
+          </Button>
         </div>
       )}
 
-      {/* Acima da barra de abas; escalar e começar o jogo ficam na aba Jogo */}
-      <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-lg gap-2">
-          <Button variant="secondary" size="lg" disabled={enviandoLink} onClick={enviarLinkDeCadastro}>
-            <Link2 size={18} />
-            Link de cadastro
-          </Button>
-          <Button
-            size="lg"
-            className="flex-1"
-            onClick={() => {
-              const aviso = avisoDeLimite(premium, players.length);
-              if (aviso) window.alert(aviso.replace('mensalistas', 'atletas').replace(' Convidados não contam.', ''));
-              else setEditing('novo');
-            }}
-          >
-            <UserPlus size={19} />
-            Novo atleta
-          </Button>
-        </div>
-      </div>
-
       {editing && (
         <ProPlayerSheet
-          player={editing === 'novo' ? undefined : editing}
+          player={editing}
           doTime={time ? { ageGroup: time.ageGroup ?? null, naipe: time.naipe ?? null } : undefined}
           defaults={{
             // O filtro da tela manda; sem filtro, o padrão do time (migração 024)
@@ -227,18 +203,13 @@ export function ProPlayersPage() {
           }}
           onClose={() => setEditing(null)}
           onSave={(draft) => {
-            if (editing === 'novo') addPlayerCompleto({ name: draft.name, ...camposDoPro(draft) });
-            else updatePlayerUnico(editing.id, camposDoPro(draft, cadastro.find((p) => p.id === editing.id)));
+            updatePlayerUnico(editing.id, camposDoPro(draft, cadastro.find((p) => p.id === editing.id)));
             setEditing(null);
           }}
-          onDelete={
-            editing === 'novo'
-              ? undefined
-              : () => {
-                  removePlayer(editing.id);
-                  setEditing(null);
-                }
-          }
+          onDelete={() => {
+            removePlayer(editing.id);
+            setEditing(null);
+          }}
         />
       )}
     </div>
