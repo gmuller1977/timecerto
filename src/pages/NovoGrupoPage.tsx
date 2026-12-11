@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ClipboardList, MessageCircle, Plus, Shuffle, X } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardList, Lock, Mail, MessageCircle, Plus, Shuffle, X } from 'lucide-react';
 import { isValidPhone, maskPhoneInput, onlyDigits } from '@/lib/phone';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { CategoriaENaipe } from '@/components/pro/CategoriaENaipe';
@@ -12,6 +12,7 @@ import { useAppStore } from '@/store/useAppStore';
 import type { AgeGroup, AppMode, Naipe, SportId } from '@/types';
 import { cn } from '@/lib/utils';
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INICIO: Record<AppMode, string> = { amador: '/amador', profissional: '/profissional/jogo' };
 
 const MODES: {
@@ -76,9 +77,14 @@ export function NovoGrupoPage() {
   const [comOutro, setComOutro] = useState(false);
   const [outroNome, setOutroNome] = useState('');
   const [outroFone, setOutroFone] = useState('');
+  const [outroEmail, setOutroEmail] = useState('');
+  // O e-mail do administrador é o da conta Google (só leitura)
+  const [meuEmail, setMeuEmail] = useState<string | null>(null);
   // Grupo criado: a tela mostra o convite antes de abrir o grupo. O WhatsApp
   // só abre num toque — depois de um await o navegador bloqueia a janela
-  const [criado, setCriado] = useState<{ nome: string; convite: string | null; erroConvite: boolean } | null>(null);
+  // O link do convite já vem montado: o toque abre o e-mail ou o WhatsApp sem
+  // nenhum await antes (senão o navegador barra a janela)
+  const [criado, setCriado] = useState<{ nome: string; link: string | null } | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -88,6 +94,7 @@ export function NovoGrupoPage() {
         if (!vivo) return;
         if (d.nome) setMeuNome((atual) => atual || d.nome!);
         if (d.whatsapp) setMeuFone((atual) => atual || maskPhoneInput(d.whatsapp!));
+        setMeuEmail(d.email);
       })
       .catch(() => {
         /* sem rede: a pessoa digita */
@@ -114,10 +121,16 @@ export function NovoGrupoPage() {
     if (!isValidPhone(foneAdmin)) return setErro('Informe o seu WhatsApp com DDD.');
     if (nome.length < 2) return setErro('Dê um nome ao grupo.');
     const foneOutro = onlyDigits(outroFone);
-    const querOutro = comOutro && (outroNome.trim() || foneOutro);
+    const emailOutro = outroEmail.trim().toLowerCase();
+    const querOutro = comOutro && Boolean(outroNome.trim() || foneOutro || emailOutro);
     if (querOutro && outroNome.trim().length < 2) return setErro('Informe o nome do outro administrador.');
-    if (querOutro && !isValidPhone(foneOutro)) return setErro('Informe o WhatsApp do outro administrador com DDD.');
-    if (querOutro && foneOutro === foneAdmin) return setErro('O WhatsApp do outro administrador é igual ao seu.');
+    if (querOutro && !EMAIL.test(emailOutro))
+      return setErro('Informe o e-mail do outro administrador (o da conta Google).');
+    if (querOutro && meuEmail && emailOutro === meuEmail.toLowerCase())
+      return setErro('O e-mail do outro administrador é igual ao seu.');
+    if (querOutro && foneOutro && !isValidPhone(foneOutro))
+      return setErro('Confira o WhatsApp do outro administrador (com DDD) ou deixe em branco.');
+    if (querOutro && foneOutro && foneOutro === foneAdmin) return setErro('O WhatsApp do outro administrador é igual ao seu.');
     // O esporte define as posições do cadastro, as vagas e o jogo novo (e vai
     // para groups.sport em createGroup). Achado da jornada de 11/12/2026: sem
     // isso, o grupo de vôlei nascia com as posições do futebol.
@@ -125,7 +138,7 @@ export function NovoGrupoPage() {
     setBusy(true);
     setErro(null);
     try {
-      const { createGroup, criarConviteAdmin, salvarMeuNome } = await import('@/lib/cloud');
+      const { adminLink, createGroup, criarConviteAdmin, salvarMeuNome } = await import('@/lib/cloud');
       const g = await createGroup(tipoNovo, nome, tipoNovo === 'profissional' ? perfil : undefined, {
         nome: nomeAdmin,
         whatsapp: foneAdmin,
@@ -137,10 +150,10 @@ export function NovoGrupoPage() {
       if (!querOutro) return navigate(INICIO[tipoNovo], { replace: true });
       try {
         const c = await criarConviteAdmin(g.id);
-        setCriado({ nome: g.name, convite: c.token, erroConvite: false });
+        setCriado({ nome: g.name, link: adminLink(c.token) });
       } catch (err) {
         console.error('convite de administrador', err);
-        setCriado({ nome: g.name, convite: null, erroConvite: true });
+        setCriado({ nome: g.name, link: null });
       }
       setBusy(false);
     } catch (e) {
@@ -151,14 +164,17 @@ export function NovoGrupoPage() {
 
   if (criado) {
     const primeiroNome = outroNome.trim().split(/\s+/)[0];
-    async function mandarConvite() {
-      if (!criado?.convite) return;
-      const { adminLink } = await import('@/lib/cloud');
-      abrirWhatsappComTexto(
-        `🛡️ Olá, ${primeiroNome}! ${meuNome.trim().split(/\s+/)[0]} te convidou para administrar ${criado.nome} no TimeCerto.\n\nToque no link, entre com sua conta Google e aceite. O link vale para uma pessoa e por 48 horas.\n${adminLink(criado.convite)}`,
-        undefined,
-        onlyDigits(outroFone),
-      );
+    const eu = meuNome.trim().split(/\s+/)[0];
+    const texto = criado.link
+      ? `Olá, ${primeiroNome}! ${eu} te convidou para administrar ${criado.nome} no TimeCerto.\n\nToque no link, entre com a sua conta Google (${outroEmail.trim()}) e aceite. O link vale para uma pessoa e por 48 horas.\n${criado.link}`
+      : '';
+    const foneOutro = onlyDigits(outroFone);
+    function porEmail() {
+      const assunto = `Convite para administrar ${criado!.nome} no TimeCerto`;
+      window.location.href = `mailto:${encodeURIComponent(outroEmail.trim())}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
+    }
+    function porWhatsapp() {
+      abrirWhatsappComTexto(`🛡️ ${texto}`, undefined, foneOutro);
     }
     return (
       <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
@@ -167,16 +183,23 @@ export function NovoGrupoPage() {
           <Check size={26} />
         </span>
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink-50">{criado.nome} criado</h1>
-        {criado.convite ? (
+        {criado.link ? (
           <>
             <p className="mt-2 text-sm leading-relaxed text-ink-400">
-              Falta mandar o convite para <span className="text-ink-200">{outroNome.trim()}</span>. A pessoa entra com a
-              conta Google pelo link e vira administrador. O link vale para uma pessoa e por 48 horas.
+              Falta mandar o convite para <span className="text-ink-200">{outroNome.trim()}</span> (
+              {outroEmail.trim()}). A pessoa entra com a conta Google pelo link e vira administradora. O link vale
+              para uma pessoa e por 48 horas.
             </p>
-            <Button onClick={mandarConvite} className="mt-6 w-full">
-              <MessageCircle size={18} />
-              Mandar o convite no WhatsApp
+            <Button onClick={porEmail} className="mt-6 w-full">
+              <Mail size={18} />
+              Mandar o convite por e-mail
             </Button>
+            {foneOutro && (
+              <Button variant="secondary" onClick={porWhatsapp} className="mt-3 w-full">
+                <MessageCircle size={18} />
+                Mandar também no WhatsApp
+              </Button>
+            )}
           </>
         ) : (
           <p className="mt-2 text-sm leading-relaxed text-amber-300">
@@ -185,7 +208,7 @@ export function NovoGrupoPage() {
           </p>
         )}
         <Button
-          variant={criado.convite ? 'secondary' : 'primary'}
+          variant={criado.link ? 'ghost' : 'primary'}
           onClick={() => navigate(INICIO[tipoNovo], { replace: true })}
           className="mt-3 w-full"
         >
@@ -241,6 +264,15 @@ export function NovoGrupoPage() {
                 aria-label="Seu WhatsApp"
                 className={campo}
               />
+              {meuEmail && (
+                <div className="flex items-center gap-2 rounded-xl border border-ink-800 px-3 py-3">
+                  <Lock size={14} className="shrink-0 text-ink-500" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] text-ink-200">{meuEmail}</span>
+                    <span className="block text-[11px] text-ink-500">E-mail da sua conta Google: é por ele que você entra</span>
+                  </span>
+                </div>
+              )}
             </section>
             <section className="flex flex-col gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
               <p className="text-[15px] font-semibold text-ink-50">O grupo</p>
@@ -320,7 +352,7 @@ export function NovoGrupoPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-[15px] font-semibold text-ink-50">Outro administrador</p>
-                      <p className="mt-0.5 text-xs text-ink-500">Opcional. Recebe um convite pelo WhatsApp.</p>
+                      <p className="mt-0.5 text-xs text-ink-500">Opcional. Recebe o convite por e-mail (e no WhatsApp, se informar).</p>
                     </div>
                     <button
                       type="button"
@@ -328,6 +360,7 @@ export function NovoGrupoPage() {
                         setComOutro(false);
                         setOutroNome('');
                         setOutroFone('');
+                        setOutroEmail('');
                       }}
                       className="toque shrink-0 p-1 text-ink-500"
                       aria-label="Tirar o outro administrador"
@@ -344,10 +377,20 @@ export function NovoGrupoPage() {
                     className={campo}
                   />
                   <input
+                    value={outroEmail}
+                    onChange={(e) => setOutroEmail(e.target.value)}
+                    type="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    placeholder="E-mail da conta Google"
+                    aria-label="E-mail do outro administrador"
+                    className={campo}
+                  />
+                  <input
                     value={outroFone}
                     onChange={(e) => setOutroFone(maskPhoneInput(e.target.value))}
                     inputMode="tel"
-                    placeholder="WhatsApp com DDD"
+                    placeholder="WhatsApp com DDD (opcional)"
                     aria-label="WhatsApp do outro administrador"
                     className={campo}
                   />

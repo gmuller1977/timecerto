@@ -424,8 +424,10 @@ function nomeCurto(nome: string): string {
  * do Google, ou o que ele corrigiu) e o WhatsApp do grupo mais novo dele que
  * já tem um. Sem coluna nova: o telefone mora em groups.admin_whatsapp (044).
  */
-export async function meusDadosDeAdmin(): Promise<{ nome: string | null; whatsapp: string | null }> {
-  const eu = await uid();
+export async function meusDadosDeAdmin(): Promise<{ nome: string | null; whatsapp: string | null; email: string | null }> {
+  const { data: conta } = await db().auth.getUser();
+  if (!conta.user) throw new Error('Sem sessão');
+  const eu = conta.user.id;
   const [perfil, grupo] = await Promise.all([
     db().from('profiles').select('name').eq('id', eu).maybeSingle(),
     db()
@@ -440,6 +442,8 @@ export async function meusDadosDeAdmin(): Promise<{ nome: string | null; whatsap
   return {
     nome: (perfil.data?.name as string | null | undefined) ?? null,
     whatsapp: grupo.error ? null : ((grupo.data?.admin_whatsapp as string | null | undefined) ?? null),
+    // O e-mail é o da conta Google: é por ele que o administrador entra
+    email: conta.user.email ?? null,
   };
 }
 
