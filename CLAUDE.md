@@ -554,6 +554,23 @@ Mesma análise, aprovada pelo Guilherme ("pode seguir"). Só amador.
   mudou.
 - **Agenda no computador**: o próximo dia ocupa a linha inteira da grade.
 
+### Navegação, onda 3 (11/12/2026) — exceção do vôlei, só amador
+
+Liberada pelo Guilherme ("Pode"). O profissional e o scout pelo link não
+mudaram.
+
+- **Resultado do sorteio, um botão principal por vez**: no rodapé, antes de
+  publicar, "Placar" (secundário) + "Publicar e mandar" (abre o WhatsApp com
+  os times ANTES do await e publica no link); publicado, ou sem link (partida
+  rápida, jogo que não é o próximo), o rodapé vira "Começar o placar". No
+  corpo: "Copiar o texto", "Só publicar no link" e "Mandar de novo no
+  WhatsApp". "Refazer" com times já no link pede confirmação.
+- **Placar do amador**: "Finalizar" saiu do lado do "Desfazer" (que agora
+  ocupa o rodapé inteiro) e foi para o alto, junto dos ícones. Abre uma folha
+  do app com o placar ("Continuar marcando" em destaque). Antes não havia
+  confirmação nenhuma. Com o set terminado, "Próximo set" e "Finalizar jogo"
+  continuam lado a lado no rodapé, como antes.
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store

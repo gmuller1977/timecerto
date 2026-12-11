@@ -46,6 +46,9 @@ export function ScoreboardPage() {
   // Encerrar zera a partida no store. Sem esta trava, o redirecionamento
   // de segurança abaixo dispara antes da navegação e engole o resumo.
   const [leaving, setLeaving] = useState(false);
+  // Finalizar no meio do set pede confirmação numa folha do app (onda 3 da
+  // navegação, 11/12/2026, exceção do vôlei liberada pelo Guilherme, só amador)
+  const [confirmandoFim, setConfirmandoFim] = useState(false);
 
   if (!hydrated || (leaving && !live)) return null;
   if (!live) return link ? null : <Navigate to="/" replace />;
@@ -161,10 +164,21 @@ export function ScoreboardPage() {
             )}
             <button
               onClick={() => setShowSettings(true)}
-              className="p-1.5 text-ink-500"
+              className={cn('p-1.5 text-ink-500', !live.pro && 'toque')}
+              aria-label="Ajustes do placar"
             >
               <Settings2 size={20} />
             </button>
+            {/* Amador: "Finalizar" sai do lado do "Desfazer" e vem para o alto */}
+            {!live.pro && !current.finished && (
+              <button
+                onClick={() => setConfirmandoFim(true)}
+                className="toque ml-1 flex items-center gap-1 rounded-lg border border-ink-800 px-2 py-1 text-xs font-medium text-ink-400"
+              >
+                <Flag size={13} />
+                Finalizar
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -320,6 +334,7 @@ export function ScoreboardPage() {
               <Undo2 size={17} />
               Desfazer
             </button>
+            {(live.pro || link) && (
             <button
               onClick={handleFinish}
               className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-800 px-4 text-sm font-medium text-ink-400"
@@ -327,9 +342,41 @@ export function ScoreboardPage() {
               <Flag size={16} />
               {live.pro ? 'Encerrar' : 'Finalizar jogo'}
             </button>
+            )}
           </div>
         )}
       </div>
+
+      {confirmandoFim && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+          <div className="absolute inset-0 bg-black/70" onClick={() => setConfirmandoFim(false)} />
+          <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
+            <p className="text-[17px] font-semibold text-ink-50">Finalizar o jogo agora?</p>
+            <p className="mt-1 text-sm text-ink-400">
+              {live.teams[0].name} {current.scoreA} × {current.scoreB} {live.teams[1].name} no {live.sets.length}º set
+              {live.sets.length > 1 && ` · ${setsWon[0]} × ${setsWon[1]} em sets`}. O set em andamento entra como está.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                onClick={() => setConfirmandoFim(false)}
+                className="flex h-12 flex-1 items-center justify-center rounded-xl bg-brand-500 font-semibold text-ink-950"
+              >
+                Continuar marcando
+              </button>
+              <button
+                onClick={() => {
+                  setConfirmandoFim(false);
+                  handleFinish();
+                }}
+                className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-700 px-4 text-sm font-medium text-ink-200"
+              >
+                <Flag size={16} />
+                Finalizar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {pending && (
         <PointSheet

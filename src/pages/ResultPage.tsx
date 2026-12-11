@@ -61,6 +61,8 @@ export function ResultPage() {
   }
 
   function handleRedraw() {
+    // Times já no link: refazer muda o que a turma viu (onda 3 da navegação, 11/12/2026)
+    if ((publishedId || jogo?.timesPublicados) && !window.confirm('Os times já estão no link do grupo. Sortear de novo? Depois publique o novo sorteio.')) return;
     const next = drawTeams(presentes, settings);
     if (jogo) {
       const doJogo = { ...next, jogoId: jogo.id, eventId: jogo.remoteId };
@@ -83,6 +85,27 @@ export function ResultPage() {
   }
 
   // Carregado sob demanda: o cliente do Supabase não entra no pacote do placar
+  // Publicar e mandar no grupo, num toque só: o WhatsApp abre ANTES do await,
+  // senão o navegador barra a janela (mesma regra do convite)
+  function publicarEMandar() {
+    shareOnWhatsApp(text);
+    void handlePublish();
+  }
+
+  function comecarPlacar() {
+    if (!result) return;
+    const [a, b] = result.teams;
+    startMatch({
+      sport: result.sport,
+      jogoId: jogo?.id,
+      teams: [
+        { id: a.id, name: a.name, color: a.color, playerIds: a.players.map((p) => p.id) },
+        { id: b.id, name: b.name, color: b.color, playerIds: b.players.map((p) => p.id) },
+      ],
+    });
+    navigate('/placar');
+  }
+
   async function handlePublish() {
     if (!eventId || !result) return;
     setPublishing(true);
@@ -113,7 +136,7 @@ export function ResultPage() {
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-36 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-4">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(voltar)} className="p-1 text-ink-400" aria-label="Voltar ao jogo">
+          <button onClick={() => navigate(voltar)} className="toque p-1 text-ink-400" aria-label="Voltar ao jogo">
             <ArrowLeft size={22} />
           </button>
           <div>
@@ -202,73 +225,74 @@ export function ResultPage() {
         )}
       </div>
 
-      {eventId && (
+      {/*
+        Onda 3 da navegação (11/12/2026, exceção do vôlei liberada pelo
+        Guilherme): um botão principal por vez. Antes do link, "Publicar e
+        mandar no grupo"; publicado (ou sem link), o principal passa a ser
+        "Começar o placar", no rodapé, que antes ficava cinza e atrás dele.
+      */}
+      {eventId ? (
         <div className="mt-4">
-          <Button
-            size="lg"
-            className="w-full"
-            variant={published ? 'secondary' : 'primary'}
-            disabled={publishing || published}
-            onClick={handlePublish}
-          >
-            {published ? <Check size={19} /> : <Link2 size={19} />}
-            {publishing
-              ? 'Publicando…'
-              : published
-                ? 'Times publicados no link'
-                : publishedId
-                  ? 'Publicar o novo sorteio no link'
-                  : 'Publicar os times no link do grupo'}
-          </Button>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
+          {published && (
+            <p className="flex items-center gap-1.5 text-sm font-medium text-brand-300">
+              <Check size={16} />
+              Times publicados no link
+            </p>
+          )}
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
             {publishMsg ??
-              'Quem abrir o link de mensalistas ou de convidados vê os times, sem os níveis.'}
+              (published
+                ? 'Quem abrir o link de mensalistas ou de convidados já vê os times, sem os níveis.'
+                : '"Publicar e mandar" põe os times no link (sem os níveis) e abre o WhatsApp com eles prontos para o grupo.')}
           </p>
         </div>
-      )}
+      ) : null}
 
-      <Button
-        variant="secondary"
-        size="lg"
-        className="mt-4 w-full"
-        onClick={() => {
-          const [a, b] = result.teams;
-          startMatch({
-            sport: result.sport,
-            jogoId: jogo?.id,
-            teams: [
-              { id: a.id, name: a.name, color: a.color, playerIds: a.players.map((p) => p.id) },
-              { id: b.id, name: b.name, color: b.color, playerIds: b.players.map((p) => p.id) },
-            ],
-          });
-          navigate('/placar');
-        }}
-      >
-        <PlayCircle size={19} />
-        Começar o placar
-      </Button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="ghost" size="sm" className="border border-ink-800" onClick={handleCopy}>
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+          {copied ? 'Copiado' : 'Copiar o texto'}
+        </Button>
+        {(!eventId || published) && (
+          <Button variant="ghost" size="sm" className="border border-ink-800" onClick={() => shareOnWhatsApp(text)}>
+            <Share2 size={15} />
+            {eventId ? 'Mandar de novo no WhatsApp' : 'Enviar no WhatsApp'}
+          </Button>
+        )}
+        {eventId && !published && (
+          <Button variant="ghost" size="sm" className="border border-ink-800" disabled={publishing} onClick={() => void handlePublish()}>
+            <Link2 size={15} />
+            Só publicar no link
+          </Button>
+        )}
+      </div>
 
       <button
         onClick={() => setShowStars((v) => !v)}
-        className="mt-4 self-start text-xs font-medium text-ink-400"
+        className="mt-3 flex min-h-10 items-center self-start text-xs font-medium text-ink-400"
       >
         {showStars ? 'Ocultar' : 'Incluir'} níveis no texto compartilhado
       </button>
 
       <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
         <div className="mx-auto flex max-w-lg gap-2 md:max-w-3xl md:justify-end xl:max-w-5xl">
-          <Button
-            variant="secondary"
-            size="lg"
-            className="shrink-0"
-            onClick={handleCopy}
-          >
-            {copied ? <Check size={18} /> : <Copy size={18} />}
-          </Button>
-          <Button size="lg" className="flex-1 md:max-w-sm" onClick={() => shareOnWhatsApp(text)}>
-            <Share2 size={18} strokeWidth={2.5} />
-            Enviar no WhatsApp
-          </Button>
+          {eventId && !published ? (
+            <>
+              <Button size="lg" variant="secondary" className="shrink-0 px-4" onClick={comecarPlacar}>
+                <PlayCircle size={19} />
+                Placar
+              </Button>
+              <Button size="lg" className="flex-1 md:max-w-sm" disabled={publishing} onClick={publicarEMandar}>
+                <Share2 size={19} />
+                {publishing ? 'Publicando…' : publishedId ? 'Publicar de novo e mandar' : 'Publicar e mandar'}
+              </Button>
+            </>
+          ) : (
+            <Button size="lg" className="flex-1 md:max-w-sm" onClick={comecarPlacar}>
+              <PlayCircle size={19} />
+              Começar o placar
+            </Button>
+          )}
         </div>
       </div>
     </div>
