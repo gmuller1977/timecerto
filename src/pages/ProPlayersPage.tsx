@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
+import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { useAppStore } from '@/store/useAppStore';
 import { camposDoPro, comoPro } from '@/lib/pro';
 import { useNavigate } from 'react-router-dom';
@@ -67,20 +68,16 @@ export function ProPlayersPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-32">
-      <header className="safe-top flex items-start justify-between pt-6 pb-4">
+      <header className="safe-top flex flex-wrap items-start justify-between gap-3 pt-6 pb-4">
+        <GrupoNoCabecalho />
         <div className="flex items-start gap-2">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Atletas</h1>
-            {/* Em qual grupo se está (pedido do Guilherme, 30/09/2026) */}
-            {time?.name && (
-              <p className="mt-0.5 truncate text-sm font-semibold text-brand-300">
-                {time.name}
-                {time.ageGroup && time.naipe && (
-                  <span className="font-normal text-ink-400">
-                    {' '}
-                    · {AGE_GROUP_LABEL[time.ageGroup]} {NAIPE_LABEL[time.naipe]}
-                  </span>
-                )}
+            {/* O nome do grupo está no cartão "Grupo / Trocar" acima (11/12/2026);
+                aqui fica só a categoria e o naipe do time */}
+            {time?.ageGroup && time.naipe && (
+              <p className="mt-0.5 truncate text-sm text-ink-400">
+                {AGE_GROUP_LABEL[time.ageGroup]} {NAIPE_LABEL[time.naipe]}
               </p>
             )}
             <p className="mt-0.5 text-sm text-ink-400">

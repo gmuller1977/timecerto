@@ -135,7 +135,7 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
       </div>
       {/* O grupo, à mão em todas as abas (etapa 8) */}
       {/* No amador, o celular mostra o grupo no cabeçalho (GrupoNoCabecalho) */}
-      <FaixaDoGrupo className={mode === 'amador' ? 'hidden md:flex' : undefined} />
+      <FaixaDoGrupo className="hidden md:flex" />
       <div className="mx-auto flex h-16 max-w-lg md:mx-0 md:h-auto md:max-w-none md:flex-col md:gap-1 md:px-3 md:pt-3">
         {abasDo(mode).map((tab) => {
           const Icon = tab.icon;

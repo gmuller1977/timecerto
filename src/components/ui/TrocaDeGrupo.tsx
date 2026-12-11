@@ -7,7 +7,6 @@ import { useGrupoAtivo, useGruposGuardados } from '@/store/useGrupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
 import type { AppMode } from '@/types';
 import { cn } from '@/lib/utils';
-import { useAppStore } from '@/store/useAppStore';
 
 const INICIO: Record<AppMode, string> = { amador: '/amador', profissional: '/profissional/jogo' };
 const NOME_DO_TIPO: Record<AppMode, string> = { amador: 'Pelada', profissional: 'Time profissional' };
@@ -53,14 +52,14 @@ export function FaixaDoGrupo({ className }: { className?: string }) {
  * O grupo no alto das abas da pelada, no celular (análise de navegação,
  * 11/12/2026): a faixa em cima da barra de abas ocupava 37 px fixos em toda
  * tela para uma ação rara. No amador ela sai do rodapé do celular e o nome do
- * grupo vira esta linha tocável acima do título, que abre a mesma lista. No
- * profissional e no menu lateral (md+) a faixa continua como era.
+ * grupo vira esta linha tocável acima do título, que abre a mesma lista. Desde
+ * 11/12/2026 vale também no profissional; no menu lateral (md+) a faixa continua.
  */
 export function GrupoNoCabecalho() {
   const ativo = useGrupoAtivo();
-  const mode = useAppStore((s) => s.mode) ?? 'amador';
   const [aberta, setAberta] = useState(false);
-  if (!ativo || mode !== 'amador') return null;
+  // Profissional também (Guilherme, 11/12/2026): a troca fica em cima nos dois modos
+  if (!ativo) return null;
   return (
     <>
       <button
