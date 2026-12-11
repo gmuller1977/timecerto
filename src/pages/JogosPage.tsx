@@ -22,11 +22,11 @@ import {
   statusDoJogo,
   type StatusDoJogo,
 } from '@/lib/jogo';
-import { SPORTS, SPORT_LIST } from '@/lib/sports';
+import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { vagasDoJogo } from '@/lib/vagas';
 import { cn } from '@/lib/utils';
 import { usePlano, usePremium } from '@/store/usePlano';
-import type { Jogo, Player, SportId } from '@/types';
+import type { Jogo, Player, SportConfig, SportId } from '@/types';
 
 const fmtDia = (j: Jogo) =>
   new Date(`${j.date}T${j.time}`).toLocaleDateString('pt-BR', {
@@ -232,7 +232,12 @@ export function JogosPage() {
 
       {/* Filtros só quando há jogos para filtrar (jornada de 11/12/2026: com um jogo só, eram ruído) */}
       {migrado && (jogos.length >= 5 || filtrando) && !pro && (
-        <FiltroBar filtros={filtros} setFiltros={setFiltros} filtrando={filtrando} />
+        <FiltroBar
+          filtros={filtros}
+          setFiltros={setFiltros}
+          filtrando={filtrando}
+          esportes={esportesParaEscolher(...jogos.map((j) => j.sport))}
+        />
       )}
 
       {migrado && (
@@ -305,10 +310,13 @@ function FiltroBar({
   filtros,
   setFiltros,
   filtrando,
+  esportes,
 }: {
   filtros: Filtros;
   setFiltros: (f: Partial<Filtros>) => void;
   filtrando: boolean;
+  /** Só vôlei por enquanto (lib/sports); com um esporte só, os chips somem */
+  esportes: SportConfig[];
 }) {
   const chip = (ativo: boolean) =>
     cn(
@@ -319,11 +327,11 @@ function FiltroBar({
     'h-10 w-full rounded-lg border border-ink-800 bg-ink-950 px-2.5 text-xs text-ink-200 outline-none [color-scheme:dark]';
   return (
     <section className="mt-5" aria-label="Filtros">
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+      <div className={cn('no-scrollbar flex gap-1.5 overflow-x-auto', esportes.length < 2 && 'hidden')}>
         <button className={chip(!filtros.sport)} onClick={() => setFiltros({ sport: null })}>
           Todas
         </button>
-        {SPORT_LIST.map((s) => (
+        {esportes.map((s) => (
           <button
             key={s.id}
             className={chip(filtros.sport === s.id)}
@@ -334,7 +342,7 @@ function FiltroBar({
           </button>
         ))}
       </div>
-      <div className="mt-2 flex gap-2">
+      <div className={cn('flex gap-2', esportes.length > 1 && 'mt-2')}>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Dia</span>
           <input

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store/useAppStore';
 import { useJogoStore } from '@/store/useJogoStore';
 import { hoje } from '@/lib/jogo';
-import { SPORTS, SPORT_LIST } from '@/lib/sports';
+import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import type { Jogo, SportId } from '@/types';
 
@@ -40,6 +40,8 @@ export function FormJogo({
   const editarJogo = useJogoStore((s) => s.editarJogo);
   const vagasPadrao = (sp: SportId) => String(SPORTS[sp].defaultTeamSize * settings.numberOfTeams);
   const [sport, setSport] = useState<SportId>(jogo?.sport ?? (pro ? 'volei' : sportDoApp));
+  // Só vôlei por enquanto (lib/sports): com uma opção só, a escolha some
+  const [modalidades] = useState(() => esportesParaEscolher(jogo?.sport, sportDoApp));
   /*
    * Jogo novo repete o último (jornada de 11/12/2026): a turma joga no mesmo
    * dia da semana, horário e lugar, e o formulário voltava sempre para hoje,
@@ -214,10 +216,10 @@ export function FormJogo({
           </div>
         </div>
       )}
-      <div className={pro ? 'hidden' : undefined}>
+      <div className={pro || modalidades.length < 2 ? 'hidden' : undefined}>
         <span className="text-xs font-medium text-ink-400">Modalidade</span>
         <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Modalidade">
-          {SPORT_LIST.map((s) => (
+          {modalidades.map((s) => (
             <button
               key={s.id}
               type="button"

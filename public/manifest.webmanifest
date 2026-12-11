@@ -1,7 +1,7 @@
 {
-  "name": "TimeCerto — Sorteio de times",
+  "name": "TimeCerto — Vôlei organizado",
   "short_name": "TimeCerto",
-  "description": "Times equilibrados em segundos para futebol, vôlei e basquete.",
+  "description": "Lista, times equilibrados, placar, scout e caixa da sua turma de vôlei.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

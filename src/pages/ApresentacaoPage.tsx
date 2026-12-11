@@ -476,8 +476,8 @@ const PERGUNTAS: [string, string][] = [
     'Sim. Você convida outros administradores, e todos veem a mesma lista e o mesmo caixa.',
   ],
   [
-    'Serve para futebol e basquete?',
-    'Serve. A lista, o sorteio, o placar e o financeiro funcionam para os três esportes. O scout detalhado e o modo Profissional são do vôlei.',
+    'É só para vôlei?',
+    'Sim. O TimeCerto é feito para o vôlei: posições na quadra, levantador em cada time, placar por set e scout de verdade.',
   ],
   [
     'E se eu parar de pagar?',

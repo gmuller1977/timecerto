@@ -81,9 +81,10 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       mode: null,
-      sport: 'futebol',
+      // Só vôlei desde 11/12/2026 (lib/sports, ESPORTES_ATIVOS)
+      sport: 'volei',
       players: [],
-      settings: defaultSettings('futebol'),
+      settings: defaultSettings('volei'),
       lastResult: null,
       history: [],
       squads: [],

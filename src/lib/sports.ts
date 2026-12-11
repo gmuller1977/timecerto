@@ -53,6 +53,21 @@ export const SPORTS: Record<SportId, SportConfig> = {
 
 export const SPORT_LIST = Object.values(SPORTS);
 
+/**
+ * Esportes oferecidos para escolher (novo grupo, novo jogo, filtros). Desde
+ * 11/12/2026 o app foca só no vôlei, a pedido do Guilherme. Futebol e
+ * basquete continuam no código e nos dados: grupos e jogos antigos desses
+ * esportes seguem funcionando. Para voltar a oferecer, recoloque-os aqui.
+ */
+export const ESPORTES_ATIVOS: SportId[] = ['volei'];
+
+export const SPORT_LIST_ATIVOS = SPORT_LIST.filter((s) => ESPORTES_ATIVOS.includes(s.id));
+
+/** Os esportes ativos e, se não for um deles, o esporte já em uso (jogo ou grupo antigo) */
+export function esportesParaEscolher(...emUso: (SportId | null | undefined)[]) {
+  return SPORT_LIST.filter((s) => ESPORTES_ATIVOS.includes(s.id) || emUso.includes(s.id));
+}
+
 export function getSport(id: SportId): SportConfig {
   return SPORTS[id];
 }

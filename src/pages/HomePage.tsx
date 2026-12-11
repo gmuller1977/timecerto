@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useMatchStore } from '@/store/useMatchStore';
 import { ativarGrupo, sairDoGrupo } from '@/store/trocarGrupo';
 import { lerGrupoAtivo, lerGruposGuardados } from '@/lib/grupoAtivo';
-import { SPORT_LIST, SPORTS } from '@/lib/sports';
+import { ESPORTES_ATIVOS, SPORT_LIST_ATIVOS, SPORTS } from '@/lib/sports';
 import { situacaoDoPlano, type PlanoDoGrupo } from '@/lib/plano';
 import { hasSavedSession } from '@/lib/sessao';
 import type { MeuGrupo } from '@/lib/cloud';
@@ -33,7 +33,7 @@ const MODES: {
     detail:
       'Cadastre quem veio, sorteie times equilibrados por nível e posição, compartilhe no WhatsApp e acompanhe o placar.',
     icon: Shuffle,
-    sports: SPORT_LIST.map((s) => s.emoji).join(' '),
+    sports: SPORT_LIST_ATIVOS.map((s) => s.emoji).join(' '),
   },
   {
     id: 'profissional',
@@ -79,7 +79,9 @@ export function HomePage() {
   const [interesse] = useState(lerInteresse);
   const [tipoNovo, setTipoNovo] = useState<AppMode>(() => interesse ?? 'amador');
   // A página de vendas é do vôlei: quem veio por ela já chega com o vôlei marcado
-  const [esporteNovo, setEsporteNovo] = useState<SportId | null>(() => (interesse ? 'volei' : null));
+  const [esporteNovo, setEsporteNovo] = useState<SportId | null>(() =>
+    interesse ? 'volei' : ESPORTES_ATIVOS.length === 1 ? ESPORTES_ATIVOS[0] : null,
+  );
   const [nomeNovo, setNomeNovo] = useState('');
   // Do time (migração 024): o padrão de todo atleta novo
   const [perfil, setPerfil] = useState<{ ageGroup: AgeGroup | null; naipe: Naipe | null }>({
@@ -182,11 +184,11 @@ export function HomePage() {
                   </button>
                 ))}
               </div>
-              {tipoNovo === 'amador' && (
+              {tipoNovo === 'amador' && SPORT_LIST_ATIVOS.length > 1 && (
                 <div>
                   <p className="mb-1.5 text-xs text-ink-400">Esporte da turma</p>
                   <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Esporte da turma">
-                    {SPORT_LIST.map((sp) => (
+                    {SPORT_LIST_ATIVOS.map((sp) => (
                       <button
                         key={sp.id}
                         type="button"
