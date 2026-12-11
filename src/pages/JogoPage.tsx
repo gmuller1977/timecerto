@@ -330,7 +330,9 @@ function Pagina({
                   texto: 'Finalizar convocação',
                   icone: <ClipboardCheck size={19} />,
                   acao: () => setFinalizando(true),
-                  desabilitado: players.every((p) => !joga(dist.situacao.get(p.id))),
+                  // Não trava mais por ninguém ter confirmado (Guilherme, 11/12/2026):
+                  // aí a lista final sai com todos os convocados
+                  desabilitado: players.length === 0,
                 }
               : { texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
@@ -500,7 +502,12 @@ function Pagina({
       {finalizando && (
         <FinalizarConvocacaoSheet
           jogo={jogo}
-          atletas={players.filter((p) => joga(dist.situacao.get(p.id)))}
+          atletas={
+            players.some((p) => joga(dist.situacao.get(p.id)))
+              ? players.filter((p) => joga(dist.situacao.get(p.id)))
+              : players
+          }
+          ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
           onFechar={() => setFinalizando(false)}
           onFinalizar={(numeros) => {
             editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } });
@@ -1500,11 +1507,14 @@ function CancelarJogoSheet({
 function FinalizarConvocacaoSheet({
   jogo,
   atletas,
+  ninguemConfirmou,
   onFechar,
   onFinalizar,
 }: {
   jogo: Jogo;
   atletas: Player[];
+  /** Ninguém confirmou pelo link: a lista vem com todos os convocados */
+  ninguemConfirmou?: boolean;
   onFechar: () => void;
   onFinalizar: (numeros: Record<string, number | null>) => void;
 }) {
@@ -1561,8 +1571,10 @@ function FinalizarConvocacaoSheet({
           </button>
         </div>
         <p className="mb-3 text-xs leading-relaxed text-ink-400">
-          {lista.length === 1 ? '1 convocado confirmado' : `${lista.length} convocados confirmados`}. Confira o
-          número da camisa neste jogo e o CPF. Quem não confirmou fica fora.
+          {ninguemConfirmou
+            ? `Ninguém confirmou pelo link ainda: a lista sai com os ${lista.length} convocados.`
+            : `${lista.length === 1 ? '1 convocado confirmado' : `${lista.length} convocados confirmados`}. Quem não confirmou fica fora.`}{' '}
+          Confira o número da camisa neste jogo e o CPF.
         </p>
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
           <div className="flex flex-col">
