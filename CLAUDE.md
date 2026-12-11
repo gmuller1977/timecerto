@@ -486,7 +486,11 @@ acima no que diz do grátis e do limite de 20 mensalistas.
   Profissional (0, 1, até 3, mais de 3 → R$ 29,90/49,90/69,90;
   `preco_do_contrato`, `precoDoContrato`). Um Pix só, um vencimento só.
   `aplicar_contrato` estende `pago_ate` de todas as peladas e `vip_ate` dos
-  times mais antigos da faixa; nunca encurta uma data. Grupo além do contratado fica no teste e depois trava.
+  times da faixa; nunca encurta uma data. **Quais times ficam** é escolha do
+  dono (migração 054, `contratos.times_escolhidos`, `escolher_times_do_contrato`,
+  "Quais times ficam no plano" em Ajustes › Assinatura): os escolhidos
+  primeiro, depois os mais antigos, até a faixa (`times_cobertos`). Os de
+  fora mantêm a data que têm e, vencida (+ carência), ficam só para consulta. Grupo além do contratado fica no teste e depois trava.
 - **Ajustes › Assinatura** (era "Plano", pedido do Guilherme em 11/12/2026):
   plano contratado, valor, vencimento, dados do Pix, "Alterar plano" (a
   troca vale quando o comprovante do novo valor é aprovado) e, embaixo, o

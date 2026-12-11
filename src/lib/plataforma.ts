@@ -268,6 +268,8 @@ export interface MeuContrato {
   ate: string | null;
   peladasQueTenho: number;
   timesQueTenho: number;
+  /** Times do Profissional e quais o contrato cobre (054). Sem a 054, vazio */
+  times?: { id: string; nome: string; vipAte: string | null; coberto: boolean }[];
 }
 
 /** null = sem a 049 no banco */
@@ -278,6 +280,12 @@ export async function meuContrato(): Promise<MeuContrato | null> {
     throw error;
   }
   return data as MeuContrato;
+}
+
+/** O dono escolhe quais times ficam no plano (054). O limite é a faixa, aplicado no banco */
+export async function escolherTimesDoContrato(ids: string[]): Promise<void> {
+  const { error } = await db().rpc('escolher_times_do_contrato', { p_ids: ids });
+  if (error) throw new Error(semMigracao(error) ? 'Rode a migração 054 no SQL Editor.' : error.message);
 }
 
 export interface ComprovanteDaConta extends ComprovanteDoGrupo {

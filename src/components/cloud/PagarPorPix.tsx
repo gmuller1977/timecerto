@@ -3,10 +3,18 @@ import { AlertTriangle, Check, Copy, FileUp, Hourglass, XCircle } from 'lucide-r
 import { Button } from '@/components/ui/Button';
 import { cn, formatBRL } from '@/lib/utils';
 import { pixCopiaECola } from '@/lib/financeiro';
-import { FAIXAS_DO_CONTRATO, PRECO_DO_PLANO_CENTS, faixaPara, precoDoContrato, rotuloDaFaixa } from '@/lib/plano';
+import {
+  CARENCIA_DIAS,
+  FAIXAS_DO_CONTRATO,
+  PRECO_DO_PLANO_CENTS,
+  faixaPara,
+  precoDoContrato,
+  rotuloDaFaixa,
+} from '@/lib/plano';
 import {
   comprovantesDaConta,
   enviarComprovanteConta,
+  escolherTimesDoContrato,
   meuContrato,
   pixDaPlataforma,
   problemaDoArquivo,
@@ -234,7 +242,8 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
             <div className="mt-2 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
               <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-300" />
               <p className="text-xs leading-relaxed text-amber-100">
-                Você tem grupos que ficam de fora deste contrato: eles travam quando o teste acabar.
+                Você tem grupos que ficam de fora deste plano: eles ficam só para consulta quando a data que já têm
+                vencer. Nada se apaga.
               </p>
             </div>
           )}
@@ -269,6 +278,21 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
           Alterar plano
         </Button>
       )}
+
+      {/* Quais times ficam no plano (054) */}
+      {(() => {
+        const limite = alterando ? faixa : contrato.proFaixa;
+        const times = contrato.times ?? [];
+        if (limite === 99 || limite <= 0 || times.length <= limite) return null;
+        return (
+          <EscolhaDosTimes
+            key={`${limite}-${times.map((t) => t.coberto).join()}`}
+            times={times}
+            limite={limite}
+            aoSalvar={async () => setContrato(await meuContrato())}
+          />
+        );
+      })()}
 
       {/* Dados para pagamento */}
       <p className="mt-4 text-sm font-semibold text-ink-50">Dados para pagamento</p>
@@ -324,6 +348,104 @@ export function PagarPorPix({ groupId, souDono }: { groupId: string; pro?: boole
       <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
         O mês novo conta a partir do vencimento atual, ou de hoje se já venceu: pagar antes não faz perder dias.
       </p>
+    </div>
+  );
+}
+
+/**
+ * O dono escolhe quais times do Profissional ficam no plano (migração 054,
+ * pedido do Guilherme em 11/12/2026). Só aparece quando ele tem mais times
+ * que a faixa cobre. Os de fora mantêm a data que já têm e, depois dela (com
+ * a carência), ficam só para consulta.
+ */
+function EscolhaDosTimes({
+  times,
+  limite,
+  aoSalvar,
+}: {
+  times: NonNullable<MeuContrato['times']>;
+  limite: number;
+  aoSalvar: () => Promise<void>;
+}) {
+  const [marcados, setMarcados] = useState<string[]>(() =>
+    times
+      .filter((t) => t.coberto)
+      .map((t) => t.id)
+      .slice(0, limite),
+  );
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  function alternar(id: string) {
+    setMsg(null);
+    setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : m.length < limite ? [...m, id] : m));
+  }
+
+  async function salvar() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await escolherTimesDoContrato(marcados);
+      await aoSalvar();
+      setMsg('Escolha salva.');
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-ink-800 p-3">
+      <p className="text-sm font-semibold text-ink-50">Quais times ficam no plano</p>
+      <p className="mt-1 text-xs leading-relaxed text-ink-400">
+        Seu plano cobre {limite} {limite === 1 ? 'time' : 'times'} e você tem {times.length}. Marque os que continuam.
+        Os outros seguem normais até a data que já têm e depois ficam só para consulta. Nada se apaga.
+      </p>
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {times.map((t) => {
+          const marcado = marcados.includes(t.id);
+          const cheio = !marcado && marcados.length >= limite;
+          return (
+            <li key={t.id}>
+              <button
+                type="button"
+                disabled={cheio}
+                onClick={() => alternar(t.id)}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left active:scale-[0.99] disabled:opacity-50',
+                  marcado ? 'border-brand-500/60 bg-brand-500/10' : 'border-ink-700',
+                )}
+              >
+                <span
+                  className={cn(
+                    'flex size-5 shrink-0 items-center justify-center rounded-md border',
+                    marcado ? 'border-brand-400 bg-brand-500 text-ink-950' : 'border-ink-600',
+                  )}
+                >
+                  {marcado && <Check size={14} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-ink-100">{t.nome}</span>
+                  <span className="block text-[11px] text-ink-500">
+                    {marcado
+                      ? 'Fica no plano'
+                      : t.vipAte
+                        ? `Fica só para consulta depois de ${data(t.vipAte)}, mais ${CARENCIA_DIAS} dias de carência`
+                        : 'Fica só para consulta'}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-[11px] text-ink-500">
+        {marcados.length} de {limite} {limite === 1 ? 'escolhido' : 'escolhidos'}
+      </p>
+      <Button size="sm" className="mt-2 w-full" disabled={busy} onClick={salvar}>
+        {busy ? 'Salvando…' : 'Salvar escolha'}
+      </Button>
+      {msg && <p className="mt-1.5 text-xs text-ink-300">{msg}</p>}
     </div>
   );
 }
