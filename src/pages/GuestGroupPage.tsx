@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils';
 import { isValidPhone, maskPhoneInput, onlyDigits, whatsappTo } from '@/lib/phone';
 import { AvisoDoAtleta } from '@/components/cloud/Avisos';
 import { abrirWhatsappComTexto, ehAndroid, lembrarWhatsapp, whatsappPreferido } from '@/lib/whatsapp';
+import { LogoIcon } from '@/components/ui/Logo';
 
 /** Quem este aparelho é, por link. Conveniência — errar custa um toque. */
 const meKey = (code: string) => `timecerto:guest:${code.toUpperCase()}`;
@@ -1975,8 +1976,11 @@ function GuestLine({
 export function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-12">
-      <p className="safe-top pt-6 pb-4 text-sm font-bold tracking-tight text-ink-400">
-        Time<span className="text-brand-400">Certo</span>
+      <p className="safe-top flex items-center gap-1.5 pt-6 pb-4 text-sm font-bold tracking-tight text-ink-400">
+        <LogoIcon className="size-5" />
+        <span>
+          Time<span className="text-brand-400">Certo</span>
+        </span>
       </p>
       {children}
     </div>

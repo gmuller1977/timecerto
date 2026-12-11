@@ -3,6 +3,7 @@ import type { AppMode } from '@/types';
 import { FaixaDoGrupo } from '@/components/ui/TrocaDeGrupo';
 import { Settings, Users, Volleyball, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LogoIcon } from '@/components/ui/Logo';
 
 export type TabId = 'jogo' | 'elenco' | 'financeiro' | 'ajustes';
 
@@ -129,9 +130,7 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
       className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink-800 bg-ink-950/95 backdrop-blur md:inset-x-auto md:top-0 md:left-0 md:flex md:w-[var(--sidebar-w)] md:flex-col md:border-t-0 md:border-r md:bg-ink-950"
     >
       <div className="hidden items-center gap-2 px-5 pt-6 pb-4 md:flex">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-500 text-ink-950">
-          <Volleyball size={18} strokeWidth={2.4} />
-        </span>
+        <LogoIcon className="size-8" />
         <span className="text-lg font-bold tracking-tight text-ink-50">TimeCerto</span>
       </div>
       {/* O grupo, à mão em todas as abas (etapa 8) */}

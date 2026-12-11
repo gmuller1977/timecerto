@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { oauthError, useAuth } from '@/store/useAuth';
 import { codigosLembrados } from '@/lib/linksLembrados';
+import { LogoIcon } from '@/components/ui/Logo';
 
 /**
  * Login do administrador (amador) e do técnico (profissional), pela conta
@@ -80,6 +81,7 @@ export function LoginPage() {
       <div className="safe-top h-12 pt-4" />
 
       <main className="flex flex-1 flex-col justify-center pb-16">
+        <LogoIcon className="mx-auto mb-4 size-20" />
         <p className="text-center text-5xl font-extrabold tracking-tight text-ink-50">
           Time<span className="text-brand-400">Certo</span>
         </p>

@@ -20,6 +20,7 @@ import { codigosLembrados } from '@/lib/linksLembrados';
 import { hasSavedSession } from '@/lib/sessao';
 import { lembrarInteresse } from '@/lib/interesse';
 import type { AppMode } from '@/types';
+import { LogoIcon } from '@/components/ui/Logo';
 
 /**
  * Página de vendas (pedido do Guilherme em 10/12/2026): quem abre o app sem
@@ -62,8 +63,11 @@ export function ApresentacaoPage() {
       {/* Topo */}
       <header className="safe-top sticky top-0 z-20 border-b border-ink-800/60 bg-ink-950/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-3">
-          <p className="text-xl font-extrabold tracking-tight text-ink-50">
-            Time<span className="text-brand-400">Certo</span>
+          <p className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink-50">
+            <LogoIcon className="size-8" />
+            <span>
+              Time<span className="text-brand-400">Certo</span>
+            </span>
           </p>
           <div className="flex items-center gap-4">
             <button onClick={() => irPara('planos')} className="hidden text-sm font-semibold text-ink-300 sm:block">

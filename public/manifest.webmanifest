@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d1017",
-  "theme_color": "#0d1017",
+  "background_color": "#08142b",
+  "theme_color": "#08142b",
   "lang": "pt-BR",
   "categories": ["sports", "utilities"],
   "icons": [

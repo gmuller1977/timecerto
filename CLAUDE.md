@@ -57,6 +57,14 @@ Alias `@/` aponta para `src/`.
 
 ## Estado atual
 
+**Foco só no vôlei e marca nova (11/12/2026, pedido do Guilherme).** Futebol e
+basquete saíram das escolhas (novo grupo, novo jogo, filtros, página de vendas)
+por `ESPORTES_ATIVOS` em `lib/sports.ts`; código e dados ficam, grupos antigos
+seguem funcionando. Para voltar, recoloque os esportes ali. Cores: azul-marinho
+(`ink-*`) e laranja (`brand-*`) em `index.css`, inspiradas na bola de vôlei.
+Logo: bola laranja com costuras brancas no quadrado azul (`public/favicon.svg`,
+ícones PNG e `components/ui/Logo.tsx`). O PDF do scout manteve as cores dele.
+
 O app roda offline, em `localStorage`. **Desde 25/09/2026 ele abre no login**, como o
 FairSet (pedido do Guilherme): as telas do organizador exigem conta
 (`ExigeConta` em `App.tsx`). A guarda só olha se há sessão SALVA no aparelho,

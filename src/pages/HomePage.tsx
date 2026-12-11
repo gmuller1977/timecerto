@@ -11,6 +11,7 @@ import { hasSavedSession } from '@/lib/sessao';
 import type { MeuGrupo } from '@/lib/cloud';
 import type { AppMode } from '@/types';
 import { cn } from '@/lib/utils';
+import { LogoIcon } from '@/components/ui/Logo';
 
 const INICIO: Record<AppMode, string> = { amador: '/amador', profissional: '/profissional/jogo' };
 const NOME_DO_TIPO: Record<AppMode, string> = { amador: 'Pelada', profissional: 'Time profissional' };
@@ -120,8 +121,11 @@ export function HomePage() {
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
       <header className="safe-top flex items-start justify-between gap-3 pt-10 pb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Time<span className="text-brand-400">Certo</span>
+          <h1 className="flex items-center gap-2.5 text-3xl font-bold tracking-tight">
+            <LogoIcon className="size-9" />
+            <span>
+              Time<span className="text-brand-400">Certo</span>
+            </span>
           </h1>
           <p className="mt-1 text-sm text-ink-400">
             {carregando
