@@ -594,6 +594,18 @@ cancelar. Os outros aparelhos tiram o dia que sumiu da nuvem
 um cartão de largura inteira acima do título, com "Grupo", o nome e o botão
 "⇄ Trocar" (o "Maverick ▾" não se entendia, disse o Guilherme).
 
+### Lista de grupos depois do login (11/12/2026)
+
+Pedido do Guilherme ("após o login, aparecer os grupos cadastrados e cadastrar
+novo grupo"). O fluxo já existia (`/entrar` → `/modo`, `HomePage`); foi
+reforçado: abre com a lista guardada no aparelho (instantânea e sem rede) e a
+nuvem atualiza; sem lista guardada mostra "Carregando seus grupos" em vez dos
+dois tipos (parecia conta sem grupo). Cada grupo mostra o esporte, o papel e o
+selo do plano (`seloDoPlano`, de `situacaoDoPlano`: teste, ativo até, venceu,
+vencido). "Cadastrar novo grupo" é botão principal. No alto, a conta conectada
+e "Sair". `meusGrupos` passou a trazer `sport` e as datas do plano. Quem
+reabre o app com sessão continua indo direto ao último grupo (`AberturaPage`).
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store

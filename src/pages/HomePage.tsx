@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CategoriaENaipe } from '@/components/pro/CategoriaENaipe';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, ClipboardList, Plus, Radio, Shuffle } from 'lucide-react';
+import { Check, ChevronRight, ClipboardList, LogOut, Plus, Radio, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useMatchStore } from '@/store/useMatchStore';
 import { ativarGrupo, sairDoGrupo } from '@/store/trocarGrupo';
-import { lerGrupoAtivo } from '@/lib/grupoAtivo';
-import { SPORT_LIST } from '@/lib/sports';
+import { lerGrupoAtivo, lerGruposGuardados } from '@/lib/grupoAtivo';
+import { SPORT_LIST, SPORTS } from '@/lib/sports';
+import { situacaoDoPlano, type PlanoDoGrupo } from '@/lib/plano';
 import { hasSavedSession } from '@/lib/sessao';
 import type { MeuGrupo } from '@/lib/cloud';
 import type { AgeGroup, AppMode, Naipe, SportId } from '@/types';
@@ -59,7 +60,18 @@ export function HomePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const live = useMatchStore((s) => s.live);
-  const [grupos, setGrupos] = useState<MeuGrupo[] | null>(null);
+  // Abre com a última lista guardada no aparelho (instantâneo e sem rede); a
+  // nuvem atualiza logo depois. Sem lista guardada, "Carregando seus grupos"
+  // até a nuvem responder — antes a tela mostrava os dois tipos nesse meio
+  // tempo, e parecia que a conta não tinha grupo nenhum
+  const [comSessao] = useState(hasSavedSession);
+  const [grupos, setGrupos] = useState<MeuGrupo[] | null>(() => {
+    if (!comSessao) return null;
+    const guardados = lerGruposGuardados();
+    return guardados.length ? guardados : null;
+  });
+  const [semRede, setSemRede] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
   const [ativo] = useState(() => lerGrupoAtivo()?.id ?? null);
   // A faixa do grupo manda para cá com "criar" já aberto
   const [criando, setCriando] = useState(() => Boolean((location.state as { criar?: boolean } | null)?.criar));
@@ -78,18 +90,31 @@ export function HomePage() {
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!hasSavedSession()) return;
+    if (!comSessao) return;
     let vivo = true;
     import('@/lib/cloud')
       .then(({ meusGrupos }) => meusGrupos())
       .then((lista) => vivo && setGrupos(lista))
       .catch(() => {
-        /* sem rede: ficam os dois tipos */
+        // Sem rede: fica a lista guardada; sem ela, os dois tipos
+        if (vivo) setSemRede(true);
       });
+    // A conta que entrou, para quem tem mais de um Google saber em qual está
+    import('@/lib/supabase')
+      .then(({ supabase }) => supabase?.auth.getSession())
+      .then((r) => vivo && setEmail(r?.data.session?.user.email ?? null))
+      .catch(() => {});
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [comSessao]);
+
+  async function sair() {
+    if (!window.confirm('Sair da conta? Os dados continuam neste aparelho; para voltar, é só entrar de novo.')) return;
+    const { useAuth } = await import('@/store/useAuth');
+    await useAuth.getState().signOut();
+    navigate('/entrar', { replace: true });
+  }
 
   async function abrir(g: MeuGrupo) {
     setBusy(true);
@@ -128,6 +153,7 @@ export function HomePage() {
   }
 
   const temGrupos = grupos !== null && grupos.length > 0;
+  const carregando = comSessao && grupos === null && !semRede;
   // Conta sem grupo nenhum (e com rede): o primeiro passo é criar o grupo
   const primeiroGrupo = grupos !== null && grupos.length === 0;
 
@@ -230,10 +256,27 @@ export function HomePage() {
             Time<span className="text-brand-400">Certo</span>
           </h1>
           <p className="mt-1 text-sm text-ink-400">
-            {temGrupos ? 'Qual grupo você vai abrir?' : primeiroGrupo ? 'Crie o seu grupo para começar' : 'Como você joga hoje?'}
+            {carregando
+              ? 'Carregando seus grupos…'
+              : temGrupos
+                ? 'Seus grupos: escolha qual abrir'
+                : primeiroGrupo
+                  ? 'Crie o seu grupo para começar'
+                  : 'Como você joga hoje?'}
           </p>
         </div>
+        {comSessao && (
+          <button
+            onClick={sair}
+            className="toque mt-1 flex shrink-0 items-center gap-1.5 rounded-xl border border-ink-800 px-3 py-2 text-xs text-ink-400"
+            aria-label="Sair da conta"
+          >
+            <LogOut size={14} />
+            Sair
+          </button>
+        )}
       </header>
+      {email && <p className="-mt-3 mb-5 truncate text-xs text-ink-500">Conectado como {email}</p>}
 
       {live && (
         <button
@@ -252,11 +295,19 @@ export function HomePage() {
         </button>
       )}
 
-      {temGrupos ? (
+      {carregando ? (
+        <div className="flex flex-col gap-2" aria-busy="true">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-[68px] animate-pulse rounded-2xl border border-ink-800 bg-ink-900" />
+          ))}
+        </div>
+      ) : temGrupos ? (
         <>
           <div className="flex flex-col gap-2">
             {grupos.map((g) => {
               const Icon = g.mode === 'profissional' ? ClipboardList : Shuffle;
+              const esporte = g.mode === 'profissional' ? SPORTS.volei : g.sport ? SPORTS[g.sport] : null;
+              const selo = g.plano ? seloDoPlano(g.plano) : null;
               return (
                 <button
                   key={g.id}
@@ -267,14 +318,21 @@ export function HomePage() {
                     g.id === ativo ? 'border-brand-500/50' : 'border-ink-800',
                   )}
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-300">
-                    <Icon size={20} />
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-xl text-brand-300">
+                    {esporte ? <span aria-hidden>{esporte.emoji}</span> : <Icon size={20} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] font-semibold text-ink-50">{g.name}</span>
                     <span className="block text-xs text-ink-400">
-                      {NOME_DO_TIPO[g.mode]} · {g.papel === 'dono' ? 'você é o dono' : 'você é administrador'}
+                      {NOME_DO_TIPO[g.mode]}
+                      {g.mode === 'amador' && esporte ? ` de ${esporte.name.toLowerCase()}` : ''} ·{' '}
+                      {g.papel === 'dono' ? 'você é o dono' : 'você é administrador'}
                     </span>
+                    {selo && (
+                      <span className={cn('mt-1 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-medium', selo.classe)}>
+                        {selo.texto}
+                      </span>
+                    )}
                   </span>
                   {g.id === ativo ? (
                     <Check size={18} className="shrink-0 text-brand-400" />
@@ -289,13 +347,10 @@ export function HomePage() {
           {criando ? (
             formulario
           ) : (
-            <button
-              onClick={() => setCriando(true)}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink-700 py-3 text-sm font-medium text-ink-300"
-            >
-              <Plus size={16} />
-              Criar novo grupo
-            </button>
+            <Button onClick={() => setCriando(true)} className="mt-4 w-full">
+              <Plus size={18} />
+              Cadastrar novo grupo
+            </Button>
           )}
         </>
       ) : primeiroGrupo ? (
@@ -341,6 +396,33 @@ export function HomePage() {
       )}
     </div>
   );
+}
+
+/**
+ * A situação do plano de cada grupo na lista: quem administra vários vê de
+ * relance qual está para vencer ou travado, sem abrir um por um.
+ */
+function seloDoPlano(p: PlanoDoGrupo): { texto: string; classe: string } {
+  const s = situacaoDoPlano(p);
+  const data = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+  const dias = (n: number | null) => (n === 1 ? '1 dia' : `${n ?? 0} dias`);
+  const ok = 'bg-brand-500/10 text-brand-300';
+  const alerta = 'bg-amber-500/10 text-amber-300';
+  switch (s.tipo) {
+    case 'cortesia':
+      return { texto: 'Cortesia', classe: ok };
+    case 'teste':
+    case 'teste_vip':
+      return { texto: `Teste grátis: ${dias(s.dias)}`, classe: (s.dias ?? 0) <= 5 ? alerta : ok };
+    case 'pago':
+    case 'vip':
+      return { texto: `Plano ativo até ${data(s.ate)}`, classe: (s.dias ?? 0) <= 5 ? alerta : ok };
+    case 'carencia':
+      return { texto: `Venceu: trava em ${dias(s.dias)}`, classe: alerta };
+    default:
+      return { texto: 'Plano vencido: só consulta', classe: 'bg-red-500/10 text-red-300' };
+  }
 }
 
 /**

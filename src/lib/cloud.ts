@@ -243,22 +243,54 @@ export interface MeuGrupo {
   name: string;
   mode: AppMode;
   papel: 'dono' | 'administrador';
+  /** Esporte da pelada (groups.sport); o time profissional é sempre vôlei */
+  sport?: SportId | null;
+  /** Para a lista de grupos mostrar a situação do plano de cada um */
+  plano?: PlanoDoGrupo;
 }
+
+const MEUS_GRUPOS_COLS = 'id, name, mode, sport, teste_ate, pago_ate, cortesia, vip_ate, vip_teste_ate, created_at';
+type LinhaMeuGrupo = {
+  id: string;
+  name: string;
+  mode: string;
+  sport: string | null;
+  teste_ate: string | null;
+  pago_ate: string | null;
+  cortesia: boolean | null;
+  vip_ate: string | null;
+  vip_teste_ate: string | null;
+};
+const paraMeuGrupo = (g: LinhaMeuGrupo, papel: MeuGrupo['papel']): MeuGrupo => ({
+  id: g.id,
+  name: g.name,
+  mode: g.mode as AppMode,
+  papel,
+  sport: (g.sport as SportId | null) ?? null,
+  plano: {
+    testeAte: g.teste_ate,
+    pagoAte: g.pago_ate,
+    cortesia: Boolean(g.cortesia),
+    vipAte: g.vip_ate,
+    vipTesteAte: g.vip_teste_ate,
+    pro: g.mode === 'profissional',
+  },
+});
 
 export async function meusGrupos(): Promise<MeuGrupo[]> {
   const eu = await uid();
   const [donos, membros] = await Promise.all([
-    db().from('groups').select('id, name, mode, created_at').eq('owner_id', eu).order('created_at'),
+    db().from('groups').select(MEUS_GRUPOS_COLS).eq('owner_id', eu).order('created_at'),
     db().from('group_members').select('group_id').eq('user_id', eu).eq('role', 'organizador'),
   ]);
   if (donos.error) throw donos.error;
   if (membros.error) throw membros.error;
-  const lista: MeuGrupo[] = (donos.data ?? []).map((g) => ({ id: g.id, name: g.name, mode: g.mode as AppMode, papel: 'dono' }));
+  const lista: MeuGrupo[] = ((donos.data ?? []) as LinhaMeuGrupo[]).map((g) => paraMeuGrupo(g, 'dono'));
   const outros = (membros.data ?? []).map((m) => m.group_id).filter((id) => !lista.some((g) => g.id === id));
   if (outros.length) {
-    const { data, error } = await db().from('groups').select('id, name, mode').in('id', outros);
+    const { data, error } = await db().from('groups').select(MEUS_GRUPOS_COLS).in('id', outros);
     if (error) throw error;
-    lista.push(...(data ?? []).map((g) => ({ id: g.id, name: g.name, mode: g.mode as AppMode, papel: 'administrador' as const })));
+    lista.push(...((data ?? []) as LinhaMeuGrupo[]).map((g) => paraMeuGrupo(g, 'administrador')));
   }
   // Guardada no aparelho: a troca de grupo funciona sem rede
   guardarGrupos(lista);
