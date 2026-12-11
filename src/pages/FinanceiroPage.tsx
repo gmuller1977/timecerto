@@ -491,7 +491,7 @@ function Conteudo({
           {!novaCobranca && !soLeitura && (
             <button
               onClick={() => setNovaCobranca(true)}
-              className="flex items-center gap-1 text-xs font-medium text-brand-300"
+              className="-my-2 flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-brand-300 active:bg-ink-900"
             >
               <Plus size={14} />
               Nova cobrança
@@ -760,7 +760,7 @@ export function CobrarVarios({
                 setAlvo(null);
                 setCopiado(false);
               }}
-              className="p-1 text-ink-500"
+              className="toque p-1 text-ink-500"
               aria-label="Voltar"
             >
               <ChevronLeft size={16} />
@@ -1403,7 +1403,7 @@ function Despesas({
       <div className="mb-2 flex items-center justify-between">
         <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">Despesas do mês</p>
         {!nova && !soLeitura && (
-          <button onClick={() => setNova(true)} className="flex items-center gap-1 text-xs font-medium text-brand-300">
+          <button onClick={() => setNova(true)} className="-my-2 flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-brand-300 active:bg-ink-900">
             <Plus size={14} />
             Nova despesa
           </button>

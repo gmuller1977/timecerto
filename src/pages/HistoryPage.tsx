@@ -43,12 +43,13 @@ export function HistoryPage() {
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
         <button
           onClick={() => navigate(pro ? '/profissional/jogo' : '/amador')}
-          className="p-1 text-ink-400"
+          className="toque p-1 text-ink-400"
+          aria-label="Voltar à agenda"
         >
           <ArrowLeft size={22} />
         </button>
         <div>
-          <h1 className="text-xl font-bold">{pro ? 'Partidas' : 'Jogos'}</h1>
+          <h1 className="text-xl font-bold">{pro ? 'Partidas' : 'Histórico'}</h1>
           <p className="text-xs text-ink-400">
             {filtrando && doModo.length > 0
               ? `${matches.length} de ${doModo.length} no período`
@@ -157,7 +158,7 @@ export function HistoryPage() {
                 onClick={() => {
                   if (window.confirm(pro ? 'Apagar esta partida?' : 'Apagar este jogo?')) removeMatch(m.id);
                 }}
-                className="shrink-0 p-1.5 text-ink-700 hover:text-red-400"
+                className="toque shrink-0 p-1.5 text-ink-700 hover:text-red-400"
                 aria-label={pro ? 'Apagar partida' : 'Apagar jogo'}
               >
                 <Trash2 size={16} />

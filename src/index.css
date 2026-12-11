@@ -60,6 +60,21 @@ body {
   --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
 }
 
+/* Área de toque de pelo menos 44 px em botões de ícone, sem mudar o desenho
+   (análise de navegação, 11/12/2026: setas e lápis tinham 28 a 33 px) */
+.toque {
+  position: relative;
+}
+.toque::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
 /* A faixa do grupo em cima da barra (etapa 8): 2,25rem a mais */
 html[data-tabbar-grupo] {
   --tabbar-h: calc(6.25rem + env(safe-area-inset-bottom));

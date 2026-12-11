@@ -29,11 +29,12 @@ export function FaixaDoGrupo() {
     <>
       <button
         onClick={() => setAberta(true)}
-        className="mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left active:bg-ink-900 md:mx-3 md:h-11 md:w-auto md:max-w-none md:rounded-xl md:border md:border-ink-800 md:bg-ink-900 md:px-3 md:hover:border-ink-700"
+        className="mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left active:bg-ink-900 md:mx-3 md:h-auto md:min-h-11 md:py-2 md:w-auto md:max-w-none md:rounded-xl md:border md:border-ink-800 md:bg-ink-900 md:px-3 md:hover:border-ink-700"
         aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
       >
         <ArrowLeftRight size={14} className="shrink-0 text-brand-400" />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-100">{ativo.name ?? 'Grupo'}</span>
+        {/* No menu lateral o nome quebra em até duas linhas: cortado, "Vôlei da Turma do ..." não diz qual grupo é */}
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-100 md:line-clamp-2 md:whitespace-normal md:leading-snug">{ativo.name ?? 'Grupo'}</span>
         <span className="shrink-0 text-[11px] text-ink-500 md:hidden">trocar</span>
         <ChevronUp size={14} className="shrink-0 text-ink-500" />
       </button>

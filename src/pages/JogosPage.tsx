@@ -129,11 +129,12 @@ export function JogosPage() {
         </div>
         <button
           onClick={() => navigate('/historico')}
-          className="flex items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-300"
-          aria-label={pro ? 'Partidas' : 'Jogos'}
+          className="flex min-h-10 items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-300"
+          aria-label={pro ? 'Partidas' : 'Histórico das partidas'}
         >
           <History size={14} />
-          {pro ? 'Partidas' : 'Jogos'}
+          {/* "Histórico", não "Jogos": "jogo" já era o dia e a partida (análise de navegação, 11/12/2026) */}
+          {pro ? 'Partidas' : 'Histórico'}
           {matchCount > 0 && <span className="text-ink-500">{matchCount}</span>}
         </button>
       </header>
@@ -184,10 +185,10 @@ export function JogosPage() {
           />
         </section>
       ) : (
-        <div className="flex gap-2 md:max-w-xl">
+        <div className={cn('flex gap-2 md:max-w-xl', !pro && 'flex-col')}>
           <Button
             size="lg"
-            className="flex-1 whitespace-nowrap px-3"
+            className={cn('whitespace-nowrap px-3', pro ? 'flex-1' : 'w-full')}
             disabled={soConsulta}
             onClick={() => setCriando(true)}
           >
@@ -195,17 +196,16 @@ export function JogosPage() {
             {pro ? 'Novo jogo' : 'Novo dia de jogo'}
           </Button>
           {/* No time não há partida direta: o jogo é escalado */}
+          {/* Partida rápida embaixo, menor: lado a lado com o principal estourava os 390 px */}
           {!pro && (
-            <Button
-              variant="secondary"
-              size="lg"
-              className="shrink-0 px-4"
+            <button
               onClick={() => navigate('/partida')}
-              aria-label="Jogo direto, sem dia marcado"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-medium text-ink-300 active:bg-ink-900"
             >
-              <Swords size={18} />
-              Jogo direto
-            </Button>
+              <Swords size={16} className="text-ink-500" />
+              Partida rápida
+              <span className="text-ink-500">· sem lista nem sorteio</span>
+            </button>
           )}
         </div>
       )}
@@ -269,7 +269,7 @@ export function JogosPage() {
               <button
                 onClick={() => setVerAnteriores((v) => !v)}
                 disabled={filtrando}
-                className="flex w-full items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-500 uppercase"
+                className="-my-2 flex min-h-11 w-full items-center gap-1.5 text-[11px] font-semibold tracking-wide text-ink-500 uppercase"
                 aria-expanded={mostraAnteriores}
               >
                 {!filtrando && (

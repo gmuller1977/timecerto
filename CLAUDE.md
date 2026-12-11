@@ -513,6 +513,25 @@ administrador de vôlei amador (relatório no projeto).
   esgotadas, "Entrar na fila". Jogo novo repete horário e local do último,
   uma semana depois. Filtros da Agenda só com 5 jogos ou mais.
 
+### Navegação, onda 1 (11/12/2026)
+
+Da análise de navegação pedida pelo Guilherme (relatório no projeto). Só
+amador; o profissional e as telas congeladas do vôlei não mudaram.
+
+- **Vocabulário**: "dia de jogo" é o evento com lista; "partida" é o placar.
+  O botão do alto da Agenda e a tela de histórico viraram "Histórico"; a
+  sub-aba do dia de jogo, "Partidas"; "Jogo direto" virou "Partida rápida"
+  (embaixo do "Novo dia de jogo", que ocupa a largura toda: lado a lado
+  estourava os 390 px).
+- **Área de toque de 44 px** com a classe `.toque` (index.css): aumenta só a
+  área clicável, não o desenho. Usada nas setas de voltar, lápis, atualizar e
+  apagar. "Nova cobrança", "Nova despesa", "Anteriores" e "Reabrir a lista"
+  ganharam altura de botão; "Reabrir a lista" é um botão com contorno, longe
+  dos convites (a confirmação continua).
+- Estrelas do cadastro rápido de Atletas com 24 px. No menu lateral o nome do
+  grupo quebra em até duas linhas. O link do jogador diz que os times
+  aparecem quando o organizador "publicar".
+
 ### Multi-grupo (etapa 8, 30/09/2026)
 
 O aparelho guarda um GRUPO ATIVO (`timecerto:grupo-ativo`) e cada store

@@ -750,7 +750,7 @@ export function GuestGroupPage() {
               <Lock size={15} className="shrink-0 text-ink-500" />
               {event.teams
                 ? 'Lista fechada. Os times estão abaixo.'
-                : 'Lista fechada. Os times aparecem aqui assim que o organizador sortear.'}
+                : 'Lista fechada. Os times aparecem aqui assim que o organizador publicar.'}
             </p>
           )}
 

@@ -1,7 +1,7 @@
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellOff, BellRing, ChevronRight, Send, Lock, MessageCircle, RefreshCw, SkipForward } from 'lucide-react';
+import { Bell, BellOff, BellRing, ChevronRight, Send, Lock, LockOpen, MessageCircle, RefreshCw, SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/store/useAuth';
 import { useJogoStore } from '@/store/useJogoStore';
@@ -242,7 +242,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
             <button
               onClick={refresh}
               disabled={busy}
-              className="-mr-1 p-1 text-ink-500"
+              className="toque -mr-1 p-1 text-ink-500"
               aria-label="Atualizar respostas"
             >
               <RefreshCw size={15} className={busy ? 'animate-spin' : ''} />
@@ -309,13 +309,18 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
                 As respostas dos links entram na lista de confirmados e atualizam sozinhas.
               </p>
-              <button
+              {/* Ação que desfaz (reabrir tira os times do link): botão de verdade, separado dos
+                  convites, e não um link de 16 px colado neles (análise de navegação, 11/12/2026) */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2 border border-ink-800"
                 onClick={toggleList}
                 disabled={busy}
-                className="mt-1 text-xs text-ink-500 underline"
               >
+                {jogo.listaFechada ? <LockOpen size={15} /> : <Lock size={15} />}
                 {jogo.listaFechada ? 'Reabrir a lista' : 'Fechar a lista sem sortear'}
-              </button>
+              </Button>
               {comAviso.size > 0 && <AvisarInscritos group={group} quantos={comAviso.size} />}
             </>
           )}

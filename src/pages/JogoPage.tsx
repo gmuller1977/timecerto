@@ -331,7 +331,7 @@ function Pagina({
       <header className="safe-top flex items-start gap-2 pt-6 pb-3">
         <button
           onClick={() => navigate(pro ? '/profissional/jogo' : '/amador')}
-          className="-ml-1 p-1 pt-0.5 text-ink-400"
+          className="toque -ml-1 p-1 pt-0.5 text-ink-400"
           aria-label="Voltar aos jogos"
         >
           <ArrowLeft size={22} />
@@ -361,7 +361,7 @@ function Pagina({
         {jogo.status === 'aberto' && (
           <button
             onClick={() => setEditando((v) => !v)}
-            className="shrink-0 rounded-lg border border-ink-800 p-2 text-ink-400"
+            className="toque shrink-0 rounded-lg border border-ink-800 p-2 text-ink-400"
             aria-label="Editar jogo"
           >
             <Pencil size={15} />
@@ -507,7 +507,7 @@ function Pagina({
               aba === a.id ? 'border-brand-500 bg-brand-500/15 text-brand-300' : 'border-ink-800 bg-ink-950 text-ink-400',
             )}
           >
-            {a.id === 'partidas' && !pro ? 'Jogos' : a.label}
+            {a.label}
             {a.id === 'partidas' && partidas.length > 0 && <span className="ml-1 font-normal opacity-70">{partidas.length}</span>}
           </button>
         ))}
@@ -596,9 +596,9 @@ function Pagina({
           {jogo.status === 'aberto' && !pro && (
             <button
               onClick={() => navigate(`/partida?jogo=${jogo.id}`)}
-              className="mt-1 self-start text-xs text-ink-500 underline"
+              className="mt-1 flex min-h-11 items-center self-start text-xs text-ink-500 underline"
             >
-              Jogo direto, sem sorteio
+              Partida rápida, sem sorteio
             </button>
           )}
         </section>
