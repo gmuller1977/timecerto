@@ -273,6 +273,8 @@ export interface DrawResult {
    * saiu do cartão Próximo jogo — é o que permite publicar os times no link dele.
    */
   eventId?: string;
+  /** "Fechar times" (13/12/2026): times travados; nulo/ausente = abertos para trocar */
+  fechadoEm?: string | null;
   /** Jogo (id LOCAL) a que o sorteio pertence */
   jogoId?: string;
 }

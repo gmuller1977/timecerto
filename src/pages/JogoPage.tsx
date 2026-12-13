@@ -14,6 +14,7 @@ import {
   UserCheck,
   ChevronRight,
   Flag,
+  Lock,
   MapPin,
   MessageCircle,
   Pencil,
@@ -2290,6 +2291,24 @@ function PassoAPasso({
             {s.bench.length > 0 && (
               <p className="text-xs text-ink-400">Reservas: {s.bench.map((p) => nomeDeExibicao(p)).join(' · ')}</p>
             )}
+            {/* Fechar times (pedido do Guilherme, 13/12/2026): trava os times; trocar e
+                sortear de novo só depois de reabrir. A marca viaja dentro do sorteio */}
+            {s.fechadoEm ? (
+              <div className="flex items-center gap-2 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5">
+                <Lock size={15} className="shrink-0 text-brand-300" />
+                <span className="min-w-0 flex-1 text-sm font-medium text-brand-100">Times fechados</span>
+                <button
+                  onClick={() => {
+                    if (!window.confirm('Reabrir os times? Dá para trocar jogadores ou sortear de novo.')) return;
+                    useJogoStore.getState().guardarSorteio(jogo.id, { ...s, fechadoEm: null });
+                  }}
+                  className="toque shrink-0 text-xs font-medium text-brand-300 underline"
+                >
+                  Reabrir
+                </button>
+              </div>
+            ) : (
+            <>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="secondary" size="sm" onClick={() => navigate(`/resultado?jogo=${jogo.id}`)}>
                 <Users size={15} />
@@ -2307,6 +2326,15 @@ function PassoAPasso({
                 </Button>
               )}
             </div>
+            <Button
+              className="w-full"
+              onClick={() => useJogoStore.getState().guardarSorteio(jogo.id, { ...s, fechadoEm: new Date().toISOString() })}
+            >
+              <Lock size={16} />
+              Fechar times
+            </Button>
+            </>
+            )}
             {comWhatsapp && (
               <section className="mt-3 rounded-xl border border-ink-800 bg-ink-900 px-3 py-3">
                 <p className="flex items-center gap-2 text-sm font-semibold text-ink-50">
@@ -2438,7 +2466,7 @@ function PassoAPasso({
         titulo={TITULO_DA_ETAPA.sorteio}
         resumo={
           comTimes
-            ? `${nomesDosTimes} · ${s!.teams[0].players.length} por time${jogo.timesPublicados ? ' · no WhatsApp' : ''}`
+            ? `${nomesDosTimes} · ${s!.teams[0].players.length} por time${s?.fechadoEm ? ' · fechados' : ''}${jogo.timesPublicados ? ' · no WhatsApp' : ''}`
             : 'Fecha a lista, sorteia e manda os times no WhatsApp'
         }
         estado={e2}
