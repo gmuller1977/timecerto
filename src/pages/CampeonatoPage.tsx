@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Trophy } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Trophy, Users } from 'lucide-react';
+import { ConvocacaoSheet } from '@/pages/JogoPage';
+import { useAppStore } from '@/store/useAppStore';
+import { nomeDeExibicao } from '@/lib/nome';
 import { useJogoStore } from '@/store/useJogoStore';
 import { usePremium } from '@/store/usePlano';
 import { Button } from '@/components/ui/Button';
@@ -36,6 +39,14 @@ function semanaDepois(v: string): string {
 export function CampeonatoPage() {
   const navigate = useNavigate();
   const criarJogo = useJogoStore((s) => s.criarJogo);
+  const editarJogo = useJogoStore((s) => s.editarJogo);
+  const responder = useJogoStore((s) => s.responder);
+  const cadastro = useAppStore((s) => s.players);
+  // Campeonato geralmente são os mesmos convocados (Guilherme, 13/12/2026):
+  // escolhidos uma vez aqui, valem para todos os jogos da tabela
+  const [convocados, setConvocados] = useState<string[]>([]);
+  const [pedirConfirmacao, setPedirConfirmacao] = useState(true);
+  const [convocando, setConvocando] = useState(false);
   const jogos = useJogoStore((s) => s.jogos);
   const premium = usePremium();
 
@@ -76,7 +87,7 @@ export function CampeonatoPage() {
     }
     const ordenadas = [...linhas].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
     for (const l of ordenadas) {
-      criarJogo({
+      const j = criarJogo({
         sport: 'volei',
         date: l.date,
         time: l.time,
@@ -88,6 +99,10 @@ export function CampeonatoPage() {
         campeonato: nome.trim(),
         adversario: l.adversario.trim() || null,
       });
+      if (entrada === 'convocacao' && convocados.length) {
+        editarJogo(j.id, { convocados });
+        if (!pedirConfirmacao) for (const id of convocados) responder(j.id, id, 'confirmado');
+      }
     }
     navigate('/profissional/jogo');
   }
@@ -143,9 +158,47 @@ export function CampeonatoPage() {
           </button>
         ))}
       </div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
-        Vale para todos os jogos da tabela. A convocação de cada jogo é feita na página dele.
-      </p>
+      {entrada === 'convocacao' ? (
+        <div className="mt-3 rounded-2xl border border-ink-800 bg-ink-900 p-3">
+          <p className="text-sm font-semibold text-ink-50">
+            {convocados.length === 0
+              ? 'Convocados do campeonato'
+              : `${convocados.length} ${convocados.length === 1 ? 'convocado' : 'convocados'} para todos os jogos`}
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-400">
+            {convocados.length === 0
+              ? 'Escolha uma vez e vale para todos os jogos da tabela. Dá para mudar em cada jogo depois.'
+              : cadastro
+                  .filter((p) => convocados.includes(p.id))
+                  .map((p) => nomeDeExibicao(p))
+                  .join(', ')}
+          </p>
+          {convocados.length > 0 && (
+            <p className="mt-1 text-[11px] text-ink-500">
+              {pedirConfirmacao ? 'Cada convocado confirma presença pelo link' : 'Os convocados já entram confirmados'}
+            </p>
+          )}
+          <Button variant="secondary" className="mt-3 w-full" onClick={() => setConvocando(true)}>
+            <Users size={17} />
+            {convocados.length === 0 ? 'Convocar atletas' : 'Mudar convocação'}
+          </Button>
+        </div>
+      ) : (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
+          Vale para todos os jogos da tabela: a lista fica aberta e o atleta se inscreve pelo link.
+        </p>
+      )}
+      {convocando && (
+        <ConvocacaoSheet
+          jogo={{ convocados, confirmations: [] }}
+          onFechar={() => setConvocando(false)}
+          onSalvar={(ids, pedir) => {
+            setConvocados(ids);
+            setPedirConfirmacao(pedir);
+            setConvocando(false);
+          }}
+        />
+      )}
 
       <p className="mt-6 mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">
         Jogos · {linhas.length}

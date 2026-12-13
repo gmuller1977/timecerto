@@ -1124,21 +1124,42 @@ function Confirmados({
 
   const onToggle = (id: string) => editavel && alternar(jogo.id, id);
 
+  // Os jogos seguintes do mesmo campeonato que ainda aceitam a convocação
+  const todosOsJogos = useJogoStore((s) => s.jogos);
+  const proximosDoCampeonato = jogo.campeonato
+    ? todosOsJogos
+        .filter(
+          (j) =>
+            j.id !== jogo.id &&
+            j.campeonato === jogo.campeonato &&
+            j.status === 'aberto' &&
+            j.convocados != null &&
+            !j.convocacaoFinal &&
+            `${j.date}T${j.time}` > `${jogo.date}T${jogo.time}`,
+        )
+        .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))
+    : [];
+
   const blocoConvocacao = convocacao && (
     <>
       {convocando && (
         <ConvocacaoSheet
           jogo={jogo}
           onFechar={() => setConvocando(false)}
-          onSalvar={(ids, pedirConfirmacao) => {
-            // Mexer na convocação desfaz a finalização: a lista final muda
-            editarJogo(jogo.id, { convocados: ids, convocacaoFinal: null });
-            // Sem pedir confirmação (11/12/2026): o técnico decide, e os
-            // escolhidos já entram confirmados
-            if (!pedirConfirmacao) {
-              for (const id of ids) {
-                const c = jogo.confirmations.find((x) => x.playerId === id);
-                if (c?.status !== 'confirmado') responder(jogo.id, id, 'confirmado');
+          proximos={proximosDoCampeonato.length}
+          onSalvar={(ids, pedirConfirmacao, nosProximos) => {
+            // Campeonato (13/12/2026): a mesma convocação nos jogos seguintes
+            const alvos = [jogo, ...(nosProximos ? proximosDoCampeonato : [])];
+            for (const j of alvos) {
+              // Mexer na convocação desfaz a finalização: a lista final muda
+              editarJogo(j.id, { convocados: ids, convocacaoFinal: null });
+              // Sem pedir confirmação (11/12/2026): o técnico decide, e os
+              // escolhidos já entram confirmados
+              if (!pedirConfirmacao) {
+                for (const id of ids) {
+                  const c = j.confirmations.find((x) => x.playerId === id);
+                  if (c?.status !== 'confirmado') responder(j.id, id, 'confirmado');
+                }
               }
             }
             setConvocando(false);
@@ -1681,16 +1702,21 @@ function Estatistica({ jogo, partidas, players }: { jogo: Jogo; partidas: Return
  * técnico marca, um a um, quem do elenco vai para este jogo. Só os
  * convocados aparecem no jogo e no link (migração 053).
  */
-function ConvocacaoSheet({
+export function ConvocacaoSheet({
   jogo,
   onFechar,
   onSalvar,
+  proximos = 0,
 }: {
-  jogo: Jogo;
+  jogo: Pick<Jogo, 'convocados' | 'confirmations'>;
   onFechar: () => void;
-  onSalvar: (ids: string[], pedirConfirmacao: boolean) => void;
+  onSalvar: (ids: string[], pedirConfirmacao: boolean, nosProximos: boolean) => void;
+  /** Jogos seguintes do mesmo campeonato, ainda sem convocação finalizada */
+  proximos?: number;
 }) {
   const cadastro = useAppStore((s) => s.players);
+  // Campeonato: geralmente são os mesmos convocados (Guilherme, 13/12/2026)
+  const [nosProximos, setNosProximos] = useState(true);
   // Pedir confirmação (padrão): o atleta confirma no link. Desligado, os
   // convocados já entram confirmados (pedido do Guilherme, 11/12/2026)
   const [pedirConfirmacao, setPedirConfirmacao] = useState(true);
@@ -1821,6 +1847,23 @@ function ConvocacaoSheet({
             aria-label="Pedir confirmação dos atletas"
           />
         </label>
+        {proximos > 0 && (
+          <label className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
+            <span>
+              <span className="block text-[14px] text-ink-50">Usar nos próximos jogos do campeonato</span>
+              <span className="block text-[11px] text-ink-500">
+                {proximos === 1 ? 'Mais 1 jogo' : `Mais ${proximos} jogos`} sem convocação finalizada
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={nosProximos}
+              onChange={(e) => setNosProximos(e.target.checked)}
+              className="size-5 shrink-0 accent-brand-500"
+              aria-label="Usar nos próximos jogos do campeonato"
+            />
+          </label>
+        )}
         {tiradosQueConfirmaram > 0 && (
           <p className="mt-3 text-xs leading-relaxed text-amber-200">
             {tiradosQueConfirmaram === 1
@@ -1834,7 +1877,9 @@ function ConvocacaoSheet({
           </Button>
           <Button
             className="flex-1"
-            onClick={() => onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id), pedirConfirmacao)}
+            onClick={() =>
+              onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id), pedirConfirmacao, proximos > 0 && nosProximos)
+            }
           >
             Salvar convocação
           </Button>

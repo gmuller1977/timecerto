@@ -640,7 +640,14 @@ da 053 (42703) e o envio só ignora os campos.
   campeonato, Convocação/Convite (vale para todos) e as linhas
   (adversário, data, horário, local); "Adicionar jogo" repete horário e
   local e põe a data uma semana depois. "Criar N jogos" cria cada linha como
-  jogo do tipo Campeonato, sem diária.
+  jogo do tipo Campeonato, sem diária. **Convocados do campeonato**
+  (Guilherme: "campeonato geralmente são os mesmos atletas convocados"): na
+  Convocação, a tela abre a mesma `ConvocacaoSheet` (exportada de `JogoPage`)
+  e os escolhidos valem para todos os jogos criados (com ou sem pedir
+  confirmação).
+- Na convocação de um jogo com campeonato, a folha mostra "Usar nos próximos
+  jogos do campeonato" (ligado): aplica a mesma lista aos jogos seguintes do
+  mesmo campeonato, abertos, com convocação e ainda não finalizados.
 - `FormJogo` (pro): "Adversário" no amistoso e no campeonato, "Nome do
   campeonato" no campeonato; treino limpa os dois.
 - A Agenda mostra "× Adversário · Campeonato" no cartão; o cabeçalho do jogo,
