@@ -1,4 +1,5 @@
 import { iconeDoTipo } from '@/lib/listaDoJogo';
+import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
@@ -6,6 +7,8 @@ import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from '
 import {
   ArrowLeft,
   Ban,
+  CalendarDays,
+  Clock,
   BellRing,
   Check,
   UserCheck,
@@ -155,6 +158,7 @@ function Pagina({
   const live = useMatchStore((s) => s.live);
   const matches = useMatchStore((s) => s.matches);
   const startMatch = useMatchStore((s) => s.startMatch);
+  const grupoAtivo = useGrupoAtivo();
   const [editando, setEditando] = useState(false);
   // Time profissional sem VIP (migração 037): só consulta — não escala
   const premium = usePremium();
@@ -466,6 +470,56 @@ function Pagina({
   );
 
   // ── Página de uma etapa: cabeçalho próprio e só o conteúdo dela ──
+  /*
+   * Lista de espera dos convidados (pedido do Guilherme, 13/12/2026: "o promover
+   * deve ser 'lista de espera' com um seletor"). Ligado: só mensalista tem vaga e
+   * os convidados esperam (a fase "mensalistas" da migração 028), até a hora do
+   * padrão do grupo ou até desligar. Desligado: sem promoção, a regra de sempre
+   * (convidado entra na fila por ordem de chegada, se houver vaga).
+   * Desligar apaga `promoverEm` em vez de gravar `promovidoEm`, porque o banco
+   * não deixa desfazer `promovido_em` (salvar_jogos faz coalesce) e o seletor
+   * precisa poder religar.
+   */
+  const mostraSeletorDeEspera =
+    !pro && jogo.status === 'aberto' && !jogo.listaFechada && inicioDo(jogo) > Date.now();
+  const esperaLigada = fase.tipo === 'mensalistas';
+  function trocarEspera() {
+    if (esperaLigada) {
+      if (!window.confirm('Desligar a lista de espera? Os convidados entram na lista pela ordem de inscrição, se houver vaga.')) return;
+      editarJogo(jogo.id, { promoverEm: null });
+      return;
+    }
+    if (jogo.promovidoEm) {
+      window.alert('Os convidados deste dia já foram liberados e não dá para voltar a lista de espera.');
+      return;
+    }
+    const futura = jogo.promoverEm && new Date(jogo.promoverEm).getTime() > Date.now();
+    editarJogo(jogo.id, { promoverEm: futura ? jogo.promoverEm : new Date(inicioDo(jogo)).toISOString() });
+  }
+  const seletorDeEspera = mostraSeletorDeEspera ? (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={esperaLigada}
+      onClick={trocarEspera}
+      className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-3 py-3 text-left"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-ink-50">Lista de espera</span>
+        <span className="mt-0.5 block text-xs leading-snug text-ink-400">
+          {esperaLigada
+            ? fase.tipo === 'mensalistas' && jogo.promoverEm && new Date(jogo.promoverEm).getTime() < inicioDo(jogo)
+              ? `Ligada: convidados esperam; entram ${fase.quando}, ou quando você desligar.`
+              : 'Ligada: convidados esperam até você desligar. Mensalista confirma direto.'
+            : 'Desligada: convidado entra na lista sem espera, pela ordem de inscrição, se houver vaga.'}
+        </span>
+      </span>
+      <span className={cn('relative inline-block h-6 w-11 shrink-0 rounded-full transition-colors', esperaLigada ? 'bg-brand-500' : 'bg-ink-600')}>
+        <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all', esperaLigada ? 'right-0.5' : 'left-0.5')} />
+      </span>
+    </button>
+  ) : null;
+
   const bannerDaFase = jogo.status === 'aberto' && fase.tipo !== 'sem' ? (
         <div
           className={cn(
@@ -550,7 +604,7 @@ function Pagina({
         </header>
         {etapa === 'editar' && painelDeEdicao(voltarAsEtapas)}
         {/* Promover (inscrição em duas fases) mora na Lista de presença (13/12/2026) */}
-        {etapa === 'lista' && bannerDaFase}
+        {etapa === 'lista' && seletorDeEspera}
         {(etapa === 'sorteio' || etapa === 'lista' || etapa === 'confirmar') && jogo.sorteio && (
           <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
         )}
@@ -583,6 +637,49 @@ function Pagina({
 
   return (
     <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
+      {!pro ? (
+        /* Cabeçalho do dia de jogo no amador (pedido do Guilherme, 13/12/2026):
+           nome, dia e horário, local e status num cartão só */
+        <header className="safe-top pt-6 pb-1">
+          <button
+            onClick={() => navigate('/amador')}
+            className="toque -ml-1 flex items-center gap-1 p-1 text-sm text-ink-400"
+            aria-label="Voltar aos jogos"
+          >
+            <ArrowLeft size={20} />
+            Agenda
+          </button>
+          <div className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+            <div className="flex items-start gap-2">
+              <h1 className="min-w-0 flex-1 text-xl leading-tight font-bold break-words text-ink-50">
+                {grupoAtivo?.name ?? 'Dia de jogo'}
+              </h1>
+              <span className="shrink-0 pt-0.5">
+                <SeloStatus
+                  status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })}
+                />
+              </span>
+            </div>
+            <p className="mt-3 flex items-center gap-2 text-[15px] text-ink-100">
+              <CalendarDays size={16} className="shrink-0 text-brand-400" />
+              <span className="capitalize">{fmtDia(jogo)}</span>
+              <span className="text-ink-600">·</span>
+              <Clock size={16} className="shrink-0 text-brand-400" />
+              {jogo.time}
+            </p>
+            <p className="mt-1.5 flex items-center gap-2 text-[15px] text-ink-100">
+              <MapPin size={16} className="shrink-0 text-brand-400" />
+              <span className="min-w-0 truncate">{jogo.place || <span className="text-ink-500">Sem local</span>}</span>
+            </p>
+            {jogo.status !== 'aberto' && (
+              <p className="mt-2 text-sm text-ink-300">
+                <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
+              </p>
+            )}
+          </div>
+        </header>
+      ) : (
+      <>
       <header className="safe-top flex items-start gap-2 pt-6 pb-3">
         <button
           onClick={() => navigate(pro ? '/profissional/jogo' : '/amador')}
@@ -649,6 +746,8 @@ function Pagina({
         {dist.naFila > 0 && ` · ${dist.naFila} na fila`}
         </span>}
       </p>
+      </>
+      )}
 
       {/*
         Inscrição em duas fases (migração 028). Antes da promoção, o
