@@ -38,7 +38,14 @@ import { formatResultText, shareOnWhatsApp } from '@/lib/share';
 import { FormJogo } from '@/components/jogo/FormJogo';
 import { SeloStatus } from '@/components/jogo/SeloStatus';
 import { haQuantoChamado, hoje, inicioDo, statusDoJogo } from '@/lib/jogo';
-import { diaJaTeveJogo, planoDeAjuste, podeSortear } from '@/lib/diaDeJogo';
+import {
+  diaJaTeveJogo,
+  jogosQueFaltam,
+  ordemDosConfrontos,
+  planoDeAjuste,
+  podeSortear,
+  type Confronto,
+} from '@/lib/diaDeJogo';
 import { useAppStore } from '@/store/useAppStore';
 import { useJogo, useJogoStore, useProximoJogo } from '@/store/useJogoStore';
 import { useMatchStore } from '@/store/useMatchStore';
@@ -2272,6 +2279,21 @@ function PassoAPasso({
   const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
   const [comEstatistica, setComEstatistica] = useState(false);
   const [novoJogo, setNovoJogo] = useState(false);
+  // Jogos do sorteio que faltam na rodada (o que está em andamento conta como jogado)
+  const faltam = useMemo(() => {
+    if (!s || s.teams.length < 2) return [];
+    const ordem = ordemDosConfrontos(s.id, s.teams.length);
+    const doConfronto = (m: { teams: { id: string; name: string }[] }, [ia, ib]: Confronto) => {
+      const ids = m.teams.map((t) => t.id);
+      const nomes = m.teams.map((t) => t.name);
+      const [a, b] = [s.teams[ia], s.teams[ib]];
+      return (
+        (ids.includes(a.id) && ids.includes(b.id)) || (nomes.includes(a.name) && nomes.includes(b.name))
+      );
+    };
+    const todas = liveDoJogo ? [...partidas, liveDoJogo] : partidas;
+    return jogosQueFaltam(ordem, (c) => todas.filter((m) => doConfronto(m, c)).length);
+  }, [s, partidas, liveDoJogo]);
 
   const e1: EstadoDaEtapa = comTimes ? 'feito' : 'agora';
   const e2: EstadoDaEtapa = comTimes ? 'feito' : 'depois';
@@ -2483,7 +2505,7 @@ function PassoAPasso({
             <ChevronRight size={17} className="shrink-0 text-brand-400" />
           </button>
         )}
-        {!liveDoJogo && partidas.length === 0 && (
+        {!liveDoJogo && partidas.length === 0 && !comTimes && (
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
             O dia de jogo pode ter quantos jogos quiser. Cada jogo é um placar: comece o primeiro no "+ Novo jogo".
           </p>
@@ -2508,10 +2530,63 @@ function PassoAPasso({
             </button>
           );
         })}
+        {/* Os jogos do sorteio ficam sempre à vista (pedidos do Guilherme, 13/12/2026: "não
+            apareceu o jogo já sorteado"; com mais de 2 times, todos contra todos numa ordem
+            sorteada — ordemDosConfrontos). O primeiro que falta é o próximo. */}
+        {comTimes &&
+          faltam.map(([ia, ib], k) => {
+            const a = s!.teams[ia];
+            const b = s!.teams[ib];
+            const proximo = k === 0 && !liveDoJogo;
+            const conteudo = (
+              <>
+                <span className={cn('w-5 shrink-0 text-xs', proximo ? 'text-brand-300' : 'text-ink-500')}>
+                  {partidas.length + (liveDoJogo ? 2 : 1) + k}º
+                </span>
+                <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
+                <span className={cn('truncate text-sm', proximo ? 'font-semibold text-ink-50' : 'text-ink-200')}>
+                  {a.name.replace(/^Time /, '')}
+                </span>
+                <span className="shrink-0 text-xs text-ink-400">×</span>
+                <span className={cn('truncate text-sm', proximo ? 'font-semibold text-ink-50' : 'text-ink-200')}>
+                  {b.name.replace(/^Time /, '')}
+                </span>
+                <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
+              </>
+            );
+            if (liveDoJogo)
+              return (
+                <div key={`${ia}-${ib}`} className="flex items-center gap-2 rounded-xl border border-dashed border-ink-800 px-3 py-2.5">
+                  {conteudo}
+                  <span className="ml-auto shrink-0 text-xs text-ink-500">a seguir</span>
+                </div>
+              );
+            return (
+              <button
+                key={`${ia}-${ib}`}
+                onClick={() => onComecar(ia, ib)}
+                className={cn(
+                  'flex w-full items-center gap-2 rounded-xl border px-3 text-left',
+                  proximo ? 'border-brand-500/40 bg-brand-500/10 py-3' : 'border-dashed border-ink-700 py-2.5',
+                )}
+              >
+                {conteudo}
+                <span
+                  className={cn(
+                    'ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold',
+                    proximo ? 'text-brand-300' : 'text-ink-400',
+                  )}
+                >
+                  <PlayCircle size={15} />
+                  Começar
+                </span>
+              </button>
+            );
+          })}
         {/* "+ Novo jogo" (pedido do Guilherme, 13/12/2026: "não tem onde criar um novo jogo
             no dia"): abre as opções de confronto, outro sorteio ou times à mão */}
         {!liveDoJogo && (
-          <Button size="lg" className="w-full" onClick={() => setNovoJogo(true)}>
+          <Button size="lg" variant={comTimes ? 'secondary' : 'primary'} className="w-full" onClick={() => setNovoJogo(true)}>
             <Plus size={19} strokeWidth={2.5} />
             Novo jogo
           </Button>
