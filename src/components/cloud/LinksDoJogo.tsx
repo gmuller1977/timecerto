@@ -313,6 +313,15 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               {/* O link só de convidados saiu da tela em 05/10/2026 (pedido do Guilherme):
                   o link do jogo já serve aos dois. Os links antigos continuam abrindo */}
               {/* Tablet e computador: os dois botões lado a lado */}
+              {/* Amador (13/12/2026, pedido do Guilherme): convidar e mandar a lista viraram
+                  um botão só. A mensagem é a lista do jogo, que já traz o link e o
+                  "Confirme sua presença"; serve tanto para chamar quanto para atualizar o grupo */}
+              {!pro ? (
+              <Button className="mt-2 w-full" onClick={() => convidar(listaDoJogo(jogo, players, group))}>
+                <MessageCircle size={17} />
+                Convidar e mandar a lista
+              </Button>
+              ) : (
               <div className="md:grid md:grid-cols-2 md:gap-2">
               <Button
                 className="mt-2 w-full"
@@ -346,6 +355,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               </Button>
               )}
               </div>
+              )}
               <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
                 As respostas {convocacao ? 'da convocação' : 'dos links'} entram na lista de confirmados e atualizam sozinhas.
               </p>

@@ -466,6 +466,40 @@ function Pagina({
   );
 
   // ── Página de uma etapa: cabeçalho próprio e só o conteúdo dela ──
+  const bannerDaFase = jogo.status === 'aberto' && fase.tipo !== 'sem' ? (
+        <div
+          className={cn(
+            'mt-3 flex items-center gap-2 rounded-xl px-3 py-2.5',
+            fase.tipo === 'mensalistas' ? 'bg-amber-500/10' : 'bg-brand-500/10',
+          )}
+        >
+          <span className="min-w-0 flex-1 text-sm">
+            <span className={cn('block font-medium', fase.tipo === 'mensalistas' ? 'text-amber-100' : 'text-brand-100')}>
+              {textoDaFase(fase)}
+            </span>
+            {fase.tipo === 'aberto' && (
+              <span className="block text-xs text-ink-400">
+                {fase.preferenciaPermanente
+                  ? 'O mensalista que confirmar ainda entra na frente.'
+                  : 'As vagas que sobrarem vão por ordem de chegada.'}
+              </span>
+            )}
+          </span>
+          {fase.tipo === 'mensalistas' && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (!window.confirm('Abrir agora para os convidados? Os da espera sobem pela ordem de inscrição.')) return;
+                editarJogo(jogo.id, { promovidoEm: new Date().toISOString() });
+              }}
+            >
+              Promover agora
+            </Button>
+          )}
+        </div>
+      ) : null;
+
   if (etapa)
     return (
       <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
@@ -480,9 +514,8 @@ function Pagina({
             </p>
           </div>
         </header>
-        {etapa === 'lista' && jogo.status === 'aberto' && fase.tipo !== 'sem' && (
-          <p className="mt-2 rounded-xl bg-brand-500/10 px-3 py-2.5 text-sm font-medium text-brand-100">{textoDaFase(fase)}</p>
-        )}
+        {/* Promover (inscrição em duas fases) mora na Lista de presença (13/12/2026) */}
+        {etapa === 'lista' && bannerDaFase}
         {(etapa === 'sorteio' || etapa === 'lista' || etapa === 'confirmar') && jogo.sorteio && (
           <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
         )}
@@ -587,39 +620,7 @@ function Pagina({
         administrador pode antecipar: viu que faltam pessoas e não quer
         esperar a quinta.
       */}
-      {jogo.status === 'aberto' && fase.tipo !== 'sem' && (
-        <div
-          className={cn(
-            'mt-3 flex items-center gap-2 rounded-xl px-3 py-2.5',
-            fase.tipo === 'mensalistas' ? 'bg-amber-500/10' : 'bg-brand-500/10',
-          )}
-        >
-          <span className="min-w-0 flex-1 text-sm">
-            <span className={cn('block font-medium', fase.tipo === 'mensalistas' ? 'text-amber-100' : 'text-brand-100')}>
-              {textoDaFase(fase)}
-            </span>
-            {fase.tipo === 'aberto' && (
-              <span className="block text-xs text-ink-400">
-                {fase.preferenciaPermanente
-                  ? 'O mensalista que confirmar ainda entra na frente.'
-                  : 'As vagas que sobrarem vão por ordem de chegada.'}
-              </span>
-            )}
-          </span>
-          {fase.tipo === 'mensalistas' && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                if (!window.confirm('Abrir agora para os convidados? Os da espera sobem pela ordem de inscrição.')) return;
-                editarJogo(jogo.id, { promovidoEm: new Date().toISOString() });
-              }}
-            >
-              Promover agora
-            </Button>
-          )}
-        </div>
-      )}
+      {!passoAPasso && bannerDaFase}
 
       {!pro && !passoAPasso && jogo.status === 'aberto' && diaComecou && !jaTeveJogo && (
         <button
