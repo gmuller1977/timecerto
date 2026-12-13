@@ -96,6 +96,8 @@ interface MatchState {
   setStartCourt: (court: Court) => void;
   substitute: (outId: string, inId: string) => void;
   finishMatch: () => void;
+  /** Amador: volta uma partida encerrada para o placar (devolve false se já há outra ao vivo) */
+  reabrirPartida: (id: string) => boolean;
   discardMatch: () => void;
   removeMatch: (id: string) => void;
 }
@@ -133,8 +135,11 @@ function patchLineup(
  * A partida ao vivo vira a partida encerrada. `null` quando ninguém marcou
  * ponto: não há o que guardar. Também usada pelo scout pelo link (041).
  */
-export function partidaEncerrada(live: LiveMatch): Match | null {
-  const playedSets = live.sets.filter((g) => (g.rallies?.length ?? 0) > 0);
+export function partidaEncerrada(live: LiveMatch, opcoes?: { guardarSemPontos?: boolean }): Match | null {
+  let playedSets = live.sets.filter((g) => (g.rallies?.length ?? 0) > 0);
+  // Amador no app (pedido do Guilherme, 13/12/2026): finalizar em 0 × 0 também
+  // registra o jogo, senão ele voltava como "Começar" nos Jogos do dia
+  if (playedSets.length === 0 && opcoes?.guardarSemPontos) playedSets = live.sets.slice(-1);
   if (playedSets.length === 0) return null;
   const scorers: Record<string, number> = {};
   for (const g of playedSets) {
@@ -374,11 +379,37 @@ const criador = (set: Set, get: Get): MatchState => ({
   finishMatch: () => {
     const live = get().live;
     if (!live) return;
-    const match = partidaEncerrada(live);
-    set((s) => ({
-      live: null,
-      matches: match ? [match, ...s.matches] : s.matches,
-    }));
+    const match = partidaEncerrada(live, { guardarSemPontos: !live.pro });
+    set((s) => {
+      if (!match) return { live: null };
+      // Partida reaberta: substitui a que já estava no histórico, mantendo o id da nuvem
+      // (o updatedAt novo faz a versão nova subir)
+      const antes = s.matches.find((m) => m.id === match.id);
+      const nova = antes?.remoteId ? { ...match, remoteId: antes.remoteId, enviadoEm: antes.enviadoEm } : match;
+      return { live: null, matches: [nova, ...s.matches.filter((m) => m.id !== match.id)] };
+    });
+  },
+
+  // Reabrir (pedido do Guilherme, 13/12/2026): a partida continua no histórico
+  // enquanto está no placar — descartar a reabertura deixa tudo como estava, e a
+  // nuvem nunca vê a partida sumir. As telas escondem a que está ao vivo.
+  reabrirPartida: (id) => {
+    if (get().live) return false;
+    const m = get().matches.find((x) => x.id === id);
+    if (!m || m.mode === 'profissional' || m.teams.length < 2) return false;
+    set({
+      live: {
+        id: m.id,
+        ...(m.jogoId ? { jogoId: m.jogoId } : {}),
+        sport: m.sport,
+        date: m.date,
+        teams: [m.teams[0], m.teams[1]],
+        sets: m.games.length ? m.games : [newSet([m.teams[0], m.teams[1]])],
+        scout: { ...DEFAULT_SCOUT, mode: 'placar' },
+        finished: false,
+      },
+    });
+    return true;
   },
 
   discardMatch: () => set({ live: null }),

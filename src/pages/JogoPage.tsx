@@ -60,7 +60,7 @@ import { SPORTS, nomeDaPosicao } from '@/lib/sports';
 import { setsWonBy } from '@/lib/volleyStats';
 import { cn, formatBRL, initials } from '@/lib/utils';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
-import type { Jogo, Player, SportId } from '@/types';
+import type { Jogo, Match, Player, SportId } from '@/types';
 
 // A parte dos links traz o Supabase: só para quem tem sessão salva
 const LinksDoJogo = lazy(() =>
@@ -224,7 +224,8 @@ function Pagina({
 
   const dist = useMemo(() => vagasDoJogo(jogo, players), [jogo, players]);
   const jogam = players.filter((p) => joga(dist.situacao.get(p.id))).length;
-  const partidas = matches.filter((m) => m.jogoId === jogo.id);
+  // A partida reaberta (13/12/2026) continua no histórico enquanto está no placar: aqui aparece só como a ao vivo
+  const partidas = matches.filter((m) => m.jogoId === jogo.id && m.id !== live?.id);
   const liveDoJogo = live?.jogoId === jogo.id ? live : null;
   const ehProximo = proximo?.id === jogo.id;
 
@@ -2226,6 +2227,70 @@ function FolhaNovoJogo({
   );
 }
 
+/** Placar de um jogo do dia: com um set só, os pontos; com mais, os sets */
+function placarDaPartida(m: Match): [number, number] {
+  const [a, b] = m.teams;
+  if (m.games.length === 1) {
+    const g = m.games[0];
+    return g.teamAId === a.id ? [g.scoreA, g.scoreB] : [g.scoreB, g.scoreA];
+  }
+  return [setsWonBy(m, a.id), setsWonBy(m, b.id)];
+}
+
+/** Jogo finalizado tocado nos Jogos do dia: ver o resumo ou reabrir no placar */
+function FolhaPartidaFinalizada({
+  partida,
+  numero,
+  onFechar,
+  navigate,
+}: {
+  partida: Match;
+  numero: number;
+  onFechar: () => void;
+  navigate: ReturnType<typeof useNavigate>;
+}) {
+  const outraAoVivo = useMatchStore((s) => Boolean(s.live));
+  const reabrirPartida = useMatchStore((s) => s.reabrirPartida);
+  const [a, b] = partida.teams;
+  const [pa, pb] = placarDaPartida(partida);
+  const temPontos = partida.games.some((g) => (g.rallies?.length ?? 0) > 0);
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
+      <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
+        <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">{numero}º jogo do dia · finalizado</p>
+        <p className="mt-1 text-[17px] font-semibold text-ink-50">
+          {a.name.replace(/^Time /, '')} {pa} × {pb} {b.name.replace(/^Time /, '')}
+        </p>
+        <div className="mt-5 flex flex-col gap-2">
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={outraAoVivo}
+            onClick={() => {
+              if (reabrirPartida(partida.id)) navigate('/placar');
+            }}
+          >
+            <PlayCircle size={19} />
+            Reabrir e continuar o jogo
+          </Button>
+          {outraAoVivo && (
+            <p className="text-center text-xs text-ink-500">Há outro jogo no placar. Termine-o antes de reabrir este.</p>
+          )}
+          {temPontos && (
+            <Button size="lg" variant="secondary" className="w-full" onClick={() => navigate(`/partida/${partida.id}`)}>
+              Ver o resumo
+            </Button>
+          )}
+          <Button size="lg" variant="ghost" className="w-full" onClick={onFechar}>
+            Fechar
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PassoAPasso({
   etapa,
   onAbrir,
@@ -2279,6 +2344,8 @@ function PassoAPasso({
   const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
   const [comEstatistica, setComEstatistica] = useState(false);
   const [novoJogo, setNovoJogo] = useState(false);
+  // Toque num jogo finalizado: ver o resumo ou reabrir (pedido do Guilherme, 13/12/2026)
+  const [partidaTocada, setPartidaTocada] = useState<{ m: Match; n: number } | null>(null);
   // Jogos do sorteio que faltam na rodada (o que está em andamento conta como jogado)
   const faltam = useMemo(() => {
     if (!s || s.teams.length < 2) return [];
@@ -2512,21 +2579,25 @@ function PassoAPasso({
         )}
         {partidas.map((m, i) => {
           const [a, b] = m.teams;
+          const [pa, pb] = placarDaPartida(m);
           return (
             <button
               key={m.id}
-              onClick={() => navigate(`/partida/${m.id}`)}
+              onClick={() => setPartidaTocada({ m, n: i + 1 })}
               className="flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-left"
             >
               <span className="w-5 shrink-0 text-xs text-ink-500">{i + 1}º</span>
               <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
               <span className="truncate text-sm text-ink-100">{a.name.replace(/^Time /, '')}</span>
               <span className="shrink-0 text-sm font-bold tabular-nums text-ink-50">
-                {setsWonBy(m, a.id)} × {setsWonBy(m, b.id)}
+                {pa} × {pb}
               </span>
               <span className="truncate text-sm text-ink-100">{b.name.replace(/^Time /, '')}</span>
               <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
-              <ChevronRight size={16} className="ml-auto shrink-0 text-ink-600" />
+              <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500">
+                <Check size={13} />
+                Finalizado
+              </span>
             </button>
           );
         })}
@@ -2590,6 +2661,14 @@ function PassoAPasso({
             <Plus size={19} strokeWidth={2.5} />
             Novo jogo
           </Button>
+        )}
+        {partidaTocada && (
+          <FolhaPartidaFinalizada
+            partida={partidaTocada.m}
+            numero={partidaTocada.n}
+            onFechar={() => setPartidaTocada(null)}
+            navigate={navigate}
+          />
         )}
         {novoJogo && (
           <FolhaNovoJogo
