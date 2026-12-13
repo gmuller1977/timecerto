@@ -31,6 +31,8 @@ type EdicaoDoJogo = Partial<
     | 'competicao'
     | 'convocados'
     | 'motivoCancelamento'
+    | 'campeonato'
+    | 'adversario'
     | 'convocacaoFinal'
     | 'promoverEm'
     | 'promovidoEm'
@@ -55,6 +57,8 @@ interface JogoState {
     cobraDiaria: boolean;
     competicao?: TipoDeJogo;
     convocados?: string[] | null;
+    campeonato?: string | null;
+    adversario?: string | null;
     promoverEm?: string | null;
     preferenciaPermanente?: boolean;
   }) => Jogo;

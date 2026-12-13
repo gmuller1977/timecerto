@@ -41,6 +41,13 @@ export function FormJogo({
     jogo ? (jogo.convocados != null ? 'convocacao' : 'convite') : 'convocacao',
   );
   // Trocar para convocação mantém quem já estava convocado; convite apaga a lista
+  const [adversario, setAdversario] = useState(jogo?.adversario ?? '');
+  const [campeonato, setCampeonato] = useState(jogo?.campeonato ?? '');
+  /* Treino não tem adversário nem campeonato; amistoso não tem campeonato */
+  const dadosDoConfronto = () => ({
+    adversario: competicao !== 'treino' ? adversario.trim() || null : null,
+    campeonato: competicao === 'campeonato' ? campeonato.trim() || null : null,
+  });
   const convocadosDoForm = () =>
     entrada === 'convite' ? null : jogo?.convocados ?? [];
   const settings = useAppStore((s) => s.settings);
@@ -173,7 +180,7 @@ export function FormJogo({
         place: place.trim(),
         vagas: n,
         cobraDiaria: pro ? false : cobraDiaria,
-        ...(pro ? { competicao, convocados: convocadosDoForm() } : {}),
+        ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
         ...promocaoDoForm(),
       };
       editarJogo(jogo.id, patch);
@@ -187,7 +194,7 @@ export function FormJogo({
           place: place.trim(),
           vagas: n,
           cobraDiaria: pro ? false : cobraDiaria,
-          ...(pro ? { competicao, convocados: convocadosDoForm() } : {}),
+          ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
           ...promocaoDoForm(),
         }),
       );
@@ -248,6 +255,30 @@ export function FormJogo({
               </button>
             ))}
           </div>
+          {competicao === 'campeonato' && (
+            <label className="mt-3 block">
+              <span className="text-xs font-medium text-ink-400">Nome do campeonato</span>
+              <input
+                value={campeonato}
+                onChange={(e) => setCampeonato(e.target.value)}
+                maxLength={60}
+                placeholder="Ex.: Estadual Sub-17"
+                className={`${input} mt-1`}
+              />
+            </label>
+          )}
+          {competicao !== 'treino' && (
+            <label className="mt-3 block">
+              <span className="text-xs font-medium text-ink-400">Adversário</span>
+              <input
+                value={adversario}
+                onChange={(e) => setAdversario(e.target.value)}
+                maxLength={40}
+                placeholder="Ex.: Clube Atlético"
+                className={`${input} mt-1`}
+              />
+            </label>
+          )}
           {jogo && jogo.convocados != null && entrada === 'convite' && (
             <p className="mt-1.5 text-[11px] leading-relaxed text-amber-200">
               Virando convite, a lista abre para todo o elenco e a convocação deste jogo é desfeita.

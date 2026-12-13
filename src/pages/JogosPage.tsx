@@ -7,7 +7,7 @@ import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { PartidasPeloLink } from '@/components/scout/PartidasPeloLink';
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, ChevronDown, ChevronRight, History, MapPin, Radio, Swords, X } from 'lucide-react';
+import { CalendarPlus, ChevronDown, ChevronRight, History, MapPin, Radio, Swords, Trophy, X } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useJogoStore } from '@/store/useJogoStore';
@@ -187,16 +187,28 @@ export function JogosPage() {
           />
         </section>
       ) : (
-        <div className={cn('flex gap-2 md:max-w-xl', !pro && 'flex-col')}>
+        <div className="flex flex-col gap-2 md:max-w-xl">
           <Button
             size="lg"
-            className={cn('whitespace-nowrap px-3', pro ? 'flex-1' : 'w-full')}
+            className="w-full whitespace-nowrap px-3"
             disabled={soConsulta}
             onClick={() => setCriando(true)}
           >
             <CalendarPlus size={19} />
             {pro ? 'Novo jogo' : 'Novo dia de jogo'}
           </Button>
+          {/* Tabela do campeonato (13/12/2026): vários jogos de uma vez, cada um com adversário */}
+          {pro && (
+            <button
+              disabled={soConsulta}
+              onClick={() => navigate('/profissional/campeonato/novo')}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-medium text-ink-300 active:bg-ink-900 disabled:opacity-40"
+            >
+              <Trophy size={16} className="text-amber-300" />
+              Tabela do campeonato
+              <span className="text-ink-500">· vários jogos de uma vez</span>
+            </button>
+          )}
           {/* No time não há partida direta: o jogo é escalado */}
           {/* Partida rápida embaixo, menor: lado a lado com o principal estourava os 390 px */}
           {!pro && (
@@ -420,6 +432,14 @@ function CartaoJogo({
         <span className="block truncate text-[15px] font-semibold capitalize text-ink-50">
           {fmtDia(jogo)} · {jogo.time}
         </span>
+        {/* Tabela do campeonato (056): contra quem e de qual campeonato */}
+        {(jogo.adversario || jogo.campeonato) && (
+          <span className="mt-0.5 block truncate text-sm text-ink-200">
+            {jogo.adversario && <span className="font-semibold">× {jogo.adversario}</span>}
+            {jogo.adversario && jogo.campeonato && <span className="text-ink-500"> · </span>}
+            {jogo.campeonato && <span className="text-amber-200/90">{jogo.campeonato}</span>}
+          </span>
+        )}
         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-400">
           {jogo.competicao ? (
             <span className={cn('shrink-0 font-medium', jogo.competicao === 'campeonato' ? 'text-amber-300' : 'text-brand-300')}>

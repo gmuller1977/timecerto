@@ -627,6 +627,26 @@ etapa a que a ação pertence (`Rodape.etapas`). Na página do dia (lista de eta
 sem salvar" e "Salvar" (também depois de "Refazer" ou de trocar dois
 jogadores); só o "Salvar" troca `Jogo.sorteio`.
 
+### Tabela do campeonato (13/12/2026) — profissional
+
+Pedido do Guilherme ("quando for campeonato, quero colocar os jogos, locais e
+horários e nome do adversário"), opção "Tabela do campeonato" escolhida por
+ele. Migração 056: `events.campeonato` (até 60) e `events.adversario` (até
+40), e `salvar_jogos` com as duas. Sem a 056, a leitura cai para as colunas
+da 053 (42703) e o envio só ignora os campos.
+
+- Na Agenda do profissional, "Tabela do campeonato" embaixo do "Novo jogo"
+  abre `/profissional/campeonato/novo` (`CampeonatoPage`): nome do
+  campeonato, Convocação/Convite (vale para todos) e as linhas
+  (adversário, data, horário, local); "Adicionar jogo" repete horário e
+  local e põe a data uma semana depois. "Criar N jogos" cria cada linha como
+  jogo do tipo Campeonato, sem diária.
+- `FormJogo` (pro): "Adversário" no amistoso e no campeonato, "Nome do
+  campeonato" no campeonato; treino limpa os dois.
+- A Agenda mostra "× Adversário · Campeonato" no cartão; o cabeçalho do jogo,
+  o campeonato na linha do tipo e "× Adversário" em destaque; a escalação já
+  abre com o nome do adversário.
+
 ### Seletores de data e horário do app (11/12/2026)
 
 Pedido do Guilherme: no Android o relógio nativo cortava o botão "Definir".

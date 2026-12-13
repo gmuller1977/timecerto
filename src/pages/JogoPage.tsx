@@ -727,7 +727,12 @@ function Pagina({
                   {NOME_DA_COMPETICAO[jogo.competicao]}
                 </span>
                 <span className="text-ink-500"> · {jogo.convocados != null ? 'Convocação' : 'Convite'}</span>
+                {jogo.campeonato && <span className="text-amber-200/90"> · {jogo.campeonato}</span>}
               </p>
+            )}
+            {/* Tabela do campeonato (056): o adversário em destaque */}
+            {pro && jogo.adversario && (
+              <p className="mt-1 text-lg font-semibold text-ink-50">× {jogo.adversario}</p>
             )}
             <p className="mt-3 flex items-center gap-2 text-[15px] text-ink-100">
               <CalendarDays size={16} className="shrink-0 text-brand-400" />

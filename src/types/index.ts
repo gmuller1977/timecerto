@@ -156,6 +156,10 @@ export interface Jogo {
   convocados?: string[] | null;
   /** Profissional: por que o jogo foi cancelado (migração 053). Fica no histórico */
   motivoCancelamento?: string | null;
+  /** Profissional: nome do campeonato que agrupa os jogos da tabela (migração 056) */
+  campeonato?: string | null;
+  /** Profissional: nome do adversário do amistoso ou do campeonato (migração 056) */
+  adversario?: string | null;
   /**
    * "Finalizar convocação" (11/12/2026): quando, e o nº da camisa de cada
    * convocado neste jogo, por id LOCAL. Mexer na convocação desfaz.

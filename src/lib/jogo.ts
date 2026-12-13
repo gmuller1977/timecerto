@@ -21,6 +21,8 @@ export function novoJogo(input: {
   cobraDiaria?: boolean;
   competicao?: Jogo['competicao'];
   convocados?: string[] | null;
+  campeonato?: string | null;
+  adversario?: string | null;
   promoverEm?: string | null;
   preferenciaPermanente?: boolean;
   remoteId?: string;

@@ -15,6 +15,7 @@ import { RosterPage } from '@/pages/RosterPage';
 import { LineupPage } from '@/pages/LineupPage';
 import { ProPlayersPage } from '@/pages/ProPlayersPage';
 import { ProNovoAtletaPage } from '@/pages/ProNovoAtletaPage';
+import { CampeonatoPage } from '@/pages/CampeonatoPage';
 import { NovoAtletaPage } from '@/pages/NovoAtletaPage';
 import { DrawPage } from '@/pages/DrawPage';
 import { ResultPage } from '@/pages/ResultPage';
@@ -173,6 +174,7 @@ export default function App() {
             <Route path="/grupos/novo" element={<NovoGrupoPage />} />
             {/* Foco total, como o sorteio: sem barra de abas */}
             <Route path="/profissional/escalacao" element={<LineupPage />} />
+            <Route path="/profissional/campeonato/novo" element={<CampeonatoPage />} />
             {/* Foco total: sem barra de abas */}
             <Route path="/sortear" element={<DrawPage />} />
             <Route path="/placar" element={<ScoreboardPage />} />

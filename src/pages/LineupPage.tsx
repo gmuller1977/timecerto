@@ -135,7 +135,11 @@ function LineupEditor() {
   const [system, setSystem] = useState<RotationSystem>(saved?.system ?? '5x1');
   const [teamName, setTeamName] = useState(saved?.teamName ?? 'Meu time');
   const [color, setColor] = useState<TeamColor>(saved?.color ?? 'verde');
-  const [awayName, setAwayName] = useState('Adversário');
+  // Tabela do campeonato (056): o adversário do jogo já vem escrito
+  const [awayName, setAwayName] = useState(() => {
+    const j = doJogo?.jogoId ? useJogoStore.getState().jogos.find((x) => x.id === doJogo.jogoId) : undefined;
+    return j?.adversario?.slice(0, 40) || 'Adversário';
+  });
   const [awayColor, setAwayColor] = useState<TeamColor>(
     saved?.color === 'azul' ? 'vermelho' : 'azul',
   );

@@ -1364,6 +1364,8 @@ interface LinhaJogo {
   convocados?: string[] | null;
   motivo_cancelamento?: string | null;
   convocacao_final?: { em: string; numeros: Record<string, number | null> } | null;
+  campeonato?: string | null;
+  adversario?: string | null;
   updated_at: string;
   synced_at: string;
   created_at: string;
@@ -1375,9 +1377,19 @@ interface LinhaJogo {
  * aparelho só volta a tentar quando o app abrir de novo.
  */
 let semColunaConvocados = false;
+/* Campeonato e adversário nascem na 056: mesma ideia, um degrau antes */
+let semColunaCampeonato = false;
 async function lerEventos<T>(
   consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
 ): Promise<T | null> {
+  if (!semColunaConvocados && !semColunaCampeonato) {
+    const r = await consulta(
+      `${EVENT_SYNC_COLS}, convocados, motivo_cancelamento, convocacao_final, campeonato, adversario`,
+    );
+    if (!r.error) return r.data;
+    if (r.error.code !== '42703') throw r.error;
+    semColunaCampeonato = true;
+  }
   if (!semColunaConvocados) {
     const r = await consulta(`${EVENT_SYNC_COLS}, convocados, motivo_cancelamento, convocacao_final`);
     if (!r.error) return r.data;
@@ -1444,6 +1456,8 @@ function doEvento(r: LinhaJogo, jogoId: string) {
     ...(r.convocados !== undefined ? { convocados: convocadosDaNuvem(r.convocados) } : {}),
     ...(r.motivo_cancelamento !== undefined ? { motivoCancelamento: r.motivo_cancelamento } : {}),
     ...(r.convocacao_final !== undefined ? { convocacaoFinal: finalDaNuvem(r.convocacao_final) } : {}),
+    ...(r.campeonato !== undefined ? { campeonato: r.campeonato } : {}),
+    ...(r.adversario !== undefined ? { adversario: r.adversario } : {}),
     promoverEm: r.promover_em,
     promovidoEm: r.promovido_em,
     preferenciaPermanente: Boolean(r.preferencia_permanente),
@@ -1608,6 +1622,8 @@ async function enviarJogos(groupId: string) {
     convocados: convocadosParaNuvem(j.convocados),
     motivo_cancelamento: j.motivoCancelamento ?? null,
     convocacao_final: finalParaNuvem(j.convocacaoFinal),
+    campeonato: j.campeonato ?? null,
+    adversario: j.adversario ?? null,
     promover_em: j.promoverEm ?? null,
     promovido_em: j.promovidoEm ?? null,
     preferencia_permanente: Boolean(j.preferenciaPermanente),
