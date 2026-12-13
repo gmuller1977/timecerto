@@ -287,7 +287,8 @@ function Pagina({
    * abre a diária dos convidados. Lançar é sempre o administrador quem
    * confirma — o app nunca lança diária sozinho, nem num dia esquecido.
    */
-  function encerrarODia() {
+  /** `cobrar` = false: encerra sem abrir a diária (escolha na etapa Encerrar, 13/12/2026) */
+  function encerrarODia(cobrar = true) {
     if (liveDoJogo) {
       window.alert(
         pro
@@ -302,7 +303,7 @@ function Pagina({
     if (!window.confirm(pergunta)) return;
     editarJogo(jogo.id, { status: 'encerrado' });
     setEditando(false);
-    if (jogo.cobraDiaria === false) return;
+    if (jogo.cobraDiaria === false || !cobrar) return;
     // Encerrou: a diária dos convidados que jogaram, com um toque (migração 017)
     if (jogo.remoteId && comSessao) setDiarias(true);
     else if (!comSessao) setAvisoSemConta(true);
@@ -562,8 +563,8 @@ function Pagina({
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-500">
               {pro ? 'Este jogo' : 'Este dia de jogo'}
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
+            <div className={cn('grid gap-2', passoAPasso ? 'grid-cols-1' : 'grid-cols-2')}>
+              {!passoAPasso && <button
                 onClick={() => {
                   fechar();
                   mudarStatus('encerrado');
@@ -572,7 +573,7 @@ function Pagina({
               >
                 <Flag size={15} />
                 {pro ? 'Encerrar jogo' : 'Encerrar o dia'}
-              </button>
+              </button>}
               <button
                 onClick={() => {
                   fechar();
@@ -628,7 +629,7 @@ function Pagina({
           publicando={publicando}
           avisoPublicar={avisoPublicar}
           onPublicar={publicarEMandar}
-          onEncerrar={encerrarODia}
+          onEncerrar={(cobrar) => encerrarODia(cobrar)}
           navigate={navigate}
         />}
         {barraDoRodape}
@@ -758,7 +759,7 @@ function Pagina({
 
       {!pro && !passoAPasso && jogo.status === 'aberto' && diaComecou && !jaTeveJogo && (
         <button
-          onClick={encerrarODia}
+          onClick={() => encerrarODia()}
           className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-ink-800 py-2.5 text-sm text-ink-300"
         >
           <Flag size={14} />
@@ -892,7 +893,7 @@ function Pagina({
           publicando={publicando}
           avisoPublicar={avisoPublicar}
           onPublicar={publicarEMandar}
-          onEncerrar={encerrarODia}
+          onEncerrar={(cobrar) => encerrarODia(cobrar)}
           navigate={navigate}
         />
       )}
@@ -2138,7 +2139,7 @@ function PassoAPasso({
   comSessao,
   sortearOk,
   jaTeveJogo,
-  diaComecou,
+  diaComecou: _diaComecou,
   podePublicar,
   publicando,
   avisoPublicar,
@@ -2165,7 +2166,7 @@ function PassoAPasso({
   publicando: boolean;
   avisoPublicar: string | null;
   onPublicar: () => void;
-  onEncerrar: () => void;
+  onEncerrar: (cobrar: boolean) => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const s = jogo.sorteio;
@@ -2177,7 +2178,8 @@ function PassoAPasso({
   const e1: EstadoDaEtapa = comTimes ? 'feito' : 'agora';
   const e2: EstadoDaEtapa = comTimes ? 'feito' : 'depois';
   const e4: EstadoDaEtapa = !comTimes ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
-  const e5: EstadoDaEtapa = jaTeveJogo && !jogando ? 'agora' : diaComecou && !jogando ? 'opcional' : 'depois';
+  // Sempre à mão (pedido do Guilherme, 13/12/2026): só fica apagada com um jogo em andamento
+  const e5: EstadoDaEtapa = jogando ? 'depois' : jaTeveJogo ? 'agora' : 'opcional';
 
   const vagas =
     jogo.vagas != null ? ` · ${dist.livres ?? 0} ${dist.livres === 1 ? 'vaga' : 'vagas'}` : ' · sem limite de vagas';
@@ -2370,13 +2372,29 @@ function PassoAPasso({
         <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
           {jogo.cobraDiaria === false
             ? 'Encerrar tira o dia dos links e guarda times e jogos em Anteriores.'
-            : 'Encerrar tira o dia dos links, guarda times e jogos em Anteriores e abre a diária dos convidados que jogaram.'}
+            : 'Encerrar tira o dia dos links e guarda times e jogos em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'}
           {jogando && ' Há um jogo em andamento: finalize o placar antes.'}
         </p>
-        <Button className="w-full" size="lg" disabled={jogando} onClick={onEncerrar}>
-          <Flag size={17} />
-          Encerrar o dia
-        </Button>
+        {jogo.cobraDiaria === false ? (
+          <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false)}>
+            <Flag size={17} />
+            Encerrar o dia
+          </Button>
+        ) : (
+          /* Cobrar ou não (pedido do Guilherme, 13/12/2026): a escolha é na hora de encerrar */
+          <>
+            <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(true)}>
+              <Flag size={17} />
+              Encerrar e cobrar a diária
+            </Button>
+            <Button variant="secondary" className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false)}>
+              Encerrar sem cobrar
+            </Button>
+            <p className="text-xs leading-relaxed text-ink-500">
+              Sem cobrar, dá para lançar a diária depois, na página do dia encerrado.
+            </p>
+          </>
+        )}
       </div>
     );
 
@@ -2416,7 +2434,7 @@ function PassoAPasso({
         resumo={
           jogo.cobraDiaria === false
             ? 'Tira o dia dos links e guarda em Anteriores'
-            : 'Tira o dia dos links e lança a diária dos convidados'
+            : 'Tira o dia dos links · cobrar a diária ou não'
         }
         estado={e5}
         onAbrir={() => onAbrir('encerrar')}
