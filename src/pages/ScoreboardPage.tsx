@@ -260,7 +260,7 @@ export function ScoreboardPage() {
 
       {/* Placar — cada metade é um botão gigante, com + em cima e − embaixo
           para corrigir: − tira o último ponto do time, + marca sem scout */}
-      <div className={cn('flex gap-2 px-2', comQuadra ? 'min-h-[7.5rem] flex-1' : 'min-h-0 flex-1')}>
+      <div className={cn('flex gap-2 px-2', comQuadra ? 'min-h-[6.5rem] flex-1' : 'min-h-0 flex-1')}>
         {[
           { team: teamA, opp: teamB, score: current.scoreA },
           { team: teamB, opp: teamA, score: current.scoreB },
@@ -289,26 +289,35 @@ export function ScoreboardPage() {
                 <button
                   onClick={() => handleTap(team, opp)}
                   disabled={current.finished}
-                  className="flex min-w-0 flex-1 flex-col items-center justify-center py-1 active:bg-ink-800"
+                  className="flex min-w-0 flex-1 flex-col items-stretch py-1 active:bg-ink-800"
                 >
-                  <span className="flex max-w-full items-center gap-1 px-0.5">
+                  <span className="flex min-w-0 items-center justify-center gap-1 px-1">
                     <span className={cn('size-2 shrink-0 rounded-full', c.bg)} />
-                    <span className="line-clamp-2 text-center text-sm leading-tight font-semibold text-ink-300">
+                    <span className="min-w-0 truncate text-[13px] leading-tight font-semibold text-ink-300">
                       {team.name.replace('Time ', '')}
                     </span>
                   </span>
-                  <span className="text-[clamp(3.25rem,11vh,7.5rem)] leading-none font-bold tabular-nums text-ink-50">
-                    {score}
+                  {/* O número ocupa a altura que sobrar no cartão (container query):
+                      no celular do Guilherme, com a quadra aberta, ele cortava nome e saque */}
+                  <span className="relative min-h-0 flex-1" style={{ containerType: 'size' }}>
+                    <span
+                      className="absolute inset-0 flex items-center justify-center leading-none font-bold tabular-nums text-ink-50"
+                      style={{ fontSize: 'min(92cqh, 62cqw, 7.5rem)' }}
+                    >
+                      {score}
+                    </span>
                   </span>
-                  {courtState?.servingTeamId === team.id && !current.finished ? (
-                    <span className="mt-0.5 rounded-full bg-brand-500/15 px-2 text-[11px] font-semibold text-brand-300">
-                      saque
-                    </span>
-                  ) : run?.teamId === team.id && run.count >= 3 ? (
-                    <span className="mt-0.5 rounded-full bg-amber-400/15 px-2 text-[11px] font-semibold text-amber-300">
-                      {run.count} seguidos
-                    </span>
-                  ) : null}
+                  <span className="flex h-4 shrink-0 items-center justify-center">
+                    {courtState?.servingTeamId === team.id && !current.finished ? (
+                      <span className="rounded-full bg-brand-500/15 px-2 text-[11px] leading-4 font-semibold text-brand-300">
+                        saque
+                      </span>
+                    ) : run?.teamId === team.id && run.count >= 3 ? (
+                      <span className="rounded-full bg-amber-400/15 px-2 text-[11px] leading-4 font-semibold text-amber-300">
+                        {run.count} seguidos
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
                 <button
                   onClick={() => addRally({ teamId: team.id, kind: 'ponto', action: 'indefinido' })}
