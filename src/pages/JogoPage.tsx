@@ -673,21 +673,22 @@ function Pagina({
               <Clock size={16} className="shrink-0 text-brand-400" />
               {jogo.time}
             </p>
-            <p className="mt-1.5 flex items-center gap-2 text-[15px] text-ink-100">
-              <MapPin size={16} className="shrink-0 text-brand-400" />
-              <span className="min-w-0 truncate">{jogo.place || <span className="text-ink-500">Sem local</span>}</span>
-            </p>
-            {/* "Editar" embaixo do horário (pedido do Guilherme, 13/12/2026; antes era um cartão
-                acima das etapas): abre a página ?etapa=editar */}
-            {passoAPasso && (
-              <button
-                onClick={() => abrirEtapa('editar')}
-                className="toque mt-3 flex h-9 items-center gap-1.5 rounded-lg border border-ink-700 px-3 text-sm font-medium text-ink-100 active:bg-ink-800"
-              >
-                <Pencil size={14} className="text-brand-400" />
-                Editar
-              </button>
-            )}
+            {/* Local com o "Editar" ao lado (pedido do Guilherme, 13/12/2026): abre ?etapa=editar */}
+            <div className="mt-1.5 flex items-center gap-2">
+              <p className="flex min-w-0 flex-1 items-center gap-2 text-[15px] text-ink-100">
+                <MapPin size={16} className="shrink-0 text-brand-400" />
+                <span className="min-w-0 truncate">{jogo.place || <span className="text-ink-500">Sem local</span>}</span>
+              </p>
+              {passoAPasso && (
+                <button
+                  onClick={() => abrirEtapa('editar')}
+                  className="toque flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-ink-700 px-3 text-sm font-medium text-ink-100 active:bg-ink-800"
+                >
+                  <Pencil size={14} className="text-brand-400" />
+                  Editar
+                </button>
+              )}
+            </div>
             {jogo.status !== 'aberto' && (
               <p className="mt-2 text-sm text-ink-300">
                 <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
