@@ -432,15 +432,16 @@ function Pagina({
             segundo: { texto: 'Placar', acao: comecarPartida, icone: <PlayCircle size={17} />, antes: true },
           }
       : (passoAPasso ? !jogo.sorteio : aba === 'confirmados' || !jogo.sorteio)
-        ? {
+        ? // Com menos de 4 confirmados não há botão (pedido do Guilherme, 13/12/2026):
+          // antes aparecia "Mínimo de 4 confirmados" desabilitado
+          jogam < 4
+          ? null
+          : {
             etapas: ['lista', 'confirmar', 'sorteio'],
-            texto:
-              jogam < 4
-                ? 'Mínimo de 4 confirmados'
-                : `${fechaAntes ? 'Fechar a lista e sortear' : jogo.sorteio ? 'Sortear de novo' : 'Sortear'} (${jogam})`,
+            texto: `${fechaAntes ? 'Fechar a lista e sortear' : jogo.sorteio ? 'Sortear de novo' : 'Sortear'} (${jogam})`,
             icone: <Shuffle size={19} strokeWidth={2.5} />,
             acao: sortear,
-            desabilitado: jogam < 4 || busy,
+            desabilitado: busy,
           }
         : { etapas: ['sorteio', 'jogos'], texto: passoAPasso ? 'Começar o 1º jogo' : 'Começar jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) };
   // Na página de uma etapa, o rodapé só aparece se a ação for daquela etapa
