@@ -455,6 +455,10 @@ function Pagina({
         // ficam só na etapa Sorteio, não na lista de etapas
         : passoAPasso && !etapa && rodapeDoDia?.segundo?.antes
           ? null
+        // Etapa Sorteio (pedido do Guilherme, 13/12/2026): sem "Placar" e "Publicar e mandar"
+        // no rodapé; publicar fica em "Times no WhatsApp" e o placar na etapa Jogos
+        : passoAPasso && etapa === 'sorteio' && jogo.sorteio
+          ? null
           : rodapeDoDia;
 
   const barraDoRodape = rodape && (
@@ -2311,14 +2315,15 @@ function PassoAPasso({
             ) : (
             <>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" size="sm" onClick={() => navigate(`/resultado?jogo=${jogo.id}`)}>
-                <Users size={15} />
-                Ver e trocar
+              <Button variant="secondary" size="sm" className="px-2 whitespace-nowrap" onClick={() => navigate(`/resultado?jogo=${jogo.id}`)}>
+                <Users size={15} className="shrink-0" />
+                Trocar manualmente
               </Button>
               {sortearOk && (
                 <Button
                   variant="secondary"
                   size="sm"
+                  className="px-2 whitespace-nowrap"
                   // O novo sorteio é rascunho: só troca os times no "Salvar" do resultado
                   onClick={() => navigate('/sortear', { state: { jogoId: jogo.id } })}
                 >
@@ -2354,9 +2359,10 @@ function PassoAPasso({
                 <p className="mt-1 text-xs leading-relaxed text-ink-400">
                   {jogo.timesPublicados
                     ? 'Estão no link: cada um vê o próprio time. Mudou alguém? Mande de novo.'
-                    : '"Publicar e mandar", lá embaixo, abre o WhatsApp com os times para o grupo e publica no link. Dá para ir direto ao placar.'}
+                    : 'Abre o WhatsApp com os times para o grupo e publica no link. Se não quiser, siga direto para Jogos.'}
                 </p>
-                {(jogo.timesPublicados || avisoPublicar) && (
+                {/* O rodapé da etapa não tem mais "Publicar e mandar" (13/12/2026): o botão fica sempre aqui */}
+                {(
                   <Button variant="secondary" size="sm" className="mt-2 w-full" disabled={publicando || !podePublicar} onClick={onPublicar}>
                     <Share2 size={15} />
                     {publicando ? 'Publicando…' : jogo.timesPublicados ? 'Mandar de novo no grupo' : 'Publicar e mandar os times'}
