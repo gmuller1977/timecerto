@@ -2111,7 +2111,8 @@ export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
 export function tituloDaEtapa(e: EtapaDoDia, pro: boolean, convocacao: boolean): string {
   if (!pro) return TITULO_DA_ETAPA[e];
   if (e === 'lista') return convocacao ? 'Convocação' : 'Lista de presença';
-  if (e === 'jogos') return 'Partidas';
+  // "São 2 botões, um escalar e outro partida" (Guilherme, 13/12/2026): Escalar abre a escalação
+  if (e === 'jogos') return 'Partida';
   if (e === 'encerrar') return 'Encerrar o jogo';
   return TITULO_DA_ETAPA[e];
 }
@@ -2790,15 +2791,30 @@ function PassoAPasso({
   if (pro) {
     const nConv = jogo.convocados?.length ?? 0;
     const finalizada = Boolean(jogo.convocacaoFinal);
-    const ePartidas: EstadoDaEtapa =
-      convocacao && !finalizada ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
+    // Escalar e Partida são etapas separadas (pedido do Guilherme, 13/12/2026)
+    const travadaPelaConvocacao = convocacao && !finalizada;
+    const eEscalar: EstadoDaEtapa = travadaPelaConvocacao
+      ? 'depois'
+      : jogando
+        ? 'feito'
+        : partidas.length
+          ? 'opcional'
+          : 'agora';
+    const resumoEscalar = travadaPelaConvocacao
+      ? 'Depois de finalizar a convocação'
+      : soConsulta
+        ? 'Plano vencido: só consulta'
+        : jogando
+          ? 'Time em quadra'
+          : partidas.length
+            ? 'Escalar outra partida'
+            : 'Camisa, levantador, líbero e quem saca';
+    const ePartidas: EstadoDaEtapa = jogando ? 'agora' : partidas.length ? 'feito' : 'depois';
     const resumoPartidas = jogando
       ? `Em andamento: ${placarAoVivo}`
       : partidas.length
         ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · resultados e estatística`
-        : convocacao && !finalizada
-          ? 'Depois de finalizar a convocação'
-          : 'Escalar e começar';
+        : 'O placar abre depois de escalar';
     let n = 0;
     return (
       <div className="mt-4 flex flex-col gap-2">
@@ -2828,7 +2844,15 @@ function PassoAPasso({
             onAbrir={() => onAbrir('finalizar')}
           />
         )}
-        <Etapa n={++n} titulo="Partidas" resumo={resumoPartidas} estado={ePartidas} onAbrir={() => onAbrir('jogos')} />
+        <Etapa
+          n={++n}
+          titulo="Escalar"
+          resumo={resumoEscalar}
+          estado={eEscalar}
+          // Com partida no placar, o toque leva a ela; sem, abre a escalação
+          onAbrir={() => (jogando ? onAbrir('jogos') : podeEscalar ? onEscalar?.() : undefined)}
+        />
+        <Etapa n={++n} titulo={tituloDaEtapa('jogos', true, convocacao)} resumo={resumoPartidas} estado={ePartidas} onAbrir={() => onAbrir('jogos')} />
         <Etapa
           n={++n}
           titulo="Encerrar o jogo"

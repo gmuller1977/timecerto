@@ -54,7 +54,9 @@ export function ScoreboardPage() {
   if (!hydrated || (leaving && !live)) return null;
   if (!live) return link ? null : <Navigate to="/" replace />;
   // Placar do amador no app (não o profissional nem o do link): cabeçalho e +/− maiores
-  const amadorApp = !live.pro && !link;
+  // No profissional também desde 13/12/2026 (pedido do Guilherme, com print do placar do time)
+  const amadorApp = !link;
+  const ehPro = Boolean(live.pro);
   // Topo do amador (pedido do Guilherme, 13/12/2026): qual jogo do dia e o horário em que começou
   const numeroDoJogo = live.jogoId ? encerradas.filter((m) => m.jogoId === live.jogoId).length + 1 : null;
   const horaDoInicio = new Date(live.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -136,12 +138,12 @@ export function ScoreboardPage() {
         <header className="safe-top px-3 pt-3 pb-2">
           <div className="flex items-center gap-1">
             <button
-              onClick={() => navigate(live.jogoId ? `/jogo/${live.jogoId}` : '/amador')}
+              onClick={() => navigate(live.jogoId ? `/jogo/${live.jogoId}` : ehPro ? '/profissional/jogo' : '/amador')}
               className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-ink-800 px-3 text-sm font-semibold text-ink-200"
-              aria-label="Voltar ao dia, com o jogo em andamento"
+              aria-label={ehPro ? 'Voltar ao jogo, com a partida em andamento' : 'Voltar ao dia, com o jogo em andamento'}
             >
               <ArrowLeft size={18} />
-              Dia
+              {ehPro ? 'Jogo' : 'Dia'}
             </button>
             <span className="flex-1" />
             {/* Engrenagem (pedido do Guilherme, 13/12/2026): tipo de scout, pontos do set e o
@@ -157,7 +159,13 @@ export function ScoreboardPage() {
           </div>
           <div className="mt-2 rounded-xl bg-ink-900 px-3 py-2 text-center">
             <p className="text-[15px] font-bold text-ink-50">
-              {numeroDoJogo ? `${numeroDoJogo}º jogo do dia` : 'Partida rápida'}
+              {ehPro
+                ? numeroDoJogo
+                  ? `${numeroDoJogo}ª partida do jogo`
+                  : 'Partida'
+                : numeroDoJogo
+                  ? `${numeroDoJogo}º jogo do dia`
+                  : 'Partida rápida'}
               <span className="font-medium text-ink-400"> · começou às {horaDoInicio}</span>
             </p>
           <div className="mt-0.5 flex items-center justify-center gap-3">
@@ -418,10 +426,10 @@ export function ScoreboardPage() {
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-[15px] font-bold text-ink-950 active:bg-brand-600"
               >
                 <Flag size={17} />
-                Fim de jogo
+                {ehPro ? 'Fim da partida' : 'Fim de jogo'}
               </button>
             )}
-            {(live.pro || link) && (
+            {link && (
             <button
               onClick={handleFinish}
               className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-800 px-4 text-sm font-medium text-ink-400"
@@ -438,7 +446,7 @@ export function ScoreboardPage() {
         <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
           <div className="absolute inset-0 bg-black/70" onClick={() => setConfirmandoFim(false)} />
           <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
-            <p className="text-[17px] font-semibold text-ink-50">Finalizar o jogo agora?</p>
+            <p className="text-[17px] font-semibold text-ink-50">{ehPro ? 'Encerrar a partida agora?' : 'Finalizar o jogo agora?'}</p>
             <p className="mt-1 text-sm text-ink-400">
               {live.teams[0].name} {current.scoreA} × {current.scoreB} {live.teams[1].name} no {live.sets.length}º set
               {live.sets.length > 1 && ` · ${setsWon[0]} × ${setsWon[1]} em sets`}. O set em andamento entra como está.
@@ -463,16 +471,16 @@ export function ScoreboardPage() {
             </div>
             <button
               onClick={() => {
-                if (!confirm2('Descartar este jogo? Os pontos serão perdidos.')) return;
+                if (!confirm2(ehPro ? 'Descartar esta partida? Os pontos serão perdidos.' : 'Descartar este jogo? Os pontos serão perdidos.')) return;
                 const dia = live.jogoId;
                 setConfirmandoFim(false);
                 setLeaving(true);
                 discardMatch();
-                navigate(dia ? `/jogo/${dia}` : '/amador', { replace: true });
+                navigate(dia ? `/jogo/${dia}` : ehPro ? '/profissional/jogo' : '/amador', { replace: true });
               }}
               className="mt-4 flex min-h-11 w-full items-center justify-center text-sm text-red-400"
             >
-              Descartar este jogo (os pontos se perdem)
+              {ehPro ? 'Descartar esta partida (os pontos se perdem)' : 'Descartar este jogo (os pontos se perdem)'}
             </button>
           </div>
         </div>
