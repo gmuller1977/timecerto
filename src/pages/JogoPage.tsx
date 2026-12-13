@@ -2265,11 +2265,13 @@ function placarDaPartida(m: Match): [number, number] {
 function FolhaPartidaFinalizada({
   partida,
   numero,
+  pro = false,
   onFechar,
   navigate,
 }: {
   partida: Match;
   numero: number;
+  pro?: boolean;
   onFechar: () => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
@@ -2278,11 +2280,14 @@ function FolhaPartidaFinalizada({
   const [a, b] = partida.teams;
   const [pa, pb] = placarDaPartida(partida);
   const temPontos = partida.games.some((g) => (g.rallies?.length ?? 0) > 0);
+  // Partida do profissional encerrada antes de 13/12/2026 não guardou a escalação
+  const semEscalacao = partida.mode === 'profissional' && !partida.escalacao;
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
       <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
       <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
-        <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">{numero}º jogo do dia · finalizado</p>
+        <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">{pro ? `${numero}ª partida do jogo · finalizada` : `${numero}º jogo do dia · finalizado`}
+        </p>
         <p className="mt-1 text-[17px] font-semibold text-ink-50">
           {a.name.replace(/^Time /, '')} {pa} × {pb} {b.name.replace(/^Time /, '')}
         </p>
@@ -2290,16 +2295,25 @@ function FolhaPartidaFinalizada({
           <Button
             size="lg"
             className="w-full"
-            disabled={outraAoVivo}
+            disabled={outraAoVivo || semEscalacao}
             onClick={() => {
               if (reabrirPartida(partida.id)) navigate('/placar');
             }}
           >
             <PlayCircle size={19} />
-            Reabrir e continuar o jogo
+            {pro ? 'Reabrir e continuar a partida' : 'Reabrir e continuar o jogo'}
           </Button>
           {outraAoVivo && (
-            <p className="text-center text-xs text-ink-500">Há outro jogo no placar. Termine-o antes de reabrir este.</p>
+            <p className="text-center text-xs text-ink-500">
+              {pro
+                ? 'Há outra partida no placar. Termine-a antes de reabrir esta.'
+                : 'Há outro jogo no placar. Termine-o antes de reabrir este.'}
+            </p>
+          )}
+          {semEscalacao && !outraAoVivo && (
+            <p className="text-center text-xs text-ink-500">
+              Esta partida foi encerrada antes de o app guardar a escalação, por isso não dá para reabrir.
+            </p>
           )}
           {temPontos && (
             <Button size="lg" variant="secondary" className="w-full" onClick={() => navigate(`/partida/${partida.id}`)}>
@@ -2677,8 +2691,8 @@ function PassoAPasso({
           return (
             <button
               key={m.id}
-              // Profissional: abre o resumo, como antes (reabrir ainda é só do amador)
-              onClick={() => (pro ? navigate(`/partida/${m.id}`) : setPartidaTocada({ m, n: i + 1 }))}
+              // Nos dois modos: ver o resumo ou reabrir (profissional desde 13/12/2026)
+              onClick={() => setPartidaTocada({ m, n: i + 1 })}
               className="flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-left"
             >
               <span className="w-5 shrink-0 text-xs text-ink-500">{i + 1}º</span>
@@ -2775,6 +2789,7 @@ function PassoAPasso({
           <FolhaPartidaFinalizada
             partida={partidaTocada.m}
             numero={partidaTocada.n}
+            pro={pro}
             onFechar={() => setPartidaTocada(null)}
             navigate={navigate}
           />

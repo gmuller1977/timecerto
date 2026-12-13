@@ -1781,6 +1781,16 @@ function trocarJogadores(m: Match, de: Map<string, string>): Match {
     attendance: lista(m.attendance),
     scorers,
     ...(m.camisas ? { camisas } : {}),
+    ...(m.escalacao
+      ? {
+          escalacao: {
+            homeTeamId: m.escalacao.homeTeamId,
+            system: m.escalacao.system,
+            ...(um(m.escalacao.liberoId) ? { liberoId: um(m.escalacao.liberoId) } : {}),
+            ...(um(m.escalacao.levantadorId) ? { levantadorId: um(m.escalacao.levantadorId) } : {}),
+          },
+        }
+      : {}),
     games: m.games.map((g) => ({
       ...g,
       rallies: g.rallies?.map((r) => {

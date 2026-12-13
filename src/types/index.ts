@@ -515,6 +515,13 @@ export interface Match {
   camisas?: Record<string, number>;
   /** Jogo (id LOCAL) a que a partida pertence */
   jogoId?: string;
+  /**
+   * Profissional: a escalação da partida (sistema, líbero, levantador), para
+   * reabrir a partida encerrada por engano e continuar (13/12/2026)
+   */
+  escalacao?: { homeTeamId: string; system: RotationSystem; liberoId?: string; levantadorId?: string };
+  /** Detalhe do scout em que a partida estava, para reabrir no mesmo */
+  scout?: ScoutSettings;
   /** Id na nuvem (matches.id) */
   remoteId?: string;
   /** ISO — última edição; decide entre aparelhos */

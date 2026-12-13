@@ -58,7 +58,10 @@ export function ScoreboardPage() {
   const amadorApp = !link;
   const ehPro = Boolean(live.pro);
   // Topo do amador (pedido do Guilherme, 13/12/2026): qual jogo do dia e o horário em que começou
-  const numeroDoJogo = live.jogoId ? encerradas.filter((m) => m.jogoId === live.jogoId).length + 1 : null;
+  // Conta só as que começaram antes desta: a partida reaberta continua no histórico
+  const numeroDoJogo = live.jogoId
+    ? encerradas.filter((m) => m.jogoId === live.jogoId && m.id !== live.id && m.date < live.date).length + 1
+    : null;
   const horaDoInicio = new Date(live.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
   const [teamA, teamB] = live.teams;
@@ -73,6 +76,8 @@ export function ScoreboardPage() {
     pro && current.lineup
       ? courtStateAt(current.lineup, rallies, pro.homeTeamId, rotates)
       : null;
+  // A quadra aparece embaixo do placar (mesma condição do CourtPanel)
+  const comQuadra = Boolean(pro && courtState && current.lineup && !current.finished);
 
   // Quem está de fato em quadra: o líbero no lugar do central do fundo
   const quadra =
@@ -255,12 +260,67 @@ export function ScoreboardPage() {
 
       {/* Placar — cada metade é um botão gigante, com + em cima e − embaixo
           para corrigir: − tira o último ponto do time, + marca sem scout */}
-      <div className="flex min-h-0 flex-1 gap-2 px-2">
+      <div className={cn('flex gap-2 px-2', comQuadra ? 'min-h-[7.5rem] flex-1' : 'min-h-0 flex-1')}>
         {[
           { team: teamA, opp: teamB, score: current.scoreA },
           { team: teamB, opp: teamA, score: current.scoreB },
         ].map(({ team, opp, score }) => {
           const c = TEAM_COLOR_CLASSES[team.color];
+          // Com a quadra do profissional na tela sobra pouca altura (print do
+          // Guilherme, 13/12/2026: o número cortava o nome): − e + ficam dos
+          // lados do número, numa linha só
+          if (comQuadra) {
+            return (
+              <div
+                key={team.id}
+                className={cn(
+                  'flex min-w-0 flex-1 items-stretch overflow-hidden rounded-3xl border border-ink-800',
+                  current.finished ? 'bg-ink-900/50' : 'bg-ink-900',
+                )}
+              >
+                <button
+                  onClick={() => removePoint(team.id)}
+                  disabled={score === 0}
+                  aria-label={`Tirar um ponto de ${team.name}`}
+                  className="flex w-10 shrink-0 items-center justify-center border-r border-ink-800 bg-ink-800/50 text-ink-50 active:bg-ink-800 disabled:opacity-30"
+                >
+                  <Minus size={24} strokeWidth={2.5} />
+                </button>
+                <button
+                  onClick={() => handleTap(team, opp)}
+                  disabled={current.finished}
+                  className="flex min-w-0 flex-1 flex-col items-center justify-center py-1 active:bg-ink-800"
+                >
+                  <span className="flex max-w-full items-center gap-1 px-0.5">
+                    <span className={cn('size-2 shrink-0 rounded-full', c.bg)} />
+                    <span className="line-clamp-2 text-center text-sm leading-tight font-semibold text-ink-300">
+                      {team.name.replace('Time ', '')}
+                    </span>
+                  </span>
+                  <span className="text-[clamp(3.25rem,11vh,7.5rem)] leading-none font-bold tabular-nums text-ink-50">
+                    {score}
+                  </span>
+                  {courtState?.servingTeamId === team.id && !current.finished ? (
+                    <span className="mt-0.5 rounded-full bg-brand-500/15 px-2 text-[11px] font-semibold text-brand-300">
+                      saque
+                    </span>
+                  ) : run?.teamId === team.id && run.count >= 3 ? (
+                    <span className="mt-0.5 rounded-full bg-amber-400/15 px-2 text-[11px] font-semibold text-amber-300">
+                      {run.count} seguidos
+                    </span>
+                  ) : null}
+                </button>
+                <button
+                  onClick={() => addRally({ teamId: team.id, kind: 'ponto', action: 'indefinido' })}
+                  disabled={current.finished}
+                  aria-label={`Dar um ponto para ${team.name}`}
+                  className="flex w-10 shrink-0 items-center justify-center border-l border-ink-800 bg-ink-800/50 text-ink-50 active:bg-ink-800 disabled:opacity-30"
+                >
+                  <Plus size={24} strokeWidth={2.5} />
+                </button>
+              </div>
+            );
+          }
           return (
             <div
               key={team.id}

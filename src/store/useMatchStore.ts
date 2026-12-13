@@ -161,6 +161,17 @@ export function partidaEncerrada(live: LiveMatch, opcoes?: { guardarSemPontos?: 
     ...(live.jogoId ? { jogoId: live.jogoId } : {}),
     ...(live.competicao ? { competicao: live.competicao } : {}),
     ...(live.pro?.numeros ? { camisas: live.pro.numeros } : {}),
+    ...(live.pro
+      ? {
+          escalacao: {
+            homeTeamId: live.pro.homeTeamId,
+            system: live.pro.system,
+            ...(live.pro.liberoId ? { liberoId: live.pro.liberoId } : {}),
+            ...(live.pro.levantadorId ? { levantadorId: live.pro.levantadorId } : {}),
+          },
+        }
+      : {}),
+    scout: live.scout,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -379,7 +390,8 @@ const criador = (set: Set, get: Get): MatchState => ({
   finishMatch: () => {
     const live = get().live;
     if (!live) return;
-    const match = partidaEncerrada(live, { guardarSemPontos: !live.pro });
+    // Fim em 0 × 0 também grava, nos dois modos (profissional desde 13/12/2026)
+    const match = partidaEncerrada(live, { guardarSemPontos: true });
     set((s) => {
       if (!match) return { live: null };
       // Partida reaberta: substitui a que já estava no histórico, mantendo o id da nuvem
@@ -396,17 +408,26 @@ const criador = (set: Set, get: Get): MatchState => ({
   reabrirPartida: (id) => {
     if (get().live) return false;
     const m = get().matches.find((x) => x.id === id);
-    if (!m || m.mode === 'profissional' || m.teams.length < 2) return false;
+    if (!m || m.teams.length < 2) return false;
+    // Profissional (13/12/2026, "caso aperte finalizar por engano"): volta com
+    // a escalação, as camisas e o scout; sem a escalação guardada (partida de
+    // antes), não dá para refazer a quadra, e não reabre
+    const pro = m.mode === 'profissional';
+    if (pro && !m.escalacao) return false;
     set({
       live: {
         id: m.id,
         ...(m.jogoId ? { jogoId: m.jogoId } : {}),
+        ...(m.competicao ? { competicao: m.competicao } : {}),
         sport: m.sport,
         date: m.date,
         teams: [m.teams[0], m.teams[1]],
         sets: m.games.length ? m.games : [newSet([m.teams[0], m.teams[1]])],
-        scout: { ...DEFAULT_SCOUT, mode: 'placar' },
+        scout: m.scout ?? { ...DEFAULT_SCOUT, mode: 'placar' },
         finished: false,
+        ...(pro && m.escalacao
+          ? { pro: { ...m.escalacao, ...(m.camisas ? { numeros: m.camisas } : {}) } }
+          : {}),
       },
     });
     return true;
