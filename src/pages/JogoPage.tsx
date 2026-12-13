@@ -357,9 +357,15 @@ function Pagina({
    * dia aberto, as abas dão lugar às etapas em sequência, e o rodapé faz a
    * ação da etapa da vez, sem depender de aba. O profissional não muda.
    */
-  const passoAPasso = !pro && jogo.status === 'aberto';
+  // No profissional também, desde 13/12/2026 (pedido do Guilherme), sem sorteio
+  const passoAPasso = jogo.status === 'aberto';
   // A página de uma etapa (só no passo a passo; encerrado volta às abas)
-  const etapa = passoAPasso ? etapaPedida : null;
+  const etapa =
+    passoAPasso && !(pro && (etapaPedida === 'sorteio' || (etapaPedida === 'finalizar' && !convocacaoDoPro)))
+      ? etapaPedida
+      : null;
+  // Profissional: escalar depende de finalizar a convocação (quando há convocação)
+  const podeEscalar = !soConsulta && !live && !(convocacaoDoPro && !jogo.convocacaoFinal);
   // Só o próximo jogo está nos links: só ele tem onde publicar os times
   const podePublicar = Boolean(ehProximo && jogo.remoteId && comSessao);
   const [publicando, setPublicando] = useState(false);
@@ -406,12 +412,13 @@ function Pagina({
       ? null
       : pro
         ? liveDoJogo
-          ? { texto: 'Continuar a partida', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
+          ? { etapas: ['jogos'], texto: 'Continuar a partida', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
           : soConsulta
-            ? { texto: 'Plano vencido', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: true }
+            ? { etapas: [], texto: 'Plano vencido', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: true }
             : // Convocação (11/12/2026): primeiro finaliza (camisas e CPF), depois escala
               jogo.convocados != null && !jogo.convocacaoFinal
               ? {
+                  etapas: ['lista', 'confirmar', 'finalizar'],
                   texto: 'Finalizar convocação',
                   icone: <ClipboardCheck size={19} />,
                   acao: () => setFinalizando(true),
@@ -419,7 +426,7 @@ function Pagina({
                   // aí a lista final sai com todos os convocados
                   desabilitado: players.length === 0,
                 }
-              : { texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
+              : { etapas: ['lista', 'confirmar', 'finalizar'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
         ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : !sortearOk
@@ -614,6 +621,24 @@ function Pagina({
         </section>
       );
 
+  // "Finalizar convocação" (camisas e CPF): a folha abre do rodapé ou da etapa
+  const folhaFinalizar = finalizando && (
+    <FinalizarConvocacaoSheet
+      jogo={jogo}
+      atletas={
+        players.some((p) => joga(dist.situacao.get(p.id)))
+          ? players.filter((p) => joga(dist.situacao.get(p.id)))
+          : players
+      }
+      ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
+      onFechar={() => setFinalizando(false)}
+      onFinalizar={(numeros) => {
+        editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } });
+        setFinalizando(false);
+      }}
+    />
+  );
+
   if (etapa)
     return (
       <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
@@ -622,7 +647,7 @@ function Pagina({
             <ArrowLeft size={22} />
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-bold">{TITULO_DA_ETAPA[etapa]}</h1>
+            <h1 className="truncate text-xl font-bold">{tituloDaEtapa(etapa, pro, convocacaoDoPro)}</h1>
             <p className="truncate text-sm text-ink-400 capitalize">
               {fmtDia(jogo)} · {jogo.time}
             </p>
@@ -634,8 +659,15 @@ function Pagina({
         {(etapa === 'sorteio' || etapa === 'lista' || etapa === 'confirmar') && jogo.sorteio && (
           <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
         )}
+        {folhaFinalizar}
         {etapa !== 'editar' && <PassoAPasso
           etapa={etapa}
+          pro={pro}
+          convocacao={convocacaoDoPro}
+          podeEscalar={podeEscalar}
+          soConsulta={soConsulta}
+          onEscalar={escalar}
+          onFinalizar={() => setFinalizando(true)}
           onAbrir={abrirEtapa}
           jogo={jogo}
           proximo={proximo}
@@ -664,29 +696,39 @@ function Pagina({
 
   return (
     <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
-      {!pro ? (
-        /* Cabeçalho do dia de jogo no amador (pedido do Guilherme, 13/12/2026):
-           nome, dia e horário, local e status num cartão só */
+      {/* Cabeçalho do dia de jogo (pedido do Guilherme, 13/12/2026; no profissional também):
+          nome, dia e horário, local e status num cartão só */}
         <header className="safe-top pt-6 pb-1">
           <button
-            onClick={() => navigate('/amador')}
+            onClick={() => navigate(pro ? '/profissional/jogo' : '/amador')}
             className="toque -ml-1 flex items-center gap-1 p-1 text-sm text-ink-400"
             aria-label="Voltar aos jogos"
           >
             <ArrowLeft size={20} />
-            Agenda
+            {pro ? 'Jogo' : 'Agenda'}
           </button>
           <div className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
             <div className="flex items-start gap-2">
               <h1 className="min-w-0 flex-1 text-xl leading-tight font-bold break-words text-ink-50">
-                {grupoAtivo?.name ?? 'Dia de jogo'}
+                {grupoAtivo?.name ?? (pro ? 'Jogo' : 'Dia de jogo')}
               </h1>
               <span className="shrink-0 pt-0.5">
                 <SeloStatus
                   status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })}
+                  convocacao={jogo.convocados != null}
+                  finalizada={Boolean(jogo.convocacaoFinal)}
                 />
               </span>
             </div>
+            {/* Profissional: o tipo de jogo e se é convocação ou convite (estava na linha do título) */}
+            {pro && jogo.competicao && (
+              <p className="mt-1 text-sm">
+                <span className={jogo.competicao === 'campeonato' ? 'text-amber-300' : 'text-brand-300'}>
+                  {NOME_DA_COMPETICAO[jogo.competicao]}
+                </span>
+                <span className="text-ink-500"> · {jogo.convocados != null ? 'Convocação' : 'Convite'}</span>
+              </p>
+            )}
             <p className="mt-3 flex items-center gap-2 text-[15px] text-ink-100">
               <CalendarDays size={16} className="shrink-0 text-brand-400" />
               <span className="capitalize">{fmtDia(jogo)}</span>
@@ -713,80 +755,13 @@ function Pagina({
             {jogo.status !== 'aberto' && (
               <p className="mt-2 text-sm text-ink-300">
                 <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
+                {pro && jogo.convocados?.length
+                  ? ` de ${jogo.convocados.length} ${jogo.convocados.length === 1 ? 'convocado' : 'convocados'}`
+                  : ''}
               </p>
             )}
           </div>
         </header>
-      ) : (
-      <>
-      <header className="safe-top flex items-start gap-2 pt-6 pb-3">
-        <button
-          onClick={() => navigate(pro ? '/profissional/jogo' : '/amador')}
-          className="toque -ml-1 p-1 pt-0.5 text-ink-400"
-          aria-label="Voltar aos jogos"
-        >
-          <ArrowLeft size={22} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold capitalize">{fmtDia(jogo)}</h1>
-          <p className="flex items-center gap-1 truncate text-sm text-ink-400">
-            <span aria-hidden>{SPORTS[jogo.sport].emoji}</span>
-            {jogo.competicao ? (
-              <span className={jogo.competicao === 'campeonato' ? 'text-amber-300' : 'text-brand-300'}>
-                {NOME_DA_COMPETICAO[jogo.competicao]}
-                <span className="text-ink-500"> · {jogo.convocados != null ? 'Convocação' : 'Convite'}</span>
-              </span>
-            ) : (
-              <span className="text-ink-300">{SPORTS[jogo.sport].name}</span>
-            )}
-            <span className="text-ink-600">·</span>
-            {jogo.time}
-            {jogo.place && (
-              <>
-                <span className="text-ink-600">·</span>
-                <MapPin size={13} className="shrink-0 text-ink-500" />
-                <span className="truncate">{jogo.place}</span>
-              </>
-            )}
-          </p>
-        </div>
-        {jogo.status === 'aberto' && !passoAPasso && (
-          <button
-            onClick={() => setEditando((v) => !v)}
-            className={cn(
-              'toque shrink-0 rounded-lg border border-ink-800 text-ink-400',
-              // Amador: botão com nome (pedido do Guilherme, 13/12/2026); o profissional segue no lápis
-              pro ? 'p-2' : 'flex h-9 items-center gap-1.5 px-3 text-xs font-semibold text-ink-200',
-            )}
-            aria-label="Editar jogo"
-            aria-expanded={editando}
-          >
-            <Pencil size={pro ? 15 : 14} />
-            {!pro && 'Editar jogo'}
-          </button>
-        )}
-      </header>
-
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-300">
-        <SeloStatus
-          status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })}
-          convocacao={jogo.convocados != null}
-          finalizada={Boolean(jogo.convocacaoFinal)}
-        />
-        {!(!pro && jogo.status === 'aberto') && <span>
-        <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
-        {pro && jogo.convocados != null
-          ? jogo.convocados.length
-            ? ` de ${jogo.convocados.length} ${jogo.convocados.length === 1 ? 'convocado' : 'convocados'}`
-            : ''
-          : jogo.vagas != null
-            ? ` · ${dist.livres ?? 0} ${dist.livres === 1 ? 'vaga' : 'vagas'}`
-            : ' · sem limite de vagas'}
-        {dist.naFila > 0 && ` · ${dist.naFila} na fila`}
-        </span>}
-      </p>
-      </>
-      )}
 
       {/*
         Inscrição em duas fases (migração 028). Antes da promoção, o
@@ -810,33 +785,7 @@ function Pagina({
       )}
 
       {editando && painelDeEdicao(() => setEditando(false))}
-      {finalizando && (
-        <FinalizarConvocacaoSheet
-          jogo={jogo}
-          atletas={
-            players.some((p) => joga(dist.situacao.get(p.id)))
-              ? players.filter((p) => joga(dist.situacao.get(p.id)))
-              : players
-          }
-          ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
-          onFechar={() => setFinalizando(false)}
-          onFinalizar={(numeros) => {
-            editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } });
-            setFinalizando(false);
-          }}
-        />
-      )}
-      {pro && jogo.convocacaoFinal && jogo.status === 'aberto' && (
-        <div className="mt-3 flex items-center gap-3 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5">
-          <ClipboardCheck size={17} className="shrink-0 text-brand-300" />
-          <span className="min-w-0 flex-1 text-sm text-brand-100">
-            Convocação finalizada · {Object.keys(jogo.convocacaoFinal.numeros).length} atletas
-          </span>
-          <button onClick={() => setFinalizando(true)} className="shrink-0 text-xs font-medium text-brand-300 underline">
-            Ver ou mudar
-          </button>
-        </div>
-      )}
+      {folhaFinalizar}
       {cancelando && (
         <CancelarJogoSheet
           titulo={pro ? 'Cancelar jogo' : 'Cancelar o dia'}
@@ -901,6 +850,12 @@ function Pagina({
       {passoAPasso && (
         <PassoAPasso
           etapa={null}
+          pro={pro}
+          convocacao={convocacaoDoPro}
+          podeEscalar={podeEscalar}
+          soConsulta={soConsulta}
+          onEscalar={escalar}
+          onFinalizar={() => setFinalizando(true)}
           onAbrir={abrirEtapa}
           jogo={jogo}
           proximo={proximo}
@@ -1247,8 +1202,10 @@ function Confirmados({
 
       {resumo ? (
         <>
-          <ListaCorrida titulo="Confirmados" players={grupos.vao} sit={sit} />
-          <ListaCorrida titulo="Espera" players={[...grupos.chamados, ...grupos.fila, ...grupos.espera]} sit={sit} />
+          <ListaCorrida titulo="Confirmados" players={grupos.vao} sit={sit} semTipo={pro} />
+          <ListaCorrida titulo="Espera" players={[...grupos.chamados, ...grupos.fila, ...grupos.espera]} sit={sit} semTipo={pro} />
+          {/* Convocação: quem foi convocado e ainda não respondeu */}
+          {convocacao && <ListaCorrida titulo="A confirmar" players={grupos.ausentes} sit={sit} semTipo />}
         </>
       ) : (
         <>
@@ -1348,10 +1305,13 @@ function ListaCorrida({
   titulo,
   players,
   sit,
+  semTipo = false,
 }: {
   titulo: string;
   players: Player[];
   sit: (p: Player) => Situacao | undefined;
+  /** Profissional: sem os ícones de mensalista e convidado */
+  semTipo?: boolean;
 }) {
   if (players.length === 0) return null;
   const situacao = (s: Situacao | undefined) =>
@@ -1375,14 +1335,14 @@ function ListaCorrida({
               <span className="w-6 shrink-0 text-xs tabular-nums text-ink-500">{i + 1}.</span>
               <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{nomeDeExibicao(p)}</span>
               {e && <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold', e.cor)}>{e.texto}</span>}
-              <span
+              {!semTipo && <span
                 role="img"
                 aria-label={p.kind === 'convidado' ? 'Convidado' : 'Mensalista'}
                 title={p.kind === 'convidado' ? 'Convidado' : 'Mensalista'}
                 className="shrink-0 text-lg leading-none"
               >
                 {iconeDoTipo(p.kind)}
-              </span>
+              </span>}
             </li>
           );
         })}
@@ -2132,16 +2092,29 @@ function FinalizarConvocacaoSheet({
  * Lista de presença (pedido do Guilherme, 13/12/2026). Os times no WhatsApp
  * ficam dentro do Sorteio (mesmo pedido).
  */
-export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'sorteio' | 'jogos' | 'encerrar';
-const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'sorteio', 'jogos', 'encerrar'];
+export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar';
+const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'sorteio', 'finalizar', 'jogos', 'encerrar'];
 export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   editar: 'Editar jogo',
   lista: 'Lista de presença',
   confirmar: 'Confirmar manualmente',
   sorteio: 'Sorteio dos times',
+  finalizar: 'Finalizar convocação',
   jogos: 'Jogos do dia',
   encerrar: 'Encerrar o dia',
 };
+/*
+ * Profissional (pedido do Guilherme, 13/12/2026: "as mesmas mudanças da agenda
+ * no profissional"): sem sorteio. Convocação: Convocação › Finalizar
+ * convocação › Partidas › Encerrar o jogo. Convite: Lista › Partidas › Encerrar.
+ */
+export function tituloDaEtapa(e: EtapaDoDia, pro: boolean, convocacao: boolean): string {
+  if (!pro) return TITULO_DA_ETAPA[e];
+  if (e === 'lista') return convocacao ? 'Convocação' : 'Lista de presença';
+  if (e === 'jogos') return 'Partidas';
+  if (e === 'encerrar') return 'Encerrar o jogo';
+  return TITULO_DA_ETAPA[e];
+}
 export function lerEtapa(v: string | null): EtapaDoDia | null {
   return v && (ETAPAS as string[]).includes(v) ? (v as EtapaDoDia) : null;
 }
@@ -2293,6 +2266,12 @@ function FolhaPartidaFinalizada({
 
 function PassoAPasso({
   etapa,
+  pro = false,
+  convocacao = false,
+  podeEscalar = false,
+  soConsulta = false,
+  onEscalar,
+  onFinalizar,
   onAbrir,
   jogo,
   proximo,
@@ -2316,6 +2295,13 @@ function PassoAPasso({
   navigate,
 }: {
   etapa: EtapaDoDia | null;
+  /** Profissional: sem sorteio; convocação (técnico escolhe) ou convite */
+  pro?: boolean;
+  convocacao?: boolean;
+  podeEscalar?: boolean;
+  soConsulta?: boolean;
+  onEscalar?: () => void;
+  onFinalizar?: () => void;
   onAbrir: (e: EtapaDoDia) => void;
   jogo: Jogo;
   proximo: Jogo | null;
@@ -2380,9 +2366,24 @@ function PassoAPasso({
   if (etapa === 'lista')
     return (
       <div className="mt-2 flex flex-col gap-2">
-        <p className="text-sm text-ink-300">{resumo1}</p>
-        <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} resumo />
-        {jogo.status === 'aberto' && (
+        {/* Convocação: o "x de y convocados confirmados" já vem na lista */}
+        {!convocacao && <p className="text-sm text-ink-300">{resumo1}</p>}
+        <Confirmados
+          jogo={jogo}
+          players={players}
+          dist={dist}
+          dividas={dividas}
+          resumo
+          // Convocação: convocar, depois enviar (a ordem de antes, 11/12/2026)
+          envio={
+            convocacao && comSessao ? (
+              <Suspense fallback={null}>
+                <LinksDoJogo jogo={jogo} proximo={proximo} />
+              </Suspense>
+            ) : null
+          }
+        />
+        {jogo.status === 'aberto' && !(convocacao && !jogo.convocados?.length) && (
           <Button variant="secondary" className="mt-3 w-full" onClick={() => onAbrir('confirmar')}>
             <UserCheck size={16} />
             Confirmar manualmente
@@ -2390,7 +2391,7 @@ function PassoAPasso({
         )}
         {/* Links do WhatsApp embaixo das listas (pedido do Guilherme, 13/12/2026) */}
         <div className="mt-4">
-          {comSessao ? (
+          {convocacao && comSessao ? null : comSessao ? (
             <Suspense fallback={null}>
               <LinksDoJogo jogo={jogo} proximo={proximo} />
             </Suspense>
@@ -2403,7 +2404,9 @@ function PassoAPasso({
                 <MessageCircle size={17} className="shrink-0 text-brand-400" />
                 <span className="min-w-0 flex-1 text-sm text-ink-300">
                   Confirmação pelo WhatsApp
-                  <span className="block text-xs text-ink-500">Entre para convidar o grupo</span>
+                  <span className="block text-xs text-ink-500">
+                    {pro ? 'Entre para convocar os atletas' : 'Entre para convidar o grupo'}
+                  </span>
                 </span>
                 <ChevronRight size={17} className="shrink-0 text-ink-600" />
               </button>
@@ -2417,9 +2420,47 @@ function PassoAPasso({
     return (
       <div className="mt-1 flex flex-col">
         <p className="text-sm leading-relaxed text-ink-400">
-          Toque no nome para confirmar ou tirar da lista. Quem chegou sem cadastro entra em "Adicionar avulso".
+          {pro
+            ? 'Toque no nome para confirmar ou tirar da lista. Quem não está no elenco entra em "Adicionar atleta convidado".'
+            : 'Toque no nome para confirmar ou tirar da lista. Quem chegou sem cadastro entra em "Adicionar avulso".'}
         </p>
         <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} />
+      </div>
+    );
+
+  // Profissional com convocação: camisa de cada convocado e CPF (11/12/2026)
+  if (etapa === 'finalizar')
+    return (
+      <div className="mt-2 flex flex-col gap-3">
+        {jogo.convocacaoFinal ? (
+          <>
+            <p className="flex items-center gap-2 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5 text-sm font-medium text-brand-100">
+              <ClipboardCheck size={16} className="shrink-0 text-brand-300" />
+              Convocação finalizada · {Object.keys(jogo.convocacaoFinal.numeros).length} atletas
+            </p>
+            <ul className="divide-y divide-ink-800 overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
+              {Object.entries(jogo.convocacaoFinal.numeros)
+                .map(([id, n]) => ({ n, p: allPlayers.find((x) => x.id === id) }))
+                .sort((a, b) => (a.n ?? 999) - (b.n ?? 999))
+                .map(({ n, p }, i) => (
+                  <li key={p?.id ?? i} className="flex min-h-11 items-center gap-3 px-3 py-2">
+                    <span className="w-8 shrink-0 text-right text-sm font-bold tabular-nums text-brand-300">{n ?? '–'}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{p ? nomeDeExibicao(p) : 'Atleta'}</span>
+                  </li>
+                ))}
+            </ul>
+            <Button variant="secondary" className="w-full" onClick={onFinalizar}>
+              <Pencil size={15} />
+              Ver ou mudar
+            </Button>
+          </>
+        ) : (
+          <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
+            {jogo.convocados?.length
+              ? 'Confira a camisa de cada convocado confirmado e o CPF. Depois, é só escalar e começar.'
+              : 'Convoque os atletas primeiro, na etapa Convocação.'}
+          </p>
+        )}
       </div>
     );
 
@@ -2574,7 +2615,9 @@ function PassoAPasso({
         )}
         {!liveDoJogo && partidas.length === 0 && !comTimes && (
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
-            O dia de jogo pode ter quantos jogos quiser. Cada jogo é um placar: comece o primeiro no "+ Novo jogo".
+            {pro
+              ? 'Nenhuma partida ainda. Escale o time e comece.'
+              : 'O dia de jogo pode ter quantos jogos quiser. Cada jogo é um placar: comece o primeiro no "+ Novo jogo".'}
           </p>
         )}
         {partidas.map((m, i) => {
@@ -2583,7 +2626,8 @@ function PassoAPasso({
           return (
             <button
               key={m.id}
-              onClick={() => setPartidaTocada({ m, n: i + 1 })}
+              // Profissional: abre o resumo, como antes (reabrir ainda é só do amador)
+              onClick={() => (pro ? navigate(`/partida/${m.id}`) : setPartidaTocada({ m, n: i + 1 }))}
               className="flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-left"
             >
               <span className="w-5 shrink-0 text-xs text-ink-500">{i + 1}º</span>
@@ -2656,11 +2700,25 @@ function PassoAPasso({
           })}
         {/* "+ Novo jogo" (pedido do Guilherme, 13/12/2026: "não tem onde criar um novo jogo
             no dia"): abre as opções de confronto, outro sorteio ou times à mão */}
-        {!liveDoJogo && (
+        {!liveDoJogo && !pro && (
           <Button size="lg" variant={comTimes ? 'secondary' : 'primary'} className="w-full" onClick={() => setNovoJogo(true)}>
             <Plus size={19} strokeWidth={2.5} />
             Novo jogo
           </Button>
+        )}
+        {/* Profissional: cada partida começa pela escalação */}
+        {!liveDoJogo && pro && (
+          <>
+            <Button size="lg" className="w-full" disabled={!podeEscalar} onClick={onEscalar}>
+              <ClipboardList size={19} />
+              {soConsulta ? 'Plano vencido' : partidas.length ? 'Escalar e começar outra partida' : 'Escalar e começar'}
+            </Button>
+            {convocacao && !jogo.convocacaoFinal && !soConsulta && (
+              <button onClick={() => onAbrir('finalizar')} className="text-center text-xs text-ink-400 underline">
+                Finalize a convocação antes de escalar
+              </button>
+            )}
+          </>
         )}
         {partidaTocada && (
           <FolhaPartidaFinalizada
@@ -2698,15 +2756,17 @@ function PassoAPasso({
     return (
       <div className="mt-2 flex flex-col gap-3">
         <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
-          {jogo.cobraDiaria === false
+          {pro
+            ? 'Encerrar tira o jogo dos links e guarda as partidas em Anteriores.'
+            : jogo.cobraDiaria === false
             ? 'Encerrar tira o dia dos links e guarda times e jogos em Anteriores.'
             : 'Encerrar tira o dia dos links e guarda times e jogos em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'}
-          {jogando && ' Há um jogo em andamento: finalize o placar antes.'}
+          {jogando && (pro ? ' Há uma partida em andamento: encerre a partida antes.' : ' Há um jogo em andamento: finalize o placar antes.')}
         </p>
         {jogo.cobraDiaria === false ? (
           <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false)}>
             <Flag size={17} />
-            Encerrar o dia
+            {pro ? 'Encerrar o jogo' : 'Encerrar o dia'}
           </Button>
         ) : (
           /* Cobrar ou não (pedido do Guilherme, 13/12/2026): a escolha é na hora de encerrar */
@@ -2725,6 +2785,60 @@ function PassoAPasso({
         )}
       </div>
     );
+
+  // ── Lista de etapas do profissional (13/12/2026): sem sorteio ──
+  if (pro) {
+    const nConv = jogo.convocados?.length ?? 0;
+    const finalizada = Boolean(jogo.convocacaoFinal);
+    const ePartidas: EstadoDaEtapa =
+      convocacao && !finalizada ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
+    const resumoPartidas = jogando
+      ? `Em andamento: ${placarAoVivo}`
+      : partidas.length
+        ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · resultados e estatística`
+        : convocacao && !finalizada
+          ? 'Depois de finalizar a convocação'
+          : 'Escalar e começar';
+    let n = 0;
+    return (
+      <div className="mt-4 flex flex-col gap-2">
+        <Etapa
+          n={++n}
+          titulo={tituloDaEtapa('lista', true, convocacao)}
+          resumo={
+            convocacao
+              ? nConv
+                ? `${nConv} ${nConv === 1 ? 'convocado' : 'convocados'} · ${jogam} ${jogam === 1 ? 'confirmado' : 'confirmados'}`
+                : 'Escolha os atletas e envie a convocação'
+              : resumo1
+          }
+          estado={convocacao ? (finalizada ? 'feito' : 'agora') : jaTeveJogo || jogando ? 'feito' : 'agora'}
+          onAbrir={() => onAbrir('lista')}
+        />
+        {convocacao && (
+          <Etapa
+            n={++n}
+            titulo={TITULO_DA_ETAPA.finalizar}
+            resumo={
+              finalizada
+                ? `Finalizada · ${Object.keys(jogo.convocacaoFinal!.numeros).length} atletas com camisa`
+                : 'Camisa de cada convocado e CPF'
+            }
+            estado={finalizada ? 'feito' : nConv ? 'agora' : 'depois'}
+            onAbrir={() => onAbrir('finalizar')}
+          />
+        )}
+        <Etapa n={++n} titulo="Partidas" resumo={resumoPartidas} estado={ePartidas} onAbrir={() => onAbrir('jogos')} />
+        <Etapa
+          n={++n}
+          titulo="Encerrar o jogo"
+          resumo="Tira o jogo dos links e guarda em Anteriores"
+          estado={jogando ? 'depois' : jaTeveJogo ? 'agora' : 'opcional'}
+          onAbrir={() => onAbrir('encerrar')}
+        />
+      </div>
+    );
+  }
 
   // ── Lista de etapas ──
   return (
