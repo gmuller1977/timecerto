@@ -1,7 +1,8 @@
 import { podeSortear } from '@/lib/diaDeJogo';
 import { nomeDeExibicao } from '@/lib/nome';
 import { useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import type { DrawResult } from '@/types';
 import { ArrowLeft, Check, Copy, Link2, PlayCircle, RotateCcw, Share2 } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { Button } from '@/components/ui/Button';
@@ -22,7 +23,17 @@ export function ResultPage() {
   const jogo = useJogo(jogoId);
   const proximo = useProximoJogo();
   const lastResult = useAppStore((s) => s.lastResult);
-  const result = jogoId ? (jogo?.sorteio ?? null) : lastResult;
+  /*
+   * Rascunho (pedido do Guilherme, 13/12/2026): sorteio novo, "Refazer" e troca
+   * manual não gravam no jogo na hora. Ficam aqui até "Salvar"; "Voltar sem
+   * salvar" mantém os times de antes (ou nenhum, no primeiro sorteio).
+   */
+  const location = useLocation();
+  const [rascunho, setRascunho] = useState<DrawResult | null>(
+    () => (location.state as { rascunho?: DrawResult } | null)?.rascunho ?? null,
+  );
+  const result = jogoId ? (rascunho ?? jogo?.sorteio ?? null) : lastResult;
+  const alterado = Boolean(jogoId && rascunho);
   const presentes = usePresentes(jogo?.id);
   const guardarSorteio = useJogoStore((s) => s.guardarSorteio);
   const atualizarJogo = useJogoStore((s) => s.atualizarJogo);
@@ -62,13 +73,9 @@ export function ResultPage() {
 
   function handleRedraw() {
     // Times já no link: refazer muda o que a turma viu (onda 3 da navegação, 11/12/2026)
-    if ((publishedId || jogo?.timesPublicados) && !window.confirm('Os times já estão no link do grupo. Sortear de novo? Depois publique o novo sorteio.')) return;
     const next = drawTeams(presentes, settings);
-    if (jogo) {
-      const doJogo = { ...next, jogoId: jogo.id, eventId: jogo.remoteId };
-      guardarSorteio(jogo.id, doJogo);
-      setResult(doJogo);
-    } else setResult(next);
+    if (jogo) setRascunho({ ...next, jogoId: jogo.id, eventId: jogo.remoteId });
+    else setResult(next);
   }
 
   function tocarJogador(id: string) {
@@ -79,14 +86,27 @@ export function ResultPage() {
     );
     if (mesmoTime) return setMarcado(id);
     const novo = trocarJogadores(result, marcado, id);
-    if (jogo) guardarSorteio(jogo.id, novo);
-    setResult(novo);
+    if (jogo) setRascunho(novo);
+    else setResult(novo);
     setMarcado(null);
   }
 
   // Carregado sob demanda: o cliente do Supabase não entra no pacote do placar
   // Publicar e mandar no grupo, num toque só: o WhatsApp abre ANTES do await,
   // senão o navegador barra a janela (mesma regra do convite)
+  function salvar() {
+    if (!jogo || !rascunho) return;
+    guardarSorteio(jogo.id, rascunho);
+    setResult(rascunho);
+    setRascunho(null);
+    setMarcado(null);
+  }
+
+  function voltarSemSalvar() {
+    if (!jogo) return;
+    navigate(jogo.sorteio ? voltar : `/jogo/${jogo.id}`, { replace: true });
+  }
+
   function publicarEMandar() {
     shareOnWhatsApp(text);
     void handlePublish();
@@ -136,11 +156,18 @@ export function ResultPage() {
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-36 md:max-w-3xl md:px-8 xl:max-w-5xl">
       <header className="safe-top flex items-center justify-between gap-3 pt-6 pb-4">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(voltar)} className="toque p-1 text-ink-400" aria-label="Voltar ao jogo">
+          <button
+            onClick={() => {
+              if (alterado && !window.confirm('Sair sem salvar? Os times continuam como estavam antes.')) return;
+              navigate(voltar);
+            }}
+            className="toque p-1 text-ink-400"
+            aria-label="Voltar ao jogo"
+          >
             <ArrowLeft size={22} />
           </button>
           <div>
-            <h1 className="text-xl font-bold">Times sorteados</h1>
+            <h1 className="text-xl font-bold">{alterado ? 'Times (não salvos)' : 'Times sorteados'}</h1>
             <p className="text-xs text-ink-400">
               {cfg.emoji} {cfg.name} · equilíbrio{' '}
               {result.balanceScore === 0
@@ -231,7 +258,14 @@ export function ResultPage() {
         mandar no grupo"; publicado (ou sem link), o principal passa a ser
         "Começar o placar", no rodapé, que antes ficava cinza e atrás dele.
       */}
-      {eventId ? (
+      {alterado ? (
+        <p className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm leading-relaxed text-amber-100">
+          {jogo?.sorteio
+            ? 'Estes times ainda não foram salvos. "Salvar" troca os times do dia; "Voltar sem salvar" mantém os de antes.'
+            : 'Estes times ainda não foram salvos. Confira, troque quem quiser e toque em "Salvar".'}
+          {jogo?.timesPublicados && ' Depois de salvar, publique de novo para o link mostrar os times novos.'}
+        </p>
+      ) : eventId ? (
         <div className="mt-4">
           {published && (
             <p className="flex items-center gap-1.5 text-sm font-medium text-brand-300">
@@ -248,6 +282,8 @@ export function ResultPage() {
         </div>
       ) : null}
 
+      {!alterado && (
+      <>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="ghost" size="sm" className="border border-ink-800" onClick={handleCopy}>
           {copied ? <Check size={15} /> : <Copy size={15} />}
@@ -273,10 +309,23 @@ export function ResultPage() {
       >
         {showStars ? 'Ocultar' : 'Incluir'} níveis no texto compartilhado
       </button>
+      </>
+      )}
 
       <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
         <div className="mx-auto flex max-w-lg gap-2 md:max-w-3xl md:justify-end xl:max-w-5xl">
-          {eventId && !published ? (
+          {alterado ? (
+            <>
+              <Button size="lg" variant="secondary" className="shrink-0 px-4" onClick={voltarSemSalvar}>
+                <ArrowLeft size={19} />
+                Voltar sem salvar
+              </Button>
+              <Button size="lg" className="flex-1 md:max-w-sm" onClick={salvar}>
+                <Check size={19} />
+                Salvar
+              </Button>
+            </>
+          ) : eventId && !published ? (
             <>
               <Button size="lg" variant="secondary" className="shrink-0 px-4" onClick={comecarPlacar}>
                 <PlayCircle size={19} />

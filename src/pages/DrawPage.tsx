@@ -7,7 +7,7 @@ import { nomeDeExibicao } from '@/lib/nome';
 import type { Player } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store/useAppStore';
-import { useJogo, useJogoStore, useProximoJogo, usePresentes } from '@/store/useJogoStore';
+import { useJogo, useProximoJogo, usePresentes } from '@/store/useJogoStore';
 import { SPORTS, KEEPER_POSITION } from '@/lib/sports';
 import { ROTATIONS, ROTATION_LIST, rotationFits, settersNeeded } from '@/lib/rotation';
 import { drawTeams } from '@/lib/draw';
@@ -126,7 +126,6 @@ export function DrawPage() {
   const setResult = useAppStore((s) => s.setResult);
   const [drawing, setDrawing] = useState(false);
 
-  const guardarSorteio = useJogoStore((s) => s.guardarSorteio);
   const escolhido = useJogo(jogoId);
   const proximo = useProximoJogo();
   const jogo = jogoId ? escolhido : proximo;
@@ -180,10 +179,12 @@ export function DrawPage() {
       const result = drawTeams(present, { ...settings, sport });
       // O sorteio mora no jogo — e vai para a nuvem com ele (migração 013)
       const doJogo = jogo ? { ...result, jogoId: jogo.id, eventId: jogo.remoteId } : result;
-      if (jogo) guardarSorteio(jogo.id, doJogo);
-      setResult(doJogo);
       setDrawing(false);
-      navigate(jogo ? `/resultado?jogo=${jogo.id}` : '/resultado');
+      // Com jogo, o sorteio novo é RASCUNHO até o "Salvar" do resultado (pedido do
+      // Guilherme, 13/12/2026): "Voltar sem salvar" mantém os times de antes
+      if (jogo) return navigate(`/resultado?jogo=${jogo.id}`, { state: { rascunho: doJogo } });
+      setResult(doJogo);
+      navigate('/resultado');
     }, 450);
   }
 

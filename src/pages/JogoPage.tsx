@@ -1912,10 +1912,8 @@ function PassoAPasso({
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => {
-                    if (!window.confirm('Sortear de novo? Os times de agora são substituídos.')) return;
-                    navigate('/sortear', { state: { jogoId: jogo.id } });
-                  }}
+                  // O novo sorteio é rascunho: só troca os times no "Salvar" do resultado
+                  onClick={() => navigate('/sortear', { state: { jogoId: jogo.id } })}
                 >
                   <Shuffle size={15} />
                   Sortear de novo
