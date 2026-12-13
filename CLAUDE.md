@@ -614,6 +614,14 @@ aparecia em Times. Sequência: "Fechar a lista e sortear" → "Placar" +
 **Placar do amador** (exceção do vôlei, aprovada): o X do canto, que
 descartava a partida, virou "← Dia" (volta ao dia com o jogo em andamento);
 descartar foi para a folha do Finalizar. O profissional mantém o X.
+**Cada etapa tem a própria página** (pedido do Guilherme no mesmo dia): a
+página do dia lista as etapas como cartões; o toque abre `/jogo/:id?etapa=`
+(`lista`, `sorteio`, `whatsapp`, `jogos`, `encerrar`) com só o conteúdo dela
+e o voltar do celular volta às etapas. O rodapé só aparece na página da
+etapa a que a ação pertence (`Rodape.etapas`). **O sorteio é rascunho**:
+`/sortear` não grava; o resultado mostra "Times (não salvos)" com "Voltar
+sem salvar" e "Salvar" (também depois de "Refazer" ou de trocar dois
+jogadores); só o "Salvar" troca `Jogo.sorteio`.
 
 ### Seletores de data e horário do app (11/12/2026)
 

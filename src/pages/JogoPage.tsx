@@ -2,7 +2,7 @@ import { iconeDoTipo } from '@/lib/listaDoJogo';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Ban,
@@ -91,13 +91,28 @@ export function JogoPage() {
   const jogo = useJogo(id);
   const proximo = useProximoJogo();
   const modo = useAppStore((s) => s.mode);
+  const location = useLocation();
+  const etapa = lerEtapa(params.get('etapa'));
 
   // Espera o armazenamento: decidir "não existe" antes da leitura expulsaria
   // o usuário de um jogo que existe (Armadilhas, CLAUDE.md)
   if (!hydrated) return null;
   if (!jogo) return <Navigate to={modo === 'profissional' ? '/profissional/jogo' : '/amador'} replace />;
 
-  return <Pagina jogo={jogo} proximo={proximo} aba={aba} setAba={(a) => setParams({ aba: a }, { replace: true })} navigate={navigate} />;
+  return (
+    <Pagina
+      jogo={jogo}
+      proximo={proximo}
+      aba={aba}
+      setAba={(a) => setParams({ aba: a }, { replace: true })}
+      etapa={etapa}
+      // Entra no histórico: o voltar do celular volta para as etapas
+      abrirEtapa={(e) => setParams({ etapa: e })}
+      // Veio das etapas: volta no histórico; link direto: troca pela página do dia
+      voltarAsEtapas={() => (location.key !== 'default' ? navigate(-1) : navigate(`/jogo/${jogo.id}`, { replace: true }))}
+      navigate={navigate}
+    />
+  );
 }
 
 function Pagina({
@@ -105,12 +120,18 @@ function Pagina({
   proximo,
   aba,
   setAba,
+  etapa: etapaPedida,
+  abrirEtapa,
+  voltarAsEtapas,
   navigate,
 }: {
   jogo: Jogo;
   proximo: Jogo | null;
   aba: Aba;
   setAba: (a: Aba) => void;
+  etapa: EtapaDoDia | null;
+  abrirEtapa: (e: EtapaDoDia) => void;
+  voltarAsEtapas: () => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   // No time (fase 2): escalar no lugar de sortear
@@ -319,6 +340,8 @@ function Pagina({
    * ação da etapa da vez, sem depender de aba. O profissional não muda.
    */
   const passoAPasso = !pro && jogo.status === 'aberto';
+  // A página de uma etapa (só no passo a passo; encerrado volta às abas)
+  const etapa = passoAPasso ? etapaPedida : null;
   // Só o próximo jogo está nos links: só ele tem onde publicar os times
   const podePublicar = Boolean(ehProximo && jogo.remoteId && comSessao);
   const [publicando, setPublicando] = useState(false);
@@ -352,13 +375,15 @@ function Pagina({
   }
 
   type Rodape = {
+    /** Páginas de etapa em que o botão aparece; na lista de etapas, sempre */
+    etapas?: EtapaDoDia[];
     texto: string;
     icone: React.ReactNode;
     acao: () => void;
     desabilitado: boolean;
     segundo?: { texto: string; acao: () => void; icone?: React.ReactNode; antes?: boolean };
   };
-  const rodape: Rodape | null =
+  const rodapeDoDia: Rodape | null =
     (aba === 'estatistica' && !passoAPasso) || jogo.status !== 'aberto'
       ? null
       : pro
@@ -378,9 +403,10 @@ function Pagina({
                 }
               : { texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
-        ? { texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
+        ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : !sortearOk
         ? {
+            etapas: ['jogos', 'sorteio'],
             texto: passoAPasso ? 'Próximo jogo, mesmos times' : 'Novo jogo',
             icone: <PlayCircle size={19} />,
             acao: comecarPartida,
@@ -390,6 +416,7 @@ function Pagina({
           }
       : passoAPasso && jogo.sorteio && podePublicar && !jogo.timesPublicados
         ? {
+            etapas: ['sorteio', 'whatsapp', 'jogos'],
             texto: publicando ? 'Publicando…' : 'Publicar e mandar',
             icone: <Share2 size={19} />,
             acao: publicarEMandar,
@@ -399,6 +426,7 @@ function Pagina({
           }
       : (passoAPasso ? !jogo.sorteio : aba === 'confirmados' || !jogo.sorteio)
         ? {
+            etapas: ['lista', 'sorteio'],
             texto:
               jogam < 4
                 ? 'Mínimo de 4 confirmados'
@@ -407,7 +435,82 @@ function Pagina({
             acao: sortear,
             desabilitado: jogam < 4 || busy,
           }
-        : { texto: passoAPasso ? 'Começar o 1º jogo' : 'Começar jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) };
+        : { etapas: ['sorteio', 'whatsapp', 'jogos'], texto: passoAPasso ? 'Começar o 1º jogo' : 'Começar jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) };
+  // Na página de uma etapa, o rodapé só aparece se a ação for daquela etapa
+  // Na página Jogos, antes de publicar, o botão é só o de começar (publicar é da etapa anterior)
+  const rodape: Rodape | null =
+    etapa === 'jogos' && rodapeDoDia?.segundo?.antes
+      ? { texto: 'Começar o 1º jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) }
+      : rodapeDoDia && etapa && !(rodapeDoDia.etapas ?? []).includes(etapa)
+        ? null
+        : rodapeDoDia;
+
+  const barraDoRodape = rodape && (
+    <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
+          <div className="mx-auto max-w-lg md:max-w-3xl xl:max-w-5xl">
+            <div className="flex gap-2 md:justify-end">
+              <Button size="lg" className="flex-1 md:max-w-sm" disabled={rodape.desabilitado} onClick={rodape.acao}>
+                {rodape.icone}
+                {rodape.texto}
+              </Button>
+              {rodape.segundo && (
+                <Button size="lg" variant="secondary" className={cn('shrink-0 px-4', rodape.segundo.antes && 'order-first')} onClick={rodape.segundo.acao}>
+                  {rodape.segundo.icone ?? <Flag size={17} />}
+                  {rodape.segundo.texto}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+  );
+
+  // ── Página de uma etapa: cabeçalho próprio e só o conteúdo dela ──
+  if (etapa)
+    return (
+      <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
+        <header className="safe-top flex items-start gap-2 pt-6 pb-1">
+          <button onClick={voltarAsEtapas} className="toque -ml-1 p-1 pt-0.5 text-ink-400" aria-label="Voltar às etapas do dia">
+            <ArrowLeft size={22} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-bold">{TITULO_DA_ETAPA[etapa]}</h1>
+            <p className="truncate text-sm text-ink-400 capitalize">
+              {fmtDia(jogo)} · {jogo.time}
+            </p>
+          </div>
+        </header>
+        {etapa === 'lista' && jogo.status === 'aberto' && fase.tipo !== 'sem' && (
+          <p className="mt-2 rounded-xl bg-brand-500/10 px-3 py-2.5 text-sm font-medium text-brand-100">{textoDaFase(fase)}</p>
+        )}
+        {(etapa === 'sorteio' || etapa === 'lista') && jogo.sorteio && (
+          <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
+        )}
+        <PassoAPasso
+          etapa={etapa}
+          onAbrir={abrirEtapa}
+          jogo={jogo}
+          proximo={proximo}
+          players={players}
+          allPlayers={allPlayers}
+          dist={dist}
+          dividas={dividas}
+          jogam={jogam}
+          partidas={partidas}
+          liveDoJogo={liveDoJogo}
+          comSessao={comSessao}
+          sortearOk={sortearOk}
+          jaTeveJogo={jaTeveJogo}
+          diaComecou={diaComecou}
+          podePublicar={podePublicar}
+          publicando={publicando}
+          avisoPublicar={avisoPublicar}
+          onPublicar={publicarEMandar}
+          onEncerrar={encerrarODia}
+          navigate={navigate}
+        />
+        {barraDoRodape}
+      </div>
+    );
 
   return (
     <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
@@ -641,6 +744,8 @@ function Pagina({
 
       {passoAPasso && (
         <PassoAPasso
+          etapa={null}
+          onAbrir={abrirEtapa}
           jogo={jogo}
           proximo={proximo}
           players={players}
@@ -795,24 +900,7 @@ function Pagina({
       </>
       )}
 
-      {rodape && (
-        <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
-          <div className="mx-auto max-w-lg md:max-w-3xl xl:max-w-5xl">
-            <div className="flex gap-2 md:justify-end">
-              <Button size="lg" className="flex-1 md:max-w-sm" disabled={rodape.desabilitado} onClick={rodape.acao}>
-                {rodape.icone}
-                {rodape.texto}
-              </Button>
-              {rodape.segundo && (
-                <Button size="lg" variant="secondary" className={cn('shrink-0 px-4', rodape.segundo.antes && 'order-first')} onClick={rodape.segundo.acao}>
-                  {rodape.segundo.icone ?? <Flag size={17} />}
-                  {rodape.segundo.texto}
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {barraDoRodape}
     </div>
   );
 }
@@ -1792,7 +1880,27 @@ function FinalizarConvocacaoSheet({
  * 13/12/2026). Substitui as abas no amador com o dia aberto: cada etapa diz
  * o que já foi feito e o que falta, e a ação da vez fica no rodapé.
  */
+export type EtapaDoDia = 'lista' | 'sorteio' | 'whatsapp' | 'jogos' | 'encerrar';
+const ETAPAS: EtapaDoDia[] = ['lista', 'sorteio', 'whatsapp', 'jogos', 'encerrar'];
+export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
+  lista: 'Lista de presença',
+  sorteio: 'Sorteio dos times',
+  whatsapp: 'Times no WhatsApp',
+  jogos: 'Jogos',
+  encerrar: 'Encerrar o dia',
+};
+export function lerEtapa(v: string | null): EtapaDoDia | null {
+  return v && (ETAPAS as string[]).includes(v) ? (v as EtapaDoDia) : null;
+}
+
+/*
+ * Cada etapa tem a própria página (pedido do Guilherme, 13/12/2026): a página
+ * do dia lista as etapas como cartões, e o toque abre `?etapa=…` com só o
+ * conteúdo daquela etapa. O voltar do celular volta para a lista de etapas.
+ */
 function PassoAPasso({
+  etapa,
+  onAbrir,
   jogo,
   proximo,
   players,
@@ -1813,6 +1921,8 @@ function PassoAPasso({
   onEncerrar,
   navigate,
 }: {
+  etapa: EtapaDoDia | null;
+  onAbrir: (e: EtapaDoDia) => void;
   jogo: Jogo;
   proximo: Jogo | null;
   players: Player[];
@@ -1836,6 +1946,8 @@ function PassoAPasso({
   const s = jogo.sorteio;
   const comTimes = Boolean(s && s.teams.length >= 2);
   const jogando = Boolean(liveDoJogo);
+  const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
+  const [comEstatistica, setComEstatistica] = useState(false);
 
   const e1: EstadoDaEtapa = comTimes ? 'feito' : 'agora';
   const e2: EstadoDaEtapa = comTimes ? 'feito' : 'depois';
@@ -1843,21 +1955,19 @@ function PassoAPasso({
   const e4: EstadoDaEtapa = !comTimes ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
   const e5: EstadoDaEtapa = jaTeveJogo && !jogando ? 'agora' : diaComecou && !jogando ? 'opcional' : 'depois';
 
-  // Abre sozinha a etapa da vez; as outras abrem no toque
-  const daVez = e1 === 'agora' ? 1 : e4 === 'agora' ? 4 : e5 === 'agora' ? 5 : 0;
-  const [abertas, setAbertas] = useState<Record<number, boolean>>({});
-  const aberta = (n: number) => abertas[n] ?? n === daVez;
-  const alternar = (n: number) => setAbertas((a) => ({ ...a, [n]: !aberta(n) }));
-  const [comEstatistica, setComEstatistica] = useState(false);
-
   const vagas =
     jogo.vagas != null ? ` · ${dist.livres ?? 0} ${dist.livres === 1 ? 'vaga' : 'vagas'}` : ' · sem limite de vagas';
   const resumo1 = `${jogam} ${jogam === 1 ? 'confirmado' : 'confirmados'}${vagas}${dist.naFila > 0 ? ` · ${dist.naFila} na fila` : ''}${jogo.listaFechada ? ' · lista fechada' : ''}`;
   const nomesDosTimes = s ? s.teams.map((t) => t.name.replace(/^Time /, '')).join(' × ') : '';
+  const placarAoVivo = liveDoJogo
+    ? `${liveDoJogo.sets[liveDoJogo.sets.length - 1].scoreA} × ${liveDoJogo.sets[liveDoJogo.sets.length - 1].scoreB}`
+    : '';
 
-  return (
-    <div className="mt-4 flex flex-col gap-2">
-      <Etapa n={1} titulo="Lista de presença" resumo={resumo1} estado={e1} aberta={aberta(1)} onAlternar={() => alternar(1)}>
+  // ── Página da etapa ──
+  if (etapa === 'lista')
+    return (
+      <div className="mt-2 flex flex-col gap-2">
+        <p className="text-sm text-ink-300">{resumo1}</p>
         {comSessao ? (
           <Suspense fallback={null}>
             <LinksDoJogo jogo={jogo} proximo={proximo} />
@@ -1878,20 +1988,21 @@ function PassoAPasso({
           )
         )}
         <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} />
-      </Etapa>
+      </div>
+    );
 
-      <Etapa
-        n={2}
-        titulo="Sorteio dos times"
-        resumo={comTimes ? `${nomesDosTimes} · ${s!.teams[0].players.length} por time` : 'Fecha a lista e sorteia quem tem vaga'}
-        estado={e2}
-        aberta={aberta(2)}
-        onAlternar={() => alternar(2)}
-      >
-        {s && (
-          <div className="flex flex-col gap-2">
+  if (etapa === 'sorteio')
+    return (
+      <div className="mt-2 flex flex-col gap-2">
+        {!s ? (
+          <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
+            Ainda sem sorteio. O botão lá embaixo fecha a lista e sorteia só quem tem vaga; você confere os times e
+            salva antes de valer.
+          </p>
+        ) : (
+          <>
             {s.teams.map((t) => (
-              <div key={t.id} className="rounded-xl border border-ink-800 bg-ink-950 px-3 py-2.5">
+              <div key={t.id} className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5">
                 <p className="flex items-center gap-2">
                   <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-50">{t.name}</span>
@@ -1920,126 +2031,155 @@ function PassoAPasso({
                 </Button>
               )}
             </div>
-          </div>
+          </>
         )}
-      </Etapa>
+      </div>
+    );
 
-      {(podePublicar || jogo.timesPublicados) && (
+  if (etapa === 'whatsapp')
+    return (
+      <div className="mt-2 flex flex-col gap-2">
+        <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
+          {jogo.timesPublicados
+            ? 'Os times estão no link: cada um vê o próprio time. Mandou errado ou mudou alguém? Mande de novo.'
+            : comTimes
+              ? '"Publicar e mandar" abre o WhatsApp com os times prontos para o grupo e publica no link, onde cada um vê o próprio time. É opcional: dá para ir direto ao placar.'
+              : 'Depois do sorteio, os times vão para o grupo e para o link.'}
+        </p>
+        {comTimes && (jogo.timesPublicados || avisoPublicar) && (
+          <Button variant="secondary" className="w-full" disabled={publicando || !podePublicar} onClick={onPublicar}>
+            <Share2 size={16} />
+            {publicando ? 'Publicando…' : jogo.timesPublicados ? 'Mandar de novo no grupo' : 'Publicar e mandar os times'}
+          </Button>
+        )}
+        {avisoPublicar && <p className="text-xs leading-relaxed text-amber-300">{avisoPublicar}</p>}
+      </div>
+    );
+
+  if (etapa === 'jogos')
+    return (
+      <div className="mt-2 flex flex-col gap-2">
+        {liveDoJogo && (
+          <button
+            onClick={() => navigate('/placar')}
+            className="flex w-full items-center gap-3 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2.5 text-left"
+          >
+            <Radio size={17} className="shrink-0 animate-pulse text-brand-400" />
+            <span className="min-w-0 flex-1 text-sm font-semibold text-brand-200">
+              {liveDoJogo.teams[0].name} {placarAoVivo} {liveDoJogo.teams[1].name}
+            </span>
+            <ChevronRight size={17} className="shrink-0 text-brand-400" />
+          </button>
+        )}
+        {!liveDoJogo && partidas.length === 0 && (
+          <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
+            {comTimes ? 'Nenhum jogo ainda. O placar abre pelo botão lá embaixo.' : 'Com os times prontos, o placar começa aqui.'}
+          </p>
+        )}
+        {partidas.map((m, i) => {
+          const [a, b] = m.teams;
+          return (
+            <button
+              key={m.id}
+              onClick={() => navigate(`/partida/${m.id}`)}
+              className="flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-left"
+            >
+              <span className="w-5 shrink-0 text-xs text-ink-500">{i + 1}º</span>
+              <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
+              <span className="truncate text-sm text-ink-100">{a.name.replace(/^Time /, '')}</span>
+              <span className="shrink-0 text-sm font-bold tabular-nums text-ink-50">
+                {setsWonBy(m, a.id)} × {setsWonBy(m, b.id)}
+              </span>
+              <span className="truncate text-sm text-ink-100">{b.name.replace(/^Time /, '')}</span>
+              <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
+              <ChevronRight size={16} className="ml-auto shrink-0 text-ink-600" />
+            </button>
+          );
+        })}
+        <div className="flex flex-wrap gap-2">
+          {partidas.length > 0 && (
+            <Button variant="ghost" size="sm" className="border border-ink-800" onClick={() => setComEstatistica((v) => !v)}>
+              <BarChart3 size={15} />
+              {comEstatistica ? 'Esconder estatística' : 'Estatística do dia'}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className="border border-ink-800" onClick={() => navigate(`/partida?jogo=${jogo.id}`)}>
+            <PlayCircle size={15} />
+            Partida rápida, sem sorteio
+          </Button>
+        </div>
+        {comEstatistica && <Estatistica jogo={jogo} partidas={partidas} players={allPlayers} />}
+      </div>
+    );
+
+  if (etapa === 'encerrar')
+    return (
+      <div className="mt-2 flex flex-col gap-3">
+        <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
+          {jogo.cobraDiaria === false
+            ? 'Encerrar tira o dia dos links e guarda times e jogos em Anteriores.'
+            : 'Encerrar tira o dia dos links, guarda times e jogos em Anteriores e abre a diária dos convidados que jogaram.'}
+          {jogando && ' Há um jogo em andamento: finalize o placar antes.'}
+        </p>
+        <Button className="w-full" size="lg" disabled={jogando} onClick={onEncerrar}>
+          <Flag size={17} />
+          Encerrar o dia
+        </Button>
+      </div>
+    );
+
+  // ── Lista de etapas ──
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <Etapa n={1} titulo={TITULO_DA_ETAPA.lista} resumo={resumo1} estado={e1} onAbrir={() => onAbrir('lista')} />
+      <Etapa
+        n={2}
+        titulo={TITULO_DA_ETAPA.sorteio}
+        resumo={comTimes ? `${nomesDosTimes} · ${s!.teams[0].players.length} por time` : 'Fecha a lista e sorteia quem tem vaga'}
+        estado={e2}
+        onAbrir={() => onAbrir('sorteio')}
+      />
+      {comWhatsapp && (
         <Etapa
           n={3}
-          titulo="Times no WhatsApp"
+          titulo={TITULO_DA_ETAPA.whatsapp}
           resumo={
             jogo.timesPublicados
               ? 'Publicados no link: cada um vê o próprio time'
               : comTimes
-                ? 'Toque em "Publicar e mandar": vai para o grupo e para o link'
+                ? 'Manda os times no grupo e publica no link'
                 : 'Depois do sorteio, cada um vê o próprio time no link'
           }
           estado={e3}
-          aberta={aberta(3)}
-          onAlternar={() => alternar(3)}
-        >
-          {/* Antes de publicar, o botão é o do rodapé; aqui só o "mandar de novo" */}
-          {comTimes && (jogo.timesPublicados || avisoPublicar) && (
-            <>
-              <Button
-                variant="secondary"
-                className="w-full"
-                disabled={publicando || !podePublicar}
-                onClick={onPublicar}
-              >
-                <Share2 size={16} />
-                {publicando ? 'Publicando…' : jogo.timesPublicados ? 'Mandar de novo no grupo' : 'Publicar e mandar os times'}
-              </Button>
-              {avisoPublicar && <p className="mt-2 text-xs leading-relaxed text-amber-300">{avisoPublicar}</p>}
-            </>
-          )}
-        </Etapa>
+          onAbrir={() => onAbrir('whatsapp')}
+        />
       )}
-
       <Etapa
-        n={podePublicar || jogo.timesPublicados ? 4 : 3}
-        titulo="Jogos"
+        n={comWhatsapp ? 4 : 3}
+        titulo={TITULO_DA_ETAPA.jogos}
         resumo={
           jogando
-            ? `Em andamento: ${liveDoJogo!.sets[liveDoJogo!.sets.length - 1].scoreA} × ${liveDoJogo!.sets[liveDoJogo!.sets.length - 1].scoreB}`
+            ? `Em andamento: ${placarAoVivo}`
             : partidas.length
-              ? `${partidas.length} ${partidas.length === 1 ? 'jogo' : 'jogos'} · toque para ver o resultado`
+              ? `${partidas.length} ${partidas.length === 1 ? 'jogo' : 'jogos'} · resultados e estatística`
               : comTimes
-                ? 'O placar abre pelo botão lá embaixo'
+                ? 'Placar, partida rápida e estatística'
                 : 'Com os times prontos, o placar começa aqui'
         }
         estado={e4}
-        aberta={aberta(4) || (e4 === 'feito' && abertas[4] === undefined)}
-        onAlternar={() => alternar(4)}
-      >
-        <div className="flex flex-col gap-2">
-          {liveDoJogo && (
-            <button
-              onClick={() => navigate('/placar')}
-              className="flex w-full items-center gap-3 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2.5 text-left"
-            >
-              <Radio size={17} className="shrink-0 animate-pulse text-brand-400" />
-              <span className="min-w-0 flex-1 text-sm font-semibold text-brand-200">
-                {liveDoJogo.teams[0].name} {liveDoJogo.sets[liveDoJogo.sets.length - 1].scoreA} ×{' '}
-                {liveDoJogo.sets[liveDoJogo.sets.length - 1].scoreB} {liveDoJogo.teams[1].name}
-              </span>
-              <ChevronRight size={17} className="shrink-0 text-brand-400" />
-            </button>
-          )}
-          {partidas.map((m, i) => {
-            const [a, b] = m.teams;
-            return (
-              <button
-                key={m.id}
-                onClick={() => navigate(`/partida/${m.id}`)}
-                className="flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-950 px-3 py-2.5 text-left"
-              >
-                <span className="w-5 shrink-0 text-xs text-ink-500">{i + 1}º</span>
-                <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
-                <span className="truncate text-sm text-ink-100">{a.name.replace(/^Time /, '')}</span>
-                <span className="shrink-0 text-sm font-bold tabular-nums text-ink-50">
-                  {setsWonBy(m, a.id)} × {setsWonBy(m, b.id)}
-                </span>
-                <span className="truncate text-sm text-ink-100">{b.name.replace(/^Time /, '')}</span>
-                <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
-                <ChevronRight size={16} className="ml-auto shrink-0 text-ink-600" />
-              </button>
-            );
-          })}
-          <div className="flex flex-wrap gap-2">
-            {partidas.length > 0 && (
-              <Button variant="ghost" size="sm" className="border border-ink-800" onClick={() => setComEstatistica((v) => !v)}>
-                <BarChart3 size={15} />
-                {comEstatistica ? 'Esconder estatística' : 'Estatística do dia'}
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" className="border border-ink-800" onClick={() => navigate(`/partida?jogo=${jogo.id}`)}>
-              <PlayCircle size={15} />
-              Partida rápida, sem sorteio
-            </Button>
-          </div>
-          {comEstatistica && <Estatistica jogo={jogo} partidas={partidas} players={allPlayers} />}
-        </div>
-      </Etapa>
-
+        onAbrir={() => onAbrir('jogos')}
+      />
       <Etapa
-        n={podePublicar || jogo.timesPublicados ? 5 : 4}
-        titulo="Encerrar o dia"
+        n={comWhatsapp ? 5 : 4}
+        titulo={TITULO_DA_ETAPA.encerrar}
         resumo={
           jogo.cobraDiaria === false
-            ? 'Tira o dia dos links e guarda times e jogos em Anteriores'
+            ? 'Tira o dia dos links e guarda em Anteriores'
             : 'Tira o dia dos links e lança a diária dos convidados'
         }
         estado={e5}
-        aberta={aberta(5)}
-        onAlternar={() => alternar(5)}
-      >
-        <Button variant="secondary" className="w-full" onClick={onEncerrar}>
-          <Flag size={16} />
-          Encerrar o dia
-        </Button>
-      </Etapa>
+        onAbrir={() => onAbrir('encerrar')}
+      />
     </div>
   );
 }
