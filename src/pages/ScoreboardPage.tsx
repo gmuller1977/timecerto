@@ -49,11 +49,15 @@ export function ScoreboardPage() {
   // Finalizar no meio do set pede confirmação numa folha do app (onda 3 da
   // navegação, 11/12/2026, exceção do vôlei liberada pelo Guilherme, só amador)
   const [confirmandoFim, setConfirmandoFim] = useState(false);
+  const encerradas = useMatchStore((s) => s.matches);
 
   if (!hydrated || (leaving && !live)) return null;
   if (!live) return link ? null : <Navigate to="/" replace />;
   // Placar do amador no app (não o profissional nem o do link): cabeçalho e +/− maiores
   const amadorApp = !live.pro && !link;
+  // Topo do amador (pedido do Guilherme, 13/12/2026): qual jogo do dia e o horário em que começou
+  const numeroDoJogo = live.jogoId ? encerradas.filter((m) => m.jogoId === live.jogoId).length + 1 : null;
+  const horaDoInicio = new Date(live.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
   const [teamA, teamB] = live.teams;
   const current = live.sets[live.sets.length - 1];
@@ -166,7 +170,12 @@ export function ScoreboardPage() {
               </button>
             )}
           </div>
-          <div className="mt-2 flex items-center justify-center gap-3 rounded-xl bg-ink-900 px-3 py-1.5">
+          <div className="mt-2 rounded-xl bg-ink-900 px-3 py-2 text-center">
+            <p className="text-[15px] font-bold text-ink-50">
+              {numeroDoJogo ? `${numeroDoJogo}º jogo do dia` : 'Partida rápida'}
+              <span className="font-medium text-ink-400"> · começou às {horaDoInicio}</span>
+            </p>
+          <div className="mt-0.5 flex items-center justify-center gap-3">
             <span className="text-sm font-bold tracking-wide text-ink-50 uppercase">{live.sets.length}º set</span>
             <span className="text-ink-700">·</span>
             <span className="text-sm text-ink-300">
@@ -174,6 +183,7 @@ export function ScoreboardPage() {
             </span>
             <span className="text-ink-700">·</span>
             <span className="text-sm text-ink-300">até {live.scout.pointsToWin}</span>
+          </div>
           </div>
         </header>
       ) : (
@@ -285,10 +295,15 @@ export function ScoreboardPage() {
                 className="flex min-h-0 flex-1 flex-col items-center justify-center transition-all active:scale-[0.98] active:bg-ink-800"
               >
                 <span className={cn('mb-1 size-2.5 rounded-full', c.bg)} />
-                <span className="px-2 text-center text-sm font-semibold text-ink-300">
+                <span className={cn('px-2 text-center font-semibold text-ink-300', amadorApp ? 'text-lg' : 'text-sm')}>
                   {team.name.replace('Time ', '')}
                 </span>
-                <span className="mt-1 text-7xl font-bold tabular-nums text-ink-50">
+                <span
+                  className={cn(
+                    'mt-1 font-bold tabular-nums text-ink-50',
+                    amadorApp ? 'text-[7.5rem] leading-none tracking-tight' : 'text-7xl',
+                  )}
+                >
                   {score}
                 </span>
                 {courtState?.servingTeamId === team.id && !current.finished && (
