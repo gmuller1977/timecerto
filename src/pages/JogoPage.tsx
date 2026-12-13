@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Flag,
   Lock,
+  LockOpen,
   MapPin,
   MessageCircle,
   Pencil,
@@ -2299,18 +2300,22 @@ function PassoAPasso({
             {/* Fechar times (pedido do Guilherme, 13/12/2026): trava os times; trocar e
                 sortear de novo só depois de reabrir. A marca viaja dentro do sorteio */}
             {s.fechadoEm ? (
-              <div className="flex items-center gap-2 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5">
-                <Lock size={15} className="shrink-0 text-brand-300" />
-                <span className="min-w-0 flex-1 text-sm font-medium text-brand-100">Times fechados</span>
-                <button
+              <div className="flex flex-col gap-2">
+                <p className="flex items-center gap-2 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5 text-sm font-medium text-brand-100">
+                  <Lock size={15} className="shrink-0 text-brand-300" />
+                  Times fechados
+                </p>
+                <Button
+                  variant="secondary"
+                  className="w-full"
                   onClick={() => {
-                    if (!window.confirm('Reabrir os times? Dá para trocar jogadores ou sortear de novo.')) return;
+                    if (!window.confirm('Reabrir o sorteio? Dá para trocar jogadores ou sortear de novo.')) return;
                     useJogoStore.getState().guardarSorteio(jogo.id, { ...s, fechadoEm: null });
                   }}
-                  className="toque shrink-0 text-xs font-medium text-brand-300 underline"
                 >
-                  Reabrir
-                </button>
+                  <LockOpen size={16} />
+                  Reabrir sorteio
+                </Button>
               </div>
             ) : (
             <>
