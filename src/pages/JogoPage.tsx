@@ -640,6 +640,7 @@ function Pagina({
           publicando={publicando}
           avisoPublicar={avisoPublicar}
           onPublicar={publicarEMandar}
+          onComecar={comecarPartida}
           onEncerrar={(cobrar) => encerrarODia(cobrar)}
           navigate={navigate}
         />}
@@ -904,6 +905,7 @@ function Pagina({
           publicando={publicando}
           avisoPublicar={avisoPublicar}
           onPublicar={publicarEMandar}
+          onComecar={comecarPartida}
           onEncerrar={(cobrar) => encerrarODia(cobrar)}
           navigate={navigate}
         />
@@ -2155,6 +2157,7 @@ function PassoAPasso({
   publicando,
   avisoPublicar,
   onPublicar,
+  onComecar,
   onEncerrar,
   navigate,
 }: {
@@ -2177,6 +2180,7 @@ function PassoAPasso({
   publicando: boolean;
   avisoPublicar: string | null;
   onPublicar: () => void;
+  onComecar: () => void;
   onEncerrar: (cobrar: boolean) => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
@@ -2396,9 +2400,9 @@ function PassoAPasso({
             <ChevronRight size={17} className="shrink-0 text-brand-400" />
           </button>
         )}
-        {!liveDoJogo && partidas.length === 0 && (
+        {!liveDoJogo && !comTimes && partidas.length === 0 && (
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
-            {comTimes ? 'Nenhum jogo ainda. O placar abre pelo botão lá embaixo.' : 'Com os times prontos, o placar começa aqui.'}
+            Com os times prontos, o placar começa aqui.
           </p>
         )}
         {partidas.map((m, i) => {
@@ -2421,6 +2425,25 @@ function PassoAPasso({
             </button>
           );
         })}
+        {/* O próximo jogo aparece na lista (pedido do Guilherme, 13/12/2026: com os times
+            fechados, "o jogo não aparece na opção Jogos"): tocar abre o placar */}
+        {!liveDoJogo && comTimes && (
+          <button
+            onClick={onComecar}
+            className="flex w-full items-center gap-2 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-3 text-left"
+          >
+            <span className="w-5 shrink-0 text-xs text-brand-300">{partidas.length + 1}º</span>
+            <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[s!.teams[0].color].bg)} />
+            <span className="truncate text-sm font-semibold text-ink-50">{s!.teams[0].name.replace(/^Time /, '')}</span>
+            <span className="shrink-0 text-xs text-ink-400">×</span>
+            <span className="truncate text-sm font-semibold text-ink-50">{s!.teams[1].name.replace(/^Time /, '')}</span>
+            <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[s!.teams[1].color].bg)} />
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold text-brand-300">
+              <PlayCircle size={15} />
+              Começar
+            </span>
+          </button>
+        )}
         <div className="flex flex-wrap gap-2">
           {partidas.length > 0 && (
             <Button variant="ghost" size="sm" className="border border-ink-800" onClick={() => setComEstatistica((v) => !v)}>
