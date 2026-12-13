@@ -2250,16 +2250,43 @@ function PassoAPasso({
           </p>
         ) : (
           <>
-            {s.teams.map((t) => (
-              <div key={t.id} className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5">
-                <p className="flex items-center gap-2">
-                  <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-50">{t.name}</span>
-                  <span className="shrink-0 text-xs text-ink-500">{t.players.length}</span>
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-ink-300">{t.players.map((p) => nomeDeExibicao(p)).join(' · ')}</p>
-              </div>
-            ))}
+            {/* Cada time com nome, posição e nível de cada jogador (pedido do Guilherme, 13/12/2026).
+                Posição e nível vêm do cadastro atual; sem ele, da foto guardada no sorteio */}
+            {s.teams.map((t) => {
+              const doTime = t.players.map((p) => {
+                const atual = players.find((x) => x.id === p.id) ?? p;
+                return {
+                  id: p.id,
+                  nome: nomeDeExibicao(atual),
+                  posicao: nomeDaPosicao(jogo.sport, atual.positions?.[jogo.sport]),
+                  nivel: atual.skills?.[jogo.sport] ?? 0,
+                };
+              });
+              const media = doTime.length ? doTime.reduce((a, j) => a + j.nivel, 0) / doTime.length : 0;
+              return (
+                <div key={t.id} className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5">
+                  <p className="flex items-center gap-2">
+                    <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink-50">{t.name}</span>
+                    <span className="shrink-0 text-xs text-ink-400">
+                      {t.players.length} · nível médio {media.toFixed(1).replace('.', ',')}
+                    </span>
+                  </p>
+                  <ul className="mt-2 divide-y divide-ink-800">
+                    {doTime.map((j) => (
+                      <li key={j.id} className="flex items-center gap-2 py-1.5">
+                        <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{j.nome}</span>
+                        <span className="shrink-0 text-xs text-ink-400">{j.posicao || 'Sem posição'}</span>
+                        <span className="w-[62px] shrink-0 text-right text-xs tracking-tight text-brand-400" aria-label={`Nível ${j.nivel}`}>
+                          {'★'.repeat(j.nivel)}
+                          <span className="text-ink-700">{'★'.repeat(Math.max(0, 5 - j.nivel))}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
             {s.bench.length > 0 && (
               <p className="text-xs text-ink-400">Reservas: {s.bench.map((p) => nomeDeExibicao(p)).join(' · ')}</p>
             )}
