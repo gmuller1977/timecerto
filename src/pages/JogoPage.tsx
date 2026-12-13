@@ -2069,25 +2069,6 @@ function PassoAPasso({
     return (
       <div className="mt-2 flex flex-col gap-2">
         <p className="text-sm text-ink-300">{resumo1}</p>
-        {comSessao ? (
-          <Suspense fallback={null}>
-            <LinksDoJogo jogo={jogo} proximo={proximo} />
-          </Suspense>
-        ) : (
-          isCloudAvailable && (
-            <button
-              onClick={() => navigate('/entrar?volta=/amador')}
-              className="mt-1 flex w-full items-center gap-3 rounded-xl border border-ink-800 px-3 py-2.5 text-left"
-            >
-              <MessageCircle size={17} className="shrink-0 text-brand-400" />
-              <span className="min-w-0 flex-1 text-sm text-ink-300">
-                Confirmação pelo WhatsApp
-                <span className="block text-xs text-ink-500">Entre para convidar o grupo</span>
-              </span>
-              <ChevronRight size={17} className="shrink-0 text-ink-600" />
-            </button>
-          )
-        )}
         <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} resumo />
         {jogo.status === 'aberto' && (
           <Button variant="secondary" className="mt-3 w-full" onClick={() => onAbrir('confirmar')}>
@@ -2095,6 +2076,28 @@ function PassoAPasso({
             Confirmar manualmente
           </Button>
         )}
+        {/* Links do WhatsApp embaixo das listas (pedido do Guilherme, 13/12/2026) */}
+        <div className="mt-4">
+          {comSessao ? (
+            <Suspense fallback={null}>
+              <LinksDoJogo jogo={jogo} proximo={proximo} />
+            </Suspense>
+          ) : (
+            isCloudAvailable && (
+              <button
+                onClick={() => navigate('/entrar?volta=/amador')}
+                className="mt-1 flex w-full items-center gap-3 rounded-xl border border-ink-800 px-3 py-2.5 text-left"
+              >
+                <MessageCircle size={17} className="shrink-0 text-brand-400" />
+                <span className="min-w-0 flex-1 text-sm text-ink-300">
+                  Confirmação pelo WhatsApp
+                  <span className="block text-xs text-ink-500">Entre para convidar o grupo</span>
+                </span>
+                <ChevronRight size={17} className="shrink-0 text-ink-600" />
+              </button>
+            )
+          )}
+        </div>
       </div>
     );
 

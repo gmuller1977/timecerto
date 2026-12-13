@@ -619,7 +619,7 @@ página do dia lista as etapas como cartões; o toque abre `/jogo/:id?etapa=`
 (`lista`, `confirmar`, `sorteio`, `jogos`, `encerrar`) com só o conteúdo dela
 e o voltar do celular volta às etapas. Depois (mesmo dia): são 4 etapas — os
 times no WhatsApp ficaram dentro do Sorteio; a Lista mostra só os nomes
-(`Confirmados` com `resumo`: duas listas corridas `ListaCorrida`, Confirmados e Espera — chamados, fila e espera em ordem, com etiqueta da situação —, com os ícones M e 🎟️) e "Confirmar manualmente" abre outra tela
+(`Confirmados` com `resumo`: duas listas corridas `ListaCorrida`, Confirmados e Espera — chamados, fila e espera em ordem, com etiqueta da situação —, com os ícones M e 🎟️; os links do WhatsApp ficam embaixo das listas) e "Confirmar manualmente" abre outra tela
 (`?etapa=confirmar`, a lista que se toca, com busca, ausentes e avulso); o
 lápis do amador virou o botão "Editar jogo" (o profissional segue no lápis). O rodapé só aparece na página da
 etapa a que a ação pertence (`Rodape.etapas`). **O sorteio é rascunho**:
