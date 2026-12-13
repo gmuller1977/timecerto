@@ -1095,10 +1095,16 @@ function Confirmados({
         </div>
       )}
 
-      <Grupo sport={jogo.sport} titulo="Confirmados" players={grupos.vao} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
-      <Grupo sport={jogo.sport} titulo="Fila" players={grupos.fila} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
-      <Grupo sport={jogo.sport} titulo="Chamados da espera" players={grupos.chamados} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
-      <Grupo sport={jogo.sport} titulo="Fila de espera" players={grupos.espera} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
+      {resumo ? (
+        <ListaCorrida players={[...grupos.vao, ...grupos.chamados, ...grupos.fila, ...grupos.espera]} sit={sit} />
+      ) : (
+        <>
+          <Grupo sport={jogo.sport} titulo="Confirmados" players={grupos.vao} sit={sit} onToggle={onToggle} dividas={dividas} />
+          <Grupo sport={jogo.sport} titulo="Fila" players={grupos.fila} sit={sit} onToggle={onToggle} dividas={dividas} />
+          <Grupo sport={jogo.sport} titulo="Chamados da espera" players={grupos.chamados} sit={sit} onToggle={onToggle} dividas={dividas} />
+          <Grupo sport={jogo.sport} titulo="Fila de espera" players={grupos.espera} sit={sit} onToggle={onToggle} dividas={dividas} />
+        </>
+      )}
       {resumo && grupos.vao.length + grupos.fila.length + grupos.chamados.length + grupos.espera.length === 0 && (
         <p className="mt-3 rounded-xl border border-dashed border-ink-800 px-3 py-3 text-sm text-ink-400">
           Ninguém confirmou ainda. Mande o link no grupo ou confirme manualmente.
@@ -1177,6 +1183,51 @@ function Confirmados({
           </button>
         ))}
     </>
+  );
+}
+
+/**
+ * Resumo da Lista de presença (pedido do Guilherme, 13/12/2026): confirmados,
+ * chamados, fila e espera numa lista corrida, na ordem, com etiqueta.
+ */
+function ListaCorrida({ players, sit }: { players: Player[]; sit: (p: Player) => Situacao | undefined }) {
+  if (players.length === 0) return null;
+  const etiqueta = (s: Situacao | undefined) => {
+    switch (s?.tipo) {
+      case 'confirmado':
+      case 'vaga':
+        return { texto: 'Confirmado', cor: 'bg-brand-500/15 text-brand-300' };
+      case 'chamado':
+        return { texto: 'Chamado', cor: 'bg-amber-500/15 text-amber-300' };
+      case 'fila':
+        return { texto: `Fila ${s.posicao}º`, cor: 'bg-ink-800 text-ink-300' };
+      case 'espera':
+        return { texto: `Espera ${s.posicao}º`, cor: 'bg-ink-800 text-ink-300' };
+      default:
+        return null;
+    }
+  };
+  return (
+    <ol className="mt-3 divide-y divide-ink-800 overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
+      {players.map((p, i) => {
+        const e = etiqueta(sit(p));
+        return (
+          <li key={p.id} className="flex min-h-11 items-center gap-2 px-3 py-2">
+            <span className="w-6 shrink-0 text-xs tabular-nums text-ink-500">{i + 1}.</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{nomeDeExibicao(p)}</span>
+            <span
+              className={cn(
+                'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
+                p.kind === 'convidado' ? 'bg-ink-800 text-ink-300' : 'bg-sky-500/15 text-sky-300',
+              )}
+            >
+              {p.kind === 'convidado' ? 'Convidado' : 'Mensalista'}
+            </span>
+            {e && <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold', e.cor)}>{e.texto}</span>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
