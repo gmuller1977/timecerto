@@ -621,7 +621,7 @@ e o voltar do celular volta às etapas. Depois (mesmo dia): são 4 etapas — os
 times no WhatsApp ficaram dentro do Sorteio; a Lista mostra só os nomes
 (`Confirmados` com `resumo`: duas listas corridas `ListaCorrida`, Confirmados e Espera — chamados, fila e espera em ordem, com etiqueta da situação —, com os ícones M e 🎟️; os links do WhatsApp ficam embaixo das listas, com um botão só: "Convidar para o jogo" (convite) com a lista vazia, "Compartilhar a lista" (texto da lista com o link) quando alguém já está nela; o "Promover agora" da inscrição em duas fases mora nessa página) e "Confirmar manualmente" abre outra tela
 (`?etapa=confirmar`, a lista que se toca, com busca, ausentes e avulso); o
-lápis do amador virou o botão "Editar jogo" (o profissional segue no lápis). O rodapé só aparece na página da
+lápis do amador virou o cartão "Editar jogo" acima das etapas, no mesmo modelo, que abre `?etapa=editar` (formulário, Encerrar e Cancelar o dia) (o profissional segue no lápis). O rodapé só aparece na página da
 etapa a que a ação pertence (`Rodape.etapas`). **O sorteio é rascunho**:
 `/sortear` não grava; o resultado mostra "Times (não salvos)" com "Voltar
 sem salvar" e "Salvar" (também depois de "Refazer" ou de trocar dois

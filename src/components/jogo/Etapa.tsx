@@ -26,8 +26,11 @@ export function Etapa({
   resumo,
   estado,
   onAbrir,
+  icone,
 }: {
-  n: number;
+  /** Sem número: cartão de ação ao lado das etapas (ex.: "Editar jogo") */
+  n?: number;
+  icone?: ReactNode;
   titulo: string;
   resumo?: ReactNode;
   estado: EstadoDaEtapa;
@@ -56,13 +59,15 @@ export function Etapa({
             ? 'bg-brand-500/20 text-brand-300'
             : destaque
               ? 'bg-brand-500 text-ink-950'
-              : estado === 'opcional'
+              : icone
+                ? 'border border-ink-700 text-ink-300'
+                : estado === 'opcional'
                 ? 'border border-brand-500/60 text-brand-300'
                 : 'border border-ink-700 text-ink-500',
         )}
         aria-hidden
       >
-        {estado === 'feito' ? <Check size={16} strokeWidth={3} /> : n}
+        {estado === 'feito' ? <Check size={16} strokeWidth={3} /> : (icone ?? n)}
       </span>
       <span className="min-w-0 flex-1">
         <span
@@ -72,7 +77,7 @@ export function Etapa({
           )}
         >
           {titulo}
-          {estado === 'opcional' && (
+          {estado === 'opcional' && !icone && (
             <span className="rounded-md bg-ink-800 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink-400 uppercase">
               opcional
             </span>

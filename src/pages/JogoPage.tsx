@@ -500,6 +500,40 @@ function Pagina({
         </div>
       ) : null;
 
+  // Editar jogo: no amador com passo a passo é a página `?etapa=editar` (13/12/2026); no resto, abre no lugar
+  const painelDeEdicao = (fechar: () => void) => (
+        <section className="mt-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+          <FormJogo jogo={jogo} onCancel={fechar} onDone={fechar} />
+          <div className="mt-4 border-t border-ink-800 pt-4">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-500">
+              {pro ? 'Este jogo' : 'Este dia de jogo'}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => {
+                  fechar();
+                  mudarStatus('encerrado');
+                }}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink-700 text-sm font-medium text-ink-200 active:bg-ink-800"
+              >
+                <Flag size={15} />
+                {pro ? 'Encerrar jogo' : 'Encerrar o dia'}
+              </button>
+              <button
+                onClick={() => {
+                  fechar();
+                  mudarStatus('cancelado');
+                }}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 text-sm font-medium text-amber-300 active:bg-ink-800"
+              >
+                <Ban size={15} />
+                {pro ? 'Cancelar jogo' : 'Cancelar o dia'}
+              </button>
+            </div>
+          </div>
+        </section>
+      );
+
   if (etapa)
     return (
       <div className={cn('mx-auto flex min-h-full w-full max-w-lg flex-col px-4 md:max-w-3xl md:px-8 xl:max-w-5xl', rodape ? 'pb-32' : 'pb-10')}>
@@ -514,12 +548,13 @@ function Pagina({
             </p>
           </div>
         </header>
+        {etapa === 'editar' && painelDeEdicao(voltarAsEtapas)}
         {/* Promover (inscrição em duas fases) mora na Lista de presença (13/12/2026) */}
         {etapa === 'lista' && bannerDaFase}
         {(etapa === 'sorteio' || etapa === 'lista' || etapa === 'confirmar') && jogo.sorteio && (
           <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
         )}
-        <PassoAPasso
+        {etapa !== 'editar' && <PassoAPasso
           etapa={etapa}
           onAbrir={abrirEtapa}
           jogo={jogo}
@@ -541,7 +576,7 @@ function Pagina({
           onPublicar={publicarEMandar}
           onEncerrar={encerrarODia}
           navigate={navigate}
-        />
+        />}
         {barraDoRodape}
       </div>
     );
@@ -579,7 +614,7 @@ function Pagina({
             )}
           </p>
         </div>
-        {jogo.status === 'aberto' && (
+        {jogo.status === 'aberto' && !passoAPasso && (
           <button
             onClick={() => setEditando((v) => !v)}
             className={cn(
@@ -636,32 +671,7 @@ function Pagina({
         <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
       )}
 
-      {editando && (
-        <section className="mt-3 rounded-2xl border border-ink-800 bg-ink-900 p-4">
-          <FormJogo jogo={jogo} onCancel={() => setEditando(false)} onDone={() => setEditando(false)} />
-          <div className="mt-4 border-t border-ink-800 pt-4">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-500">
-              {pro ? 'Este jogo' : 'Este dia de jogo'}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => mudarStatus('encerrado')}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink-700 text-sm font-medium text-ink-200 active:bg-ink-800"
-              >
-                <Flag size={15} />
-                {pro ? 'Encerrar jogo' : 'Encerrar o dia'}
-              </button>
-              <button
-                onClick={() => mudarStatus('cancelado')}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 text-sm font-medium text-amber-300 active:bg-ink-800"
-              >
-                <Ban size={15} />
-                {pro ? 'Cancelar jogo' : 'Cancelar o dia'}
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
+      {editando && painelDeEdicao(() => setEditando(false))}
       {finalizando && (
         <FinalizarConvocacaoSheet
           jogo={jogo}
@@ -750,6 +760,18 @@ function Pagina({
         </Suspense>
       )}
 
+      {/* "Editar jogo" virou um cartão acima das etapas, no mesmo modelo (pedido do Guilherme, 13/12/2026) */}
+      {passoAPasso && (
+        <div className="mt-4">
+          <Etapa
+            icone={<Pencil size={15} />}
+            titulo="Editar jogo"
+            resumo="Data, horário, local, vagas · cancelar o dia"
+            estado="opcional"
+            onAbrir={() => abrirEtapa('editar')}
+          />
+        </div>
+      )}
       {passoAPasso && (
         <PassoAPasso
           etapa={null}
@@ -1983,9 +2005,10 @@ function FinalizarConvocacaoSheet({
  * Lista de presença (pedido do Guilherme, 13/12/2026). Os times no WhatsApp
  * ficam dentro do Sorteio (mesmo pedido).
  */
-export type EtapaDoDia = 'lista' | 'confirmar' | 'sorteio' | 'jogos' | 'encerrar';
-const ETAPAS: EtapaDoDia[] = ['lista', 'confirmar', 'sorteio', 'jogos', 'encerrar'];
+export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'sorteio' | 'jogos' | 'encerrar';
+const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'sorteio', 'jogos', 'encerrar'];
 export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
+  editar: 'Editar jogo',
   lista: 'Lista de presença',
   confirmar: 'Confirmar manualmente',
   sorteio: 'Sorteio dos times',
