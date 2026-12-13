@@ -8,6 +8,7 @@ import {
   Ban,
   BellRing,
   Check,
+  UserCheck,
   ChevronRight,
   Flag,
   MapPin,
@@ -416,7 +417,7 @@ function Pagina({
           }
       : passoAPasso && jogo.sorteio && podePublicar && !jogo.timesPublicados
         ? {
-            etapas: ['sorteio', 'whatsapp', 'jogos'],
+            etapas: ['sorteio', 'jogos'],
             texto: publicando ? 'Publicando…' : 'Publicar e mandar',
             icone: <Share2 size={19} />,
             acao: publicarEMandar,
@@ -426,7 +427,7 @@ function Pagina({
           }
       : (passoAPasso ? !jogo.sorteio : aba === 'confirmados' || !jogo.sorteio)
         ? {
-            etapas: ['lista', 'sorteio'],
+            etapas: ['lista', 'confirmar', 'sorteio'],
             texto:
               jogam < 4
                 ? 'Mínimo de 4 confirmados'
@@ -435,7 +436,7 @@ function Pagina({
             acao: sortear,
             desabilitado: jogam < 4 || busy,
           }
-        : { etapas: ['sorteio', 'whatsapp', 'jogos'], texto: passoAPasso ? 'Começar o 1º jogo' : 'Começar jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) };
+        : { etapas: ['sorteio', 'jogos'], texto: passoAPasso ? 'Começar o 1º jogo' : 'Começar jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) };
   // Na página de uma etapa, o rodapé só aparece se a ação for daquela etapa
   // Na página Jogos, antes de publicar, o botão é só o de começar (publicar é da etapa anterior)
   const rodape: Rodape | null =
@@ -482,7 +483,7 @@ function Pagina({
         {etapa === 'lista' && jogo.status === 'aberto' && fase.tipo !== 'sem' && (
           <p className="mt-2 rounded-xl bg-brand-500/10 px-3 py-2.5 text-sm font-medium text-brand-100">{textoDaFase(fase)}</p>
         )}
-        {(etapa === 'sorteio' || etapa === 'lista') && jogo.sorteio && (
+        {(etapa === 'sorteio' || etapa === 'lista' || etapa === 'confirmar') && jogo.sorteio && (
           <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
         )}
         <PassoAPasso
@@ -548,10 +549,16 @@ function Pagina({
         {jogo.status === 'aberto' && (
           <button
             onClick={() => setEditando((v) => !v)}
-            className="toque shrink-0 rounded-lg border border-ink-800 p-2 text-ink-400"
+            className={cn(
+              'toque shrink-0 rounded-lg border border-ink-800 text-ink-400',
+              // Amador: botão com nome (pedido do Guilherme, 13/12/2026); o profissional segue no lápis
+              pro ? 'p-2' : 'flex h-9 items-center gap-1.5 px-3 text-xs font-semibold text-ink-200',
+            )}
             aria-label="Editar jogo"
+            aria-expanded={editando}
           >
-            <Pencil size={15} />
+            <Pencil size={pro ? 15 : 14} />
+            {!pro && 'Editar jogo'}
           </button>
         )}
       </header>
@@ -913,12 +920,16 @@ function Confirmados({
   dist,
   dividas,
   envio,
+  resumo = false,
 }: {
   jogo: Jogo;
   players: Player[];
   dist: ReturnType<typeof vagasDoJogo>;
   /** Quanto cada um deve, por id local */
   dividas: Map<string, number>;
+  /** Só leitura: quem vai, fila e espera, sem busca, ausentes nem avulso (a
+   *  confirmação manual tem tela própria no passo a passo do amador) */
+  resumo?: boolean;
   /** Convocação: o envio pelo WhatsApp, mostrado depois de convocar */
   envio?: ReactNode;
 }) {
@@ -1072,7 +1083,7 @@ function Confirmados({
             Confirma o atleta pelo link ou o administrador, um a um */}
       </div>
 
-      {players.length > 6 && (
+      {!resumo && players.length > 6 && (
         <div className="mt-3 flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2">
           <Search size={15} className="text-ink-500" />
           <input
@@ -1084,11 +1095,16 @@ function Confirmados({
         </div>
       )}
 
-      <Grupo sport={jogo.sport} titulo="Confirmados" players={grupos.vao} sit={sit} onToggle={onToggle} dividas={dividas} />
-      <Grupo sport={jogo.sport} titulo="Fila" players={grupos.fila} sit={sit} onToggle={onToggle} dividas={dividas} />
-      <Grupo sport={jogo.sport} titulo="Chamados da espera" players={grupos.chamados} sit={sit} onToggle={onToggle} dividas={dividas} />
-      <Grupo sport={jogo.sport} titulo="Fila de espera" players={grupos.espera} sit={sit} onToggle={onToggle} dividas={dividas} />
-      {grupos.ausentes.length > 0 && (
+      <Grupo sport={jogo.sport} titulo="Confirmados" players={grupos.vao} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
+      <Grupo sport={jogo.sport} titulo="Fila" players={grupos.fila} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
+      <Grupo sport={jogo.sport} titulo="Chamados da espera" players={grupos.chamados} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
+      <Grupo sport={jogo.sport} titulo="Fila de espera" players={grupos.espera} sit={sit} onToggle={onToggle} dividas={dividas} soLeitura={resumo} />
+      {resumo && grupos.vao.length + grupos.fila.length + grupos.chamados.length + grupos.espera.length === 0 && (
+        <p className="mt-3 rounded-xl border border-dashed border-ink-800 px-3 py-3 text-sm text-ink-400">
+          Ninguém confirmou ainda. Mande o link no grupo ou confirme manualmente.
+        </p>
+      )}
+      {!resumo && grupos.ausentes.length > 0 && (
         <Grupo
           sport={jogo.sport}
           titulo={pro ? 'Não confirmados' : 'Ausentes'}
@@ -1123,7 +1139,7 @@ function Confirmados({
         />
       )}
 
-      {editavel &&
+      {editavel && !resumo &&
         (avulsoOpen ? (
           <form onSubmit={handleAvulso} className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-3">
             <input
@@ -1174,6 +1190,7 @@ function Grupo({
   total,
   filtro,
   vazio,
+  soLeitura,
 }: {
   sport: SportId;
   titulo: string;
@@ -1187,8 +1204,27 @@ function Grupo({
   filtro?: React.ReactNode;
   /** Com filtro, o que dizer quando ele não acha ninguém */
   vazio?: string;
+  /** Só os nomes, sem toque (resumo da Lista de presença) */
+  soLeitura?: boolean;
 }) {
   if (players.length === 0 && !filtro) return null;
+  if (soLeitura)
+    return (
+      <section className="mt-4">
+        <p className="mb-2 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
+          {titulo} ({players.length})
+        </p>
+        <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-sm leading-relaxed text-ink-200">
+          {players.map((p, i) => (
+            <span key={p.id}>
+              {i > 0 && <span className="text-ink-600"> · </span>}
+              {nomeDeExibicao(p)}
+              {p.kind === 'convidado' && <span className="text-xs text-ink-500"> (conv.)</span>}
+            </span>
+          ))}
+        </p>
+      </section>
+    );
   return (
     <section className="mt-4">
       <p className="mb-2 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
@@ -1880,12 +1916,17 @@ function FinalizarConvocacaoSheet({
  * 13/12/2026). Substitui as abas no amador com o dia aberto: cada etapa diz
  * o que já foi feito e o que falta, e a ação da vez fica no rodapé.
  */
-export type EtapaDoDia = 'lista' | 'sorteio' | 'whatsapp' | 'jogos' | 'encerrar';
-const ETAPAS: EtapaDoDia[] = ['lista', 'sorteio', 'whatsapp', 'jogos', 'encerrar'];
+/*
+ * `confirmar` não é etapa: é a tela de "Confirmar manualmente", aberta da
+ * Lista de presença (pedido do Guilherme, 13/12/2026). Os times no WhatsApp
+ * ficam dentro do Sorteio (mesmo pedido).
+ */
+export type EtapaDoDia = 'lista' | 'confirmar' | 'sorteio' | 'jogos' | 'encerrar';
+const ETAPAS: EtapaDoDia[] = ['lista', 'confirmar', 'sorteio', 'jogos', 'encerrar'];
 export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   lista: 'Lista de presença',
+  confirmar: 'Confirmar manualmente',
   sorteio: 'Sorteio dos times',
-  whatsapp: 'Times no WhatsApp',
   jogos: 'Jogos',
   encerrar: 'Encerrar o dia',
 };
@@ -1951,7 +1992,6 @@ function PassoAPasso({
 
   const e1: EstadoDaEtapa = comTimes ? 'feito' : 'agora';
   const e2: EstadoDaEtapa = comTimes ? 'feito' : 'depois';
-  const e3: EstadoDaEtapa = jogo.timesPublicados ? 'feito' : comTimes ? 'opcional' : 'depois';
   const e4: EstadoDaEtapa = !comTimes ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
   const e5: EstadoDaEtapa = jaTeveJogo && !jogando ? 'agora' : diaComecou && !jogando ? 'opcional' : 'depois';
 
@@ -1987,6 +2027,22 @@ function PassoAPasso({
             </button>
           )
         )}
+        <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} resumo />
+        {jogo.status === 'aberto' && (
+          <Button variant="secondary" className="mt-3 w-full" onClick={() => onAbrir('confirmar')}>
+            <UserCheck size={16} />
+            Confirmar manualmente
+          </Button>
+        )}
+      </div>
+    );
+
+  if (etapa === 'confirmar')
+    return (
+      <div className="mt-1 flex flex-col">
+        <p className="text-sm leading-relaxed text-ink-400">
+          Toque no nome para confirmar ou tirar da lista. Quem chegou sem cadastro entra em "Adicionar avulso".
+        </p>
         <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} />
       </div>
     );
@@ -2031,28 +2087,37 @@ function PassoAPasso({
                 </Button>
               )}
             </div>
+            {comWhatsapp && (
+              <section className="mt-3 rounded-xl border border-ink-800 bg-ink-900 px-3 py-3">
+                <p className="flex items-center gap-2 text-sm font-semibold text-ink-50">
+                  <Share2 size={15} className="text-brand-400" />
+                  Times no WhatsApp
+                  {jogo.timesPublicados ? (
+                    <span className="flex items-center gap-1 text-xs font-medium text-brand-300">
+                      <Check size={13} strokeWidth={3} /> publicados
+                    </span>
+                  ) : (
+                    <span className="rounded-md bg-ink-800 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-ink-400 uppercase">
+                      opcional
+                    </span>
+                  )}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-400">
+                  {jogo.timesPublicados
+                    ? 'Estão no link: cada um vê o próprio time. Mudou alguém? Mande de novo.'
+                    : '"Publicar e mandar", lá embaixo, abre o WhatsApp com os times para o grupo e publica no link. Dá para ir direto ao placar.'}
+                </p>
+                {(jogo.timesPublicados || avisoPublicar) && (
+                  <Button variant="secondary" size="sm" className="mt-2 w-full" disabled={publicando || !podePublicar} onClick={onPublicar}>
+                    <Share2 size={15} />
+                    {publicando ? 'Publicando…' : jogo.timesPublicados ? 'Mandar de novo no grupo' : 'Publicar e mandar os times'}
+                  </Button>
+                )}
+                {avisoPublicar && <p className="mt-2 text-xs leading-relaxed text-amber-300">{avisoPublicar}</p>}
+              </section>
+            )}
           </>
         )}
-      </div>
-    );
-
-  if (etapa === 'whatsapp')
-    return (
-      <div className="mt-2 flex flex-col gap-2">
-        <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
-          {jogo.timesPublicados
-            ? 'Os times estão no link: cada um vê o próprio time. Mandou errado ou mudou alguém? Mande de novo.'
-            : comTimes
-              ? '"Publicar e mandar" abre o WhatsApp com os times prontos para o grupo e publica no link, onde cada um vê o próprio time. É opcional: dá para ir direto ao placar.'
-              : 'Depois do sorteio, os times vão para o grupo e para o link.'}
-        </p>
-        {comTimes && (jogo.timesPublicados || avisoPublicar) && (
-          <Button variant="secondary" className="w-full" disabled={publicando || !podePublicar} onClick={onPublicar}>
-            <Share2 size={16} />
-            {publicando ? 'Publicando…' : jogo.timesPublicados ? 'Mandar de novo no grupo' : 'Publicar e mandar os times'}
-          </Button>
-        )}
-        {avisoPublicar && <p className="text-xs leading-relaxed text-amber-300">{avisoPublicar}</p>}
       </div>
     );
 
@@ -2135,27 +2200,16 @@ function PassoAPasso({
       <Etapa
         n={2}
         titulo={TITULO_DA_ETAPA.sorteio}
-        resumo={comTimes ? `${nomesDosTimes} · ${s!.teams[0].players.length} por time` : 'Fecha a lista e sorteia quem tem vaga'}
+        resumo={
+          comTimes
+            ? `${nomesDosTimes} · ${s!.teams[0].players.length} por time${jogo.timesPublicados ? ' · no WhatsApp' : ''}`
+            : 'Fecha a lista, sorteia e manda os times no WhatsApp'
+        }
         estado={e2}
         onAbrir={() => onAbrir('sorteio')}
       />
-      {comWhatsapp && (
-        <Etapa
-          n={3}
-          titulo={TITULO_DA_ETAPA.whatsapp}
-          resumo={
-            jogo.timesPublicados
-              ? 'Publicados no link: cada um vê o próprio time'
-              : comTimes
-                ? 'Manda os times no grupo e publica no link'
-                : 'Depois do sorteio, cada um vê o próprio time no link'
-          }
-          estado={e3}
-          onAbrir={() => onAbrir('whatsapp')}
-        />
-      )}
       <Etapa
-        n={comWhatsapp ? 4 : 3}
+        n={3}
         titulo={TITULO_DA_ETAPA.jogos}
         resumo={
           jogando
@@ -2170,7 +2224,7 @@ function PassoAPasso({
         onAbrir={() => onAbrir('jogos')}
       />
       <Etapa
-        n={comWhatsapp ? 5 : 4}
+        n={4}
         titulo={TITULO_DA_ETAPA.encerrar}
         resumo={
           jogo.cobraDiaria === false

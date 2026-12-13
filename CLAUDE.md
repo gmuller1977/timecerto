@@ -616,8 +616,12 @@ descartava a partida, virou "← Dia" (volta ao dia com o jogo em andamento);
 descartar foi para a folha do Finalizar. O profissional mantém o X.
 **Cada etapa tem a própria página** (pedido do Guilherme no mesmo dia): a
 página do dia lista as etapas como cartões; o toque abre `/jogo/:id?etapa=`
-(`lista`, `sorteio`, `whatsapp`, `jogos`, `encerrar`) com só o conteúdo dela
-e o voltar do celular volta às etapas. O rodapé só aparece na página da
+(`lista`, `confirmar`, `sorteio`, `jogos`, `encerrar`) com só o conteúdo dela
+e o voltar do celular volta às etapas. Depois (mesmo dia): são 4 etapas — os
+times no WhatsApp ficaram dentro do Sorteio; a Lista mostra só os nomes
+(`Confirmados` com `resumo`) e "Confirmar manualmente" abre outra tela
+(`?etapa=confirmar`, a lista que se toca, com busca, ausentes e avulso); o
+lápis do amador virou o botão "Editar jogo" (o profissional segue no lápis). O rodapé só aparece na página da
 etapa a que a ação pertence (`Rodape.etapas`). **O sorteio é rascunho**:
 `/sortear` não grava; o resultado mostra "Times (não salvos)" com "Voltar
 sem salvar" e "Salvar" (também depois de "Refazer" ou de trocar dois
