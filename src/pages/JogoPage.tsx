@@ -677,6 +677,17 @@ function Pagina({
               <MapPin size={16} className="shrink-0 text-brand-400" />
               <span className="min-w-0 truncate">{jogo.place || <span className="text-ink-500">Sem local</span>}</span>
             </p>
+            {/* "Editar" embaixo do horário (pedido do Guilherme, 13/12/2026; antes era um cartão
+                acima das etapas): abre a página ?etapa=editar */}
+            {passoAPasso && (
+              <button
+                onClick={() => abrirEtapa('editar')}
+                className="toque mt-3 flex h-9 items-center gap-1.5 rounded-lg border border-ink-700 px-3 text-sm font-medium text-ink-100 active:bg-ink-800"
+              >
+                <Pencil size={14} className="text-brand-400" />
+                Editar
+              </button>
+            )}
             {jogo.status !== 'aberto' && (
               <p className="mt-2 text-sm text-ink-300">
                 <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
@@ -865,18 +876,6 @@ function Pagina({
         </Suspense>
       )}
 
-      {/* "Editar jogo" virou um cartão acima das etapas, no mesmo modelo (pedido do Guilherme, 13/12/2026) */}
-      {passoAPasso && (
-        <div className="mt-4">
-          <Etapa
-            icone={<Pencil size={15} />}
-            titulo="Editar jogo"
-            resumo="Data, horário, local, vagas · cancelar o dia"
-            estado="opcional"
-            onAbrir={() => abrirEtapa('editar')}
-          />
-        </div>
-      )}
       {passoAPasso && (
         <PassoAPasso
           etapa={null}
