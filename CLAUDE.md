@@ -613,7 +613,7 @@ aparecia em Times. Sequência: "Fechar a lista e sortear" → "Placar" +
 5). Encerrado/cancelado e o profissional seguem com as abas.
 **Placar do amador** (exceção do vôlei, aprovada): o X do canto, que
 descartava a partida, virou "← Dia" (volta ao dia com o jogo em andamento);
-descartar foi para a folha do Finalizar. O profissional mantém o X.
+descartar foi para a folha do Finalizar. O profissional mantém o X. Depois (pedido do Guilherme, 13/12/2026: "melhorar cabeçalho, botão finalizar e aumentar mais e menos"), só no placar do amador no app (`amadorApp` = não profissional e não link): cabeçalho em duas linhas — "← Dia" com contorno, link, ajustes e "Finalizar" cheio em laranja; embaixo, a faixa "1º SET · Sets 0 × 0 · até 25" — e + e − com 64 px de altura, ícone de 32 e fundo próprio. O profissional e o scout pelo link não mudaram.
 **Cada etapa tem a própria página** (pedido do Guilherme no mesmo dia): a
 página do dia lista as etapas como cartões; o toque abre `/jogo/:id?etapa=`
 (`lista`, `confirmar`, `sorteio`, `jogos`, `encerrar`) com só o conteúdo dela

@@ -52,6 +52,8 @@ export function ScoreboardPage() {
 
   if (!hydrated || (leaving && !live)) return null;
   if (!live) return link ? null : <Navigate to="/" replace />;
+  // Placar do amador no app (não o profissional nem o do link): cabeçalho e +/− maiores
+  const amadorApp = !live.pro && !link;
 
   const [teamA, teamB] = live.teams;
   const current = live.sets[live.sets.length - 1];
@@ -124,6 +126,57 @@ export function ScoreboardPage() {
   return (
     <div className="flex h-dvh flex-col bg-ink-950">
       {/* Cabeçalho */}
+      {amadorApp ? (
+        /* Amador (pedido do Guilherme, 13/12/2026: "melhorar cabeçalho, botão finalizar"):
+           linha de cima com "← Dia", ícones e Finalizar cheio; embaixo, o set numa faixa */
+        <header className="safe-top px-3 pt-3 pb-2">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => navigate(live.jogoId ? `/jogo/${live.jogoId}` : '/amador')}
+              className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-ink-800 px-3 text-sm font-semibold text-ink-200"
+              aria-label="Voltar ao dia, com o jogo em andamento"
+            >
+              <ArrowLeft size={18} />
+              Dia
+            </button>
+            <span className="flex-1" />
+            {isCloudAvailable && (
+              <button
+                onClick={() => setShowLink(true)}
+                aria-label="Passar o scout para um link"
+                className="flex size-10 shrink-0 items-center justify-center text-ink-400"
+              >
+                <Link2 size={21} />
+              </button>
+            )}
+            <button
+              onClick={() => setShowSettings(true)}
+              className="flex size-10 shrink-0 items-center justify-center text-ink-400"
+              aria-label="Ajustes do placar"
+            >
+              <Settings2 size={21} />
+            </button>
+            {!current.finished && (
+              <button
+                onClick={() => setConfirmandoFim(true)}
+                className="ml-1 flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 text-sm font-bold text-ink-950 active:bg-brand-600"
+              >
+                <Flag size={16} />
+                Finalizar
+              </button>
+            )}
+          </div>
+          <div className="mt-2 flex items-center justify-center gap-3 rounded-xl bg-ink-900 px-3 py-1.5">
+            <span className="text-sm font-bold tracking-wide text-ink-50 uppercase">{live.sets.length}º set</span>
+            <span className="text-ink-700">·</span>
+            <span className="text-sm text-ink-300">
+              Sets <b className="tabular-nums text-ink-50">{setsWon[0]} × {setsWon[1]}</b>
+            </span>
+            <span className="text-ink-700">·</span>
+            <span className="text-sm text-ink-300">até {live.scout.pointsToWin}</span>
+          </div>
+        </header>
+      ) : (
       <header className="safe-top flex items-center justify-between px-4 pt-3 pb-2">
         {link ? (
           <span className="size-8" />
@@ -195,6 +248,8 @@ export function ScoreboardPage() {
         )}
       </header>
 
+      )}
+
       {/* Placar — cada metade é um botão gigante, com + em cima e − embaixo
           para corrigir: − tira o último ponto do time, + marca sem scout */}
       <div className="flex min-h-0 flex-1 gap-2 px-2">
@@ -217,9 +272,12 @@ export function ScoreboardPage() {
                 }
                 disabled={current.finished}
                 aria-label={`Dar um ponto para ${team.name}`}
-                className="flex h-12 shrink-0 items-center justify-center border-b border-ink-800 text-ink-300 active:bg-ink-800 disabled:opacity-30"
+                className={cn(
+                  'flex shrink-0 items-center justify-center border-b border-ink-800 active:bg-ink-800 disabled:opacity-30',
+                  amadorApp ? 'h-16 bg-ink-800/50 text-ink-50' : 'h-12 text-ink-300',
+                )}
               >
-                <Plus size={22} />
+                <Plus size={amadorApp ? 32 : 22} strokeWidth={amadorApp ? 2.5 : 2} />
               </button>
               <button
                 onClick={() => handleTap(team, opp)}
@@ -248,9 +306,12 @@ export function ScoreboardPage() {
                 onClick={() => removePoint(team.id)}
                 disabled={score === 0}
                 aria-label={`Tirar um ponto de ${team.name}`}
-                className="flex h-12 shrink-0 items-center justify-center border-t border-ink-800 text-ink-300 active:bg-ink-800 disabled:opacity-30"
+                className={cn(
+                  'flex shrink-0 items-center justify-center border-t border-ink-800 active:bg-ink-800 disabled:opacity-30',
+                  amadorApp ? 'h-16 bg-ink-800/50 text-ink-50' : 'h-12 text-ink-300',
+                )}
               >
-                <Minus size={22} />
+                <Minus size={amadorApp ? 32 : 22} strokeWidth={amadorApp ? 2.5 : 2} />
               </button>
             </div>
           );
