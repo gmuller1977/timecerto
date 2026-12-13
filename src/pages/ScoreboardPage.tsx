@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronRight, Flag, Link2, Minus, Plus, Settings2, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Flag, Link2, Minus, Plus, Settings, Settings2, Undo2, X } from 'lucide-react';
 import { useRoster } from '@/store/useRoster';
 import { useHydrated } from '@/store/useHydrated';
 import { PointSheet, type PointDraft } from '@/components/scout/PointSheet';
@@ -132,7 +132,7 @@ export function ScoreboardPage() {
       {/* Cabeçalho */}
       {amadorApp ? (
         /* Amador (pedido do Guilherme, 13/12/2026: "melhorar cabeçalho, botão finalizar"):
-           linha de cima com "← Dia", ícones e Finalizar cheio; embaixo, o set numa faixa */
+           linha de cima com "← Dia", ícones; o "Fim de jogo" fica embaixo do Desfazer; embaixo, o set numa faixa */
         <header className="safe-top px-3 pt-3 pb-2">
           <div className="flex items-center gap-1">
             <button
@@ -144,31 +144,16 @@ export function ScoreboardPage() {
               Dia
             </button>
             <span className="flex-1" />
-            {isCloudAvailable && (
-              <button
-                onClick={() => setShowLink(true)}
-                aria-label="Passar o scout para um link"
-                className="flex size-10 shrink-0 items-center justify-center text-ink-400"
-              >
-                <Link2 size={21} />
-              </button>
-            )}
+            {/* Engrenagem (pedido do Guilherme, 13/12/2026): tipo de scout, pontos do set e o
+                link para outra pessoa marcar, tudo num lugar só */}
             <button
               onClick={() => setShowSettings(true)}
-              className="flex size-10 shrink-0 items-center justify-center text-ink-400"
-              aria-label="Ajustes do placar"
+              className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-ink-800 px-3 text-sm font-semibold text-ink-200"
+              aria-label="Ajustes do jogo"
             >
-              <Settings2 size={21} />
+              <Settings size={18} />
+              Ajustes
             </button>
-            {!current.finished && (
-              <button
-                onClick={() => setConfirmandoFim(true)}
-                className="ml-1 flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 text-sm font-bold text-ink-950 active:bg-brand-600"
-              >
-                <Flag size={16} />
-                Finalizar
-              </button>
-            )}
           </div>
           <div className="mt-2 rounded-xl bg-ink-900 px-3 py-2 text-center">
             <p className="text-[15px] font-bold text-ink-50">
@@ -413,15 +398,29 @@ export function ScoreboardPage() {
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className={cn('flex gap-2', amadorApp ? 'flex-col' : 'items-center')}>
             <button
               onClick={undoRally}
               disabled={rallies.length === 0 && live.sets.length === 1}
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-ink-800 bg-ink-900 text-sm font-medium text-ink-300 disabled:opacity-40"
+              className={cn(
+                'flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-800 bg-ink-900 text-sm font-medium text-ink-300 disabled:opacity-40',
+                amadorApp ? 'w-full shrink-0' : 'flex-1',
+              )}
             >
               <Undo2 size={17} />
               Desfazer
             </button>
+            {/* Amador (pedido do Guilherme, 13/12/2026): "Fim de jogo" embaixo do Desfazer,
+                abre a mesma confirmação */}
+            {amadorApp && (
+              <button
+                onClick={() => setConfirmandoFim(true)}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-[15px] font-bold text-ink-950 active:bg-brand-600"
+              >
+                <Flag size={17} />
+                Fim de jogo
+              </button>
+            )}
             {(live.pro || link) && (
             <button
               onClick={handleFinish}
@@ -573,6 +572,28 @@ export function ScoreboardPage() {
                 </button>
               ))}
             </div>
+
+            {amadorApp && isCloudAvailable && (
+              <>
+                <p className="mt-5 mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">
+                  Compartilhar
+                </p>
+                <button
+                  onClick={() => {
+                    setShowSettings(false);
+                    setShowLink(true);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl border border-ink-800 bg-ink-950 px-4 py-3 text-left"
+                >
+                  <Link2 size={19} className="shrink-0 text-brand-300" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-medium text-ink-50">Passar o placar para um link</span>
+                    <span className="block text-xs text-ink-500">Outra pessoa marca pelo celular dela; você acompanha</span>
+                  </span>
+                  <ChevronRight size={17} className="shrink-0 text-ink-600" />
+                </button>
+              </>
+            )}
 
             <button
               onClick={() => setShowSettings(false)}
