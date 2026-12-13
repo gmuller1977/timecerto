@@ -198,6 +198,8 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
 
   // O WhatsApp abre primeiro — depois de um await o navegador pode barrar a
   // janela — e a sincronização vem em seguida, em segundo plano
+  const alguemNaLista = jogo.confirmations.some((c) => c.status === 'confirmado' || c.status === 'espera' || c.status === 'chamado');
+
   function convidar(text: string) {
     shareOnWhatsApp(text);
     if (group) sincronizar(group).catch((e) => setError(explain(e)));
@@ -314,12 +316,21 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                   o link do jogo já serve aos dois. Os links antigos continuam abrindo */}
               {/* Tablet e computador: os dois botões lado a lado */}
               {/* Amador (13/12/2026, pedido do Guilherme): convidar e mandar a lista viraram
-                  um botão só. A mensagem é a lista do jogo, que já traz o link e o
-                  "Confirme sua presença"; serve tanto para chamar quanto para atualizar o grupo */}
+                  um botão só. Lista vazia: "Convidar para o jogo" com o convite; com alguém
+                  confirmado: "Compartilhar a lista", o texto da lista (já traz o link) */}
               {!pro ? (
-              <Button className="mt-2 w-full" onClick={() => convidar(listaDoJogo(jogo, players, group))}>
+              <Button
+                className="mt-2 w-full"
+                onClick={() =>
+                  convidar(
+                    alguemNaLista
+                      ? listaDoJogo(jogo, players, group)
+                      : `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
+                  )
+                }
+              >
                 <MessageCircle size={17} />
-                Convidar e mandar a lista
+                {alguemNaLista ? 'Compartilhar a lista' : 'Convidar para o jogo'}
               </Button>
               ) : (
               <div className="md:grid md:grid-cols-2 md:gap-2">
