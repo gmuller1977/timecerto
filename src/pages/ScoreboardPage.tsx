@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, Flag, Link2, Minus, Plus, Settings2, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Flag, Link2, Minus, Plus, Settings2, Undo2, X } from 'lucide-react';
 import { useRoster } from '@/store/useRoster';
 import { useHydrated } from '@/store/useHydrated';
 import { PointSheet, type PointDraft } from '@/components/scout/PointSheet';
@@ -127,6 +127,18 @@ export function ScoreboardPage() {
       <header className="safe-top flex items-center justify-between px-4 pt-3 pb-2">
         {link ? (
           <span className="size-8" />
+        ) : !live.pro ? (
+          /* Amador (passo a passo, 13/12/2026): o canto deixa de descartar. Volta ao
+             dia com o jogo em andamento ("Continuar o jogo"); descartar fica na folha
+             do Finalizar, longe do dedo */
+          <button
+            onClick={() => navigate(live.jogoId ? `/jogo/${live.jogoId}` : '/amador')}
+            className="toque flex items-center gap-1 p-1.5 text-xs font-medium text-ink-400"
+            aria-label="Voltar ao dia, com o jogo em andamento"
+          >
+            <ArrowLeft size={20} />
+            Dia
+          </button>
         ) : (
           <button
             onClick={() => {
@@ -374,6 +386,19 @@ export function ScoreboardPage() {
                 Finalizar
               </button>
             </div>
+            <button
+              onClick={() => {
+                if (!confirm2('Descartar este jogo? Os pontos serão perdidos.')) return;
+                const dia = live.jogoId;
+                setConfirmandoFim(false);
+                setLeaving(true);
+                discardMatch();
+                navigate(dia ? `/jogo/${dia}` : '/amador', { replace: true });
+              }}
+              className="mt-4 flex min-h-11 w-full items-center justify-center text-sm text-red-400"
+            >
+              Descartar este jogo (os pontos se perdem)
+            </button>
           </div>
         </div>
       )}
