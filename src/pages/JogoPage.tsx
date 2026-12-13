@@ -449,7 +449,11 @@ function Pagina({
       ? { texto: 'Começar o 1º jogo', icone: <PlayCircle size={19} />, acao: comecarPartida, desabilitado: Boolean(live) }
       : rodapeDoDia && etapa && !(rodapeDoDia.etapas ?? []).includes(etapa)
         ? null
-        : rodapeDoDia;
+        // Página do dia (pedido do Guilherme, 13/12/2026): "Publicar e mandar" e "Placar"
+        // ficam só na etapa Sorteio, não na lista de etapas
+        : passoAPasso && !etapa && rodapeDoDia?.segundo?.antes
+          ? null
+          : rodapeDoDia;
 
   const barraDoRodape = rodape && (
     <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
