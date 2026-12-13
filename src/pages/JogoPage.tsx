@@ -1096,7 +1096,10 @@ function Confirmados({
       )}
 
       {resumo ? (
-        <ListaCorrida players={[...grupos.vao, ...grupos.chamados, ...grupos.fila, ...grupos.espera]} sit={sit} />
+        <>
+          <ListaCorrida titulo="Confirmados" players={grupos.vao} sit={sit} />
+          <ListaCorrida titulo="Espera" players={[...grupos.chamados, ...grupos.fila, ...grupos.espera]} sit={sit} />
+        </>
       ) : (
         <>
           <Grupo sport={jogo.sport} titulo="Confirmados" players={grupos.vao} sit={sit} onToggle={onToggle} dividas={dividas} />
@@ -1187,47 +1190,54 @@ function Confirmados({
 }
 
 /**
- * Resumo da Lista de presença (pedido do Guilherme, 13/12/2026): confirmados,
- * chamados, fila e espera numa lista corrida, na ordem, com etiqueta.
+ * Resumo da Lista de presença (pedidos do Guilherme, 13/12/2026): duas listas
+ * corridas, Confirmados e Espera (chamados, fila e espera, na ordem), com os
+ * ícones de sempre — M de mensalista, 🎟️ de convidado.
  */
-function ListaCorrida({ players, sit }: { players: Player[]; sit: (p: Player) => Situacao | undefined }) {
+function ListaCorrida({
+  titulo,
+  players,
+  sit,
+}: {
+  titulo: string;
+  players: Player[];
+  sit: (p: Player) => Situacao | undefined;
+}) {
   if (players.length === 0) return null;
-  const etiqueta = (s: Situacao | undefined) => {
-    switch (s?.tipo) {
-      case 'confirmado':
-      case 'vaga':
-        return { texto: 'Confirmado', cor: 'bg-brand-500/15 text-brand-300' };
-      case 'chamado':
-        return { texto: 'Chamado', cor: 'bg-amber-500/15 text-amber-300' };
-      case 'fila':
-        return { texto: `Fila ${s.posicao}º`, cor: 'bg-ink-800 text-ink-300' };
-      case 'espera':
-        return { texto: `Espera ${s.posicao}º`, cor: 'bg-ink-800 text-ink-300' };
-      default:
-        return null;
-    }
-  };
+  const situacao = (s: Situacao | undefined) =>
+    s?.tipo === 'chamado'
+      ? { texto: 'Chamado', cor: 'bg-amber-500/15 text-amber-300' }
+      : s?.tipo === 'fila'
+        ? { texto: `Fila ${s.posicao}º`, cor: 'bg-ink-800 text-ink-300' }
+        : s?.tipo === 'espera'
+          ? { texto: `Espera ${s.posicao}º`, cor: 'bg-ink-800 text-ink-300' }
+          : null;
   return (
-    <ol className="mt-3 divide-y divide-ink-800 overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
-      {players.map((p, i) => {
-        const e = etiqueta(sit(p));
-        return (
-          <li key={p.id} className="flex min-h-11 items-center gap-2 px-3 py-2">
-            <span className="w-6 shrink-0 text-xs tabular-nums text-ink-500">{i + 1}.</span>
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{nomeDeExibicao(p)}</span>
-            <span
-              className={cn(
-                'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
-                p.kind === 'convidado' ? 'bg-ink-800 text-ink-300' : 'bg-sky-500/15 text-sky-300',
-              )}
-            >
-              {p.kind === 'convidado' ? 'Convidado' : 'Mensalista'}
-            </span>
-            {e && <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold', e.cor)}>{e.texto}</span>}
-          </li>
-        );
-      })}
-    </ol>
+    <section className="mt-4">
+      <p className="mb-2 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
+        {titulo} ({players.length})
+      </p>
+      <ol className="divide-y divide-ink-800 overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
+        {players.map((p, i) => {
+          const e = situacao(sit(p));
+          return (
+            <li key={p.id} className="flex min-h-11 items-center gap-2 px-3 py-2">
+              <span className="w-6 shrink-0 text-xs tabular-nums text-ink-500">{i + 1}.</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{nomeDeExibicao(p)}</span>
+              {e && <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold', e.cor)}>{e.texto}</span>}
+              <span
+                role="img"
+                aria-label={p.kind === 'convidado' ? 'Convidado' : 'Mensalista'}
+                title={p.kind === 'convidado' ? 'Convidado' : 'Mensalista'}
+                className="shrink-0 text-lg leading-none"
+              >
+                {iconeDoTipo(p.kind)}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
