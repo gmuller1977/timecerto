@@ -597,6 +597,24 @@ mudaram.
   confirmação nenhuma. Com o set terminado, "Próximo set" e "Finalizar jogo"
   continuam lado a lado no rodapé, como antes.
 
+### Passo a passo do dia de jogo (13/12/2026) — amador
+
+Pedido do Guilherme ("tem botões que estão escondidos"), aprovado com prints.
+Com o dia ABERTO, no amador, as abas (Confirmados, Times, Partidas,
+Estatística) dão lugar a 5 etapas em sequência (`components/jogo/Etapa.tsx`,
+`PassoAPasso` em `JogoPage`): Lista de presença, Sorteio dos times, Times no
+WhatsApp (opcional, só no próximo jogo com conta), Jogos (partidas, estatística
+do dia, partida rápida) e Encerrar o dia. Feita = ✓ e recolhida; a da vez
+abre sozinha. **O rodapé segue a etapa, não a aba** — antes, depois do
+sorteio a aba Confirmados mostrava "Sortear de novo" e o "Começar jogo" só
+aparecia em Times. Sequência: "Fechar a lista e sortear" → "Placar" +
+"Publicar e mandar" (publica daqui mesmo, WhatsApp antes do await) →
+"Começar o 1º jogo" → "Próximo jogo, mesmos times" (Encerrar fica na etapa
+5). Encerrado/cancelado e o profissional seguem com as abas.
+**Placar do amador** (exceção do vôlei, aprovada): o X do canto, que
+descartava a partida, virou "← Dia" (volta ao dia com o jogo em andamento);
+descartar foi para a folha do Finalizar. O profissional mantém o X.
+
 ### Seletores de data e horário do app (11/12/2026)
 
 Pedido do Guilherme: no Android o relógio nativo cortava o botão "Definir".
