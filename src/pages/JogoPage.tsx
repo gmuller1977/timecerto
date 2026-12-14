@@ -2392,6 +2392,10 @@ function PassoAPasso({
   const s = jogo.sorteio;
   const comTimes = Boolean(s && s.teams.length >= 2);
   const jogando = Boolean(liveDoJogo);
+  // Partida no placar que é de OUTRO jogo (ou partida rápida): escalar fica
+  // travado, e antes o toque em "Escalar" não fazia nada (Guilherme, 13/12/2026)
+  const liveQualquer = useMatchStore((st) => st.live);
+  const outraNoPlacar = Boolean(liveQualquer) && !jogando;
   const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
   const [comEstatistica, setComEstatistica] = useState(false);
   const [novoJogo, setNovoJogo] = useState(false);
@@ -2871,7 +2875,9 @@ function PassoAPasso({
         ? 'Plano vencido: só consulta'
         : jogando
           ? 'Time em quadra'
-          : partidas.length
+          : outraNoPlacar
+            ? 'Há uma partida de outro jogo no placar · toque para ir a ela'
+            : partidas.length
             ? 'Escalar outra partida'
             : 'Camisa, levantador, líbero e quem saca';
     const ePartidas: EstadoDaEtapa = jogando ? 'agora' : partidas.length ? 'feito' : 'depois';
@@ -2915,7 +2921,9 @@ function PassoAPasso({
           resumo={resumoEscalar}
           estado={eEscalar}
           // Com partida no placar, o toque leva a ela; sem, abre a escalação
-          onAbrir={() => (jogando ? onAbrir('jogos') : podeEscalar ? onEscalar?.() : undefined)}
+          onAbrir={() =>
+            jogando ? onAbrir('jogos') : outraNoPlacar ? navigate('/placar') : podeEscalar ? onEscalar?.() : undefined
+          }
         />
         <Etapa n={++n} titulo={tituloDaEtapa('jogos', true, convocacao)} resumo={resumoPartidas} estado={ePartidas} onAbrir={() => onAbrir('jogos')} />
         <Etapa

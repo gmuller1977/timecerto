@@ -202,11 +202,10 @@ export function JogosPage() {
             <button
               disabled={soConsulta}
               onClick={() => navigate('/profissional/campeonato/novo')}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-medium text-ink-300 active:bg-ink-900 disabled:opacity-40"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink-800 text-sm font-medium whitespace-nowrap text-ink-200 active:bg-ink-900 disabled:opacity-40"
             >
-              <Trophy size={16} className="text-amber-300" />
+              <Trophy size={16} className="shrink-0 text-amber-300" />
               Tabela do campeonato
-              <span className="text-ink-500">· vários jogos de uma vez</span>
             </button>
           )}
           {/* No time não há partida direta: o jogo é escalado */}
