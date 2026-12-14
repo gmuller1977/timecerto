@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import type { AppMode } from '@/types';
 import { FaixaDoGrupo } from '@/components/ui/TrocaDeGrupo';
-import { House, Menu, Plus, Users, Wallet } from 'lucide-react';
+import { CalendarDays, House, Menu, Users, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { MenuDoApp } from '@/components/ui/MenuDoApp';
 import { cn } from '@/lib/utils';
@@ -28,21 +28,22 @@ type Aba = {
 
 /**
  * Barra pedida pelo Guilherme em 14/12/2026: "Início" (a lista de grupos, que
- * é também a tela de abertura do app) na ponta, e a Agenda como o botão "+"
- * do meio, em destaque. Ordem: Início, Atletas, + Agenda, Financeiro, Menu.
+ * é também a tela de abertura do app) na ponta. Ordem (pedido do mesmo dia,
+ * depois do "+" no meio): Início, Agenda, Atletas, Financeiro, Menu.
  */
 const INICIO_ABA: Aba = { id: 'inicio', label: 'Início', icon: House, root: '/modo', prefixes: ['/modo'] };
 
 const AGENDA_AMADOR: Aba = {
   id: 'jogo',
   label: 'Agenda',
-  icon: Plus,
+  icon: CalendarDays,
   root: '/amador',
   prefixes: ['/amador', '/jogo', '/resultado', '/partida', '/historico'],
 };
 
 export const TABS: Aba[] = [
   INICIO_ABA,
+  AGENDA_AMADOR,
   {
     id: 'elenco',
     label: 'Atletas',
@@ -50,7 +51,6 @@ export const TABS: Aba[] = [
     root: '/elenco',
     prefixes: ['/elenco', '/jogador'],
   },
-  AGENDA_AMADOR,
   { id: 'financeiro', label: 'Financeiro', icon: Wallet, root: '/financeiro', prefixes: ['/financeiro'] },
   // Ajustes virou o menu ☰ (11/12/2026): continua na barra, como "Menu", e abre
   // o painel com as seções em vez de ir a uma tela
@@ -66,13 +66,14 @@ export const TABS: Aba[] = [
 const AGENDA_PRO: Aba = {
   id: 'jogo',
   label: 'Agenda',
-  icon: Plus,
+  icon: CalendarDays,
   root: '/profissional/jogo',
   prefixes: ['/profissional/jogo', '/jogo', '/historico', '/partida'],
 };
 
 const TABS_PRO: Aba[] = [
   INICIO_ABA,
+  AGENDA_PRO,
   {
     id: 'elenco',
     label: 'Atletas',
@@ -80,7 +81,6 @@ const TABS_PRO: Aba[] = [
     root: '/profissional',
     prefixes: ['/profissional', '/convites'],
   },
-  AGENDA_PRO,
   TABS[3],
   TABS[4],
 ];
@@ -162,34 +162,6 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
         {abasDo(mode).map((tab) => {
           const Icon = tab.icon;
           const on = tab.id === active;
-          // A Agenda é o "+" do meio, em destaque, no celular; no menu lateral
-          // é uma linha como as outras
-          if (tab.id === 'jogo')
-            return (
-              <button
-                key={tab.id}
-                onClick={() => go(tab)}
-                aria-current={on ? 'page' : undefined}
-                aria-label="Agenda"
-                className={cn(
-                  'flex flex-1 flex-col items-center justify-end gap-1 pb-1.5 text-[11px] font-medium transition-colors',
-                  'md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:pb-2.5 md:text-[15px]',
-                  on
-                    ? 'text-brand-400 md:bg-brand-500/15 md:text-brand-300'
-                    : 'text-ink-400 md:text-ink-300 md:hover:bg-ink-900 md:hover:text-ink-100',
-                )}
-              >
-                <span
-                  className={cn(
-                    '-mt-6 flex size-14 items-center justify-center rounded-full bg-brand-500 text-white shadow-lg shadow-black/40 ring-4 ring-ink-950 active:bg-brand-600',
-                    'md:mt-0 md:size-auto md:bg-transparent md:text-current md:shadow-none md:ring-0',
-                  )}
-                >
-                  <Plus size={30} strokeWidth={2.6} className="md:size-5 md:stroke-2" />
-                </span>
-                {tab.label}
-              </button>
-            );
           return (
             <button
               key={tab.id}

@@ -823,11 +823,11 @@ grants). Sem a 057 (42P01/PGRST205), o campeonato fica só no aparelho.
   jogos; jogo antigo só com o nome ganha o cadastro sozinho (data do 1º
   jogo). O nome do campeonato no cabeçalho do jogo leva à página dele.
 
-### Barra de abas com Início e "+" da Agenda (14/12/2026)
+### Barra de abas com Início (14/12/2026)
 
-Pedido do Guilherme: a barra (amador e profissional) é Início, Atletas, **+
-Agenda** (botão redondo laranja no meio, em destaque; no menu lateral é uma
-linha comum), Financeiro e Menu. **Início** é a lista de grupos (`/modo`,
+Pedido do Guilherme: a barra (amador e profissional, e o menu lateral) é
+Início, Agenda, Atletas, Financeiro e Menu, todas abas comuns (a Agenda foi
+um "+" redondo no meio por algumas horas; ele pediu esta ordem depois). **Início** é a lista de grupos (`/modo`,
 `HomePage`, agora dentro do `TabLayout`; sem grupo lembrado a barra não
 aparece ali). **O app abre no Início** (`AberturaPage` manda para `/modo`) e
 tocar num grupo leva à Agenda dele (o grupo já ativo não é reativado).
