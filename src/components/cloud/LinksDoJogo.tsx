@@ -25,7 +25,7 @@ import {
   type CloudGroup,
 } from '@/lib/cloud';
 import { explain } from '@/components/cloud/partes';
-import type { Jogo, Player } from '@/types';
+import { NOME_DA_COMPETICAO, type Jogo, type Player } from '@/types';
 import { linhasDoLocal } from '@/lib/mapa';
 
 const fmtData = (jogo: Jogo) =>
@@ -93,8 +93,20 @@ export function linkDoJogo(jogo: Jogo, group: CloudGroup, pro: boolean): string 
  * jogo. Usada pelo botão "Enviar convocação" e pela folha da Convocação, que
  * salva e envia no mesmo toque (pedido do Guilherme, 14/12/2026).
  */
+/**
+ * Profissional: o tipo do jogo, o campeonato e o adversário numa linha
+ * ("🏐 Amistoso × Sesi"), pedido do Guilherme em 14/12/2026. Sem tipo, nada.
+ */
+export function linhaDoTipo(jogo: Jogo): string[] {
+  if (!jogo.competicao) return [];
+  const partes = [NOME_DA_COMPETICAO[jogo.competicao]];
+  if (jogo.competicao === 'campeonato' && jogo.campeonato?.trim()) partes.push(jogo.campeonato.trim());
+  const adv = jogo.competicao !== 'treino' && jogo.adversario?.trim();
+  return [`${jogo.competicao === 'campeonato' ? '🏆' : '🏐'} ${partes.join(' · ')}${adv ? ` × ${adv}` : ''}`];
+}
+
 export function textoDaConvocacao(jogo: Jogo, convocados: Player[], group: CloudGroup): string {
-  const detalhes = [`📅 ${fmtData(jogo)}`, ...linhasDoLocal(jogo.place)].join('\n');
+  const detalhes = [...linhaDoTipo(jogo), `📅 ${fmtData(jogo)}`, ...linhasDoLocal(jogo.place)].join('\n');
   return `📣 *Convocação · ${group.name}*\n${detalhes}\n\n${convocados
     .map((p) => `• ${nomeDeExibicao(p)}`)
     .sort((a, b) => a.localeCompare(b, 'pt-BR'))
@@ -260,7 +272,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   // Profissional: todo jogo aberto tem o próprio link (059), não só o próximo
   const ehProximo = proximo?.id === jogo.id || (pro && jogo.status === 'aberto');
   const link = linkDoJogo(jogo, group ?? ({ code: '' } as CloudGroup), pro);
-  const detalhes = [`📅 ${fmtData(jogo)}`, ...linhasDoLocal(jogo.place)].join('\n');
+  const detalhes = [...(pro ? linhaDoTipo(jogo) : []), `📅 ${fmtData(jogo)}`, ...linhasDoLocal(jogo.place)].join('\n');
 
   return (
     <div className="mt-3 border-t border-ink-800 pt-3">

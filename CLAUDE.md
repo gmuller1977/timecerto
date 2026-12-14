@@ -720,6 +720,10 @@ campeonato, treino e convocação, relatório em
   da nuvem é buscado ao abrir a folha (`prepararEnvioDaConvocacao`), para o
   WhatsApp abrir no toque. Desligado, sem sessão ou na `CampeonatoPage`, fica
   "Salvar convocação".
+- **Tipo e adversário na mensagem** (pedido do Guilherme, 14/12/2026): a
+  convocação e o convite do pro levam, abaixo do título, "🏐 Amistoso ×
+  Adversário" ou "🏆 Campeonato · Nome × Adversário" (`linhaDoTipo` em
+  `LinksDoJogo`); treino só "🏐 Treino".
 - **Rodapé fixo colado na barra** (print do Guilherme, 14/12/2026): no
   profissional os rodapés fixos ficavam 2,25rem acima da barra de abas, com a
   lista aparecendo no vão. Era a marca `data-tabbar-grupo`, que o `TabLayout`
