@@ -615,3 +615,36 @@ function AvisarInscritos({ group, quantos }: { group: CloudGroup; quantos: numbe
     </div>
   );
 }
+
+/**
+ * "Compartilhar a lista" na página Confirmação do amador (pedido do
+ * Guilherme, 14/12/2026): o mesmo texto do botão do Convite, sem precisar
+ * voltar. O grupo da nuvem é buscado ao abrir, para o WhatsApp abrir no toque.
+ */
+export function CompartilharALista({ jogo }: { jogo: Jogo }) {
+  const session = useAuth((s) => s.session);
+  const players = useAppStore((s) => s.players);
+  const [group, setGroup] = useState<CloudGroup | null>(null);
+  useEffect(() => {
+    if (!session) return;
+    let alive = true;
+    findActiveGroup()
+      .then((g) => {
+        if (alive) setGroup(g);
+      })
+      .catch(() => {
+        /* sem rede: o botão não aparece */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [session]);
+  const alguemNaLista = jogo.confirmations.some((c) => c.status === 'confirmado' || c.status === 'espera' || c.status === 'chamado');
+  if (!group || !alguemNaLista) return null;
+  return (
+    <Button className="mt-3 w-full" onClick={() => shareOnWhatsApp(listaDoJogo(jogo, players, group))}>
+      <MessageCircle size={17} />
+      Compartilhar a lista
+    </Button>
+  );
+}

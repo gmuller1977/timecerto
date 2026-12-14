@@ -71,6 +71,9 @@ import { useProStore } from '@/store/useProStore';
 const LinksDoJogo = lazy(() =>
   import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.LinksDoJogo })),
 );
+const CompartilharALista = lazy(() =>
+  import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.CompartilharALista })),
+);
 const LancarDiarias = lazy(() =>
   import('@/components/cloud/LancarDiarias').then((m) => ({ default: m.LancarDiarias })),
 );
@@ -3193,6 +3196,11 @@ function PassoAPasso({
         <p className="mt-1 text-sm leading-relaxed text-ink-400">
           Toque no nome para confirmar ou tirar da lista. Quem chegou sem cadastro entra em "Adicionar avulso".
         </p>
+        {hasSavedSession() && isCloudAvailable && (
+          <Suspense fallback={null}>
+            <CompartilharALista jogo={jogo} />
+          </Suspense>
+        )}
         <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} />
       </div>
     );
