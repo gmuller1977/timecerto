@@ -643,6 +643,14 @@ Guilherme): o topo mostra "Time A × Time B · até 25 · HH:MM" no lugar de
 "Nº jogo do dia", e o voltar diz "← Jogo". O cabeçalho do amador é maior
 (set 20 px, times e hora 15 px) e o botão de baixo é "Fim da partida", com
 a folha "Encerrar a partida agora?" e "Descartar esta partida", como no pro.
+**Quem ganha fica** (pedido do Guilherme, 14/12/2026, "no sorteio faz mais
+sentido"): com 3+ times, a etapa Sorteio tem "Como os times se enfrentam":
+Todos contra todos (padrão) ou Quem ganha fica (`DrawResult.formato`, viaja em
+`events.sorteio`, sem migração). Na Partida aparece só o próximo confronto
+(`proximoQuemGanhaFica` em `lib/diaDeJogo.ts`): o 1º sai da ordem sorteada;
+quem ganha fica, quem perde vai ao fim da fila; empate, sai quem já estava em
+quadra. Partida fora da sequência (+ Nova partida) não mexe na fila; com
+partida em andamento o próximo não aparece.
 
 ### Tabela do campeonato (13/12/2026) — profissional
 

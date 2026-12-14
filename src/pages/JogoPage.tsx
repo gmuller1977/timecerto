@@ -42,6 +42,7 @@ import { haQuantoChamado, hoje, inicioDo, statusDoJogo } from '@/lib/jogo';
 import {
   diaJaTeveJogo,
   jogosQueFaltam,
+  proximoQuemGanhaFica,
   ordemDosConfrontos,
   planoDeAjuste,
   podeSortear,
@@ -3028,6 +3029,30 @@ function PassoAPasso({
       );
     };
     const todas = liveDoJogo ? [...partidas, liveDoJogo] : partidas;
+    // Quem ganha fica (14/12/2026): um jogo só, o próximo; com partida em andamento,
+    // o próximo depende do resultado dela
+    if (s.formato === 'ganhaFica' && s.teams.length >= 3) {
+      if (liveDoJogo) return [];
+      const indice = (m: Match): Confronto | null => {
+        const ids = m.teams.map((t) => t.id);
+        const nomes = m.teams.map((t) => t.name);
+        const achar = (k: number) =>
+          s.teams.findIndex((t) => t.id === ids[k] || t.name === nomes[k]);
+        const a = achar(0);
+        const b = achar(1);
+        return a >= 0 && b >= 0 ? [a, b] : null;
+      };
+      const jogadas = [...partidas]
+        .sort((x, y) => x.date.localeCompare(y.date))
+        .flatMap((m) => {
+          const par = indice(m);
+          if (!par) return [];
+          const [pa, pb] = placarDaPartida(m);
+          return [{ times: par, vencedor: pa > pb ? par[0] : pb > pa ? par[1] : null }];
+        });
+      const prox = proximoQuemGanhaFica(s.id, s.teams.length, jogadas);
+      return prox ? [prox] : [];
+    }
     return jogosQueFaltam(ordem, (c) => todas.filter((m) => doConfronto(m, c)).length);
   }, [s, partidas, liveDoJogo]);
 
@@ -3251,6 +3276,42 @@ function PassoAPasso({
             {s.bench.length > 0 && (
               <p className="text-xs text-ink-400">Reservas: {s.bench.map((p) => nomeDeExibicao(p)).join(' · ')}</p>
             )}
+            {/* Formato das partidas com 3+ times (pedido do Guilherme, 14/12/2026: "no
+                sorteio faz mais sentido"). Vale mesmo com os times fechados */}
+            {s.teams.length >= 3 && (
+              <div className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3">
+                <p className="text-sm font-semibold text-ink-50">Como os times se enfrentam</p>
+                <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Formato das partidas">
+                  {(
+                    [
+                      ['todos', 'Todos contra todos'],
+                      ['ganhaFica', 'Quem ganha fica'],
+                    ] as const
+                  ).map(([v, rotulo]) => {
+                    const on = (s.formato ?? 'todos') === v;
+                    return (
+                      <button
+                        key={v}
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => !on && useJogoStore.getState().guardarSorteio(jogo.id, { ...s, formato: v })}
+                        className={cn(
+                          'min-h-11 rounded-xl border px-2 text-sm font-semibold',
+                          on ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 text-ink-300',
+                        )}
+                      >
+                        {rotulo}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-ink-400">
+                  {(s.formato ?? 'todos') === 'ganhaFica'
+                    ? 'Quem ganha continua em quadra; quem perde vai para o fim da fila e o próximo time entra. Empate: sai quem já estava em quadra.'
+                    : 'Cada time enfrenta todos os outros, numa ordem sorteada; terminada a rodada, começa outra.'}
+                </p>
+              </div>
+            )}
             {/* Fechar times (pedido do Guilherme, 13/12/2026): trava os times; trocar e
                 sortear de novo só depois de reabrir. A marca viaja dentro do sorteio */}
             {s.fechadoEm ? (
@@ -3318,7 +3379,7 @@ function PassoAPasso({
                 <p className="mt-1 text-xs leading-relaxed text-ink-400">
                   {jogo.timesPublicados
                     ? 'Estão no link: cada um vê o próprio time. Mudou alguém? Mande de novo.'
-                    : 'Abre o WhatsApp com os times para o grupo e publica no link. Se não quiser, siga direto para Jogos.'}
+                    : 'Abre o WhatsApp com os times para o grupo e publica no link. Se não quiser, siga direto para a Partida.'}
                 </p>
                 {/* O rodapé da etapa não tem mais "Publicar e mandar" (13/12/2026): o botão fica sempre aqui */}
                 {(

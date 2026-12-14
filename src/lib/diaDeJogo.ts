@@ -86,3 +86,41 @@ export function jogosQueFaltam(ordem: Confronto[], jogados: (c: Confronto) => nu
   const rodadas = Math.min(...ordem.map(jogados));
   return ordem.filter((c) => jogados(c) <= rodadas);
 }
+
+// ---------------------------------------------------------------------------
+// Quem ganha fica (pedido do Guilherme, 14/12/2026: "alguns grupos trabalham
+// assim"). O primeiro jogo é o primeiro da ordem sorteada; os outros times
+// esperam numa fila, na ordem dos times. Terminado um jogo, quem ganhou fica,
+// quem perdeu vai para o fim da fila e o primeiro da fila entra. Empate: sai
+// quem já estava em quadra antes (o desafiante fica). Nada é guardado: a conta
+// refaz a fila a partir das partidas jogadas, em ordem.
+// ---------------------------------------------------------------------------
+
+/** Resultado de uma partida já jogada: os dois times (índices) e quem ganhou (null = empate) */
+export interface ResultadoDoConfronto {
+  times: Confronto;
+  vencedor: number | null;
+}
+
+export function proximoQuemGanhaFica(
+  idDoSorteio: string,
+  quantosTimes: number,
+  jogadas: ResultadoDoConfronto[],
+): Confronto | null {
+  if (quantosTimes < 2) return null;
+  const [a0, b0] = ordemDosConfrontos(idDoSorteio, quantosTimes)[0];
+  let quadra: Confronto = [a0, b0];
+  const fila: number[] = [];
+  for (let i = 0; i < quantosTimes; i++) if (i !== a0 && i !== b0) fila.push(i);
+  for (const j of jogadas) {
+    // Partida feita fora da sequência (+ Nova partida): não mexe na fila
+    if (!(j.times.includes(quadra[0]) && j.times.includes(quadra[1]))) continue;
+    if (fila.length === 0) continue;
+    // Quem já estava em quadra é o primeiro do par; no empate, ele sai
+    const fica = j.vencedor ?? quadra[1];
+    const sai = fica === quadra[0] ? quadra[1] : quadra[0];
+    fila.push(sai);
+    quadra = [fica, fila.shift()!];
+  }
+  return quadra;
+}

@@ -281,6 +281,11 @@ export interface DrawResult {
   eventId?: string;
   /** "Fechar times" (13/12/2026): times travados; nulo/ausente = abertos para trocar */
   fechadoEm?: string | null;
+  /**
+   * Com 3+ times (14/12/2026): 'todos' = todos contra todos (padrão);
+   * 'ganhaFica' = quem ganha fica, quem perde vai para o fim da fila
+   */
+  formato?: 'todos' | 'ganhaFica';
   /** Jogo (id LOCAL) a que o sorteio pertence */
   jogoId?: string;
 }
