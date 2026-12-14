@@ -5,9 +5,7 @@ import { useHydrated } from '@/store/useHydrated';
 import { ativarGrupo } from '@/store/trocarGrupo';
 import { lerGrupoAtivo } from '@/lib/grupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
-import type { AppMode } from '@/types';
 
-const INICIO: Record<AppMode, string> = { amador: '/amador', profissional: '/profissional/jogo' };
 
 /**
  * A abertura do app (docs/telas-amador.md, etapas 7 e 8): abre direto no
@@ -53,8 +51,9 @@ export function AberturaPage() {
   }, [hydrated, ativo, mode, comSessao]);
 
   if (!hydrated) return null;
-  if (ativo) return <Navigate to={INICIO[ativo.mode]} replace />;
-  if (mode) return <Navigate to={INICIO[mode]} replace />;
+  // Desde 14/12/2026 (pedido do Guilherme) o app abre no Início, a lista de
+  // grupos, para escolher o time/grupo; o grupo lembrado vem marcado lá
+  if (ativo || mode) return <Navigate to="/modo" replace />;
   if (!comSessao || semResposta) return <Navigate to="/modo" replace />;
   return null;
 }

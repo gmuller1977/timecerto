@@ -24,12 +24,16 @@ export function TabLayout() {
   const mode = useAppStore((s) => s.mode) ?? 'amador';
   const { pathname, search, state } = useLocation();
   const active = tabOf(pathname, mode);
-  // Os dois tipos têm a barra desde 30/09/2026
-  const show = hydrated;
+  // Os dois tipos têm a barra desde 30/09/2026. No Início (/modo) só com um
+  // grupo aberto: sem grupo, as abas não teriam o que mostrar
+  const grupoAtivo = useGrupoAtivo();
+  const modoLembrado = useAppStore((s) => s.mode);
+  const temGrupo = Boolean(grupoAtivo || modoLembrado);
+  const show = hydrated && (pathname !== '/modo' || temGrupo);
   const current = pathname + search;
 
   // Trocou de grupo: a memória de onde cada aba estava era do outro
-  const grupoId = useGrupoAtivo()?.id;
+  const grupoId = grupoAtivo?.id;
   useEffect(() => esquecerCaminhos(), [grupoId]);
 
   useLayoutEffect(() => {

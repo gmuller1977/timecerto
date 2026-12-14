@@ -98,7 +98,8 @@ export function HomePage() {
 
   async function abrir(g: MeuGrupo) {
     setBusy(true);
-    await ativarGrupo({ id: g.id, mode: g.mode, name: g.name });
+    // O grupo já aberto não precisa ser trocado: é só voltar a ele
+    if (g.id !== ativo) await ativarGrupo({ id: g.id, mode: g.mode, name: g.name });
     navigate(INICIO[g.mode], { replace: true });
   }
 

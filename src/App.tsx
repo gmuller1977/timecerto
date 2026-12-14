@@ -173,7 +173,6 @@ export default function App() {
             {/* Etapa 7: abre direto no tipo do grupo; a escolha é só para
                 a primeira entrada, ou para trocar, por Ajustes */}
             <Route path="/" element={<AberturaPage />} />
-            <Route path="/modo" element={<HomePage />} />
             <Route path="/grupos/novo" element={<NovoGrupoPage />} />
             {/* Foco total, como o sorteio: sem barra de abas */}
             <Route path="/profissional/escalacao" element={<LineupPage />} />
@@ -184,6 +183,8 @@ export default function App() {
             {/* Modo amador, com a barra de abas (docs/telas-amador.md). A aba de
                 cada rota está em components/ui/TabBar.tsx */}
             <Route element={<TabLayout />}>
+              {/* Início: a lista de grupos, com a barra (14/12/2026) */}
+              <Route path="/modo" element={<HomePage />} />
               <Route path="/amador" element={<JogosPage />} />
               {/* Profissional, com as mesmas abas (30/09/2026) */}
               <Route path="/profissional/jogo" element={<JogosPage />} />
