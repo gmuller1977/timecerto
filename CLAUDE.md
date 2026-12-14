@@ -707,6 +707,12 @@ campeonato, treino e convocação, relatório em
   leva a ela. Sem rodapé na lista de etapas do pro nem com 0 convocados.
   Encerrar fica "depois" até haver partida ou passar o horário.
 - Convocação: "Todos"/"Nenhum" por posição; a lista mostra a posição.
+- **Confirmar pela bolinha** (pedido do Guilherme, 14/12/2026): na página
+  Convocação, "Confirmados" e "A confirmar" têm uma bolinha ao lado do nome
+  (`ListaCorrida` com `onMarcar`, mesmo `alternar` do organizador); tocar
+  confirma ou tira. O botão "Confirmar manualmente" saiu da convocação, e
+  "Adicionar atleta convidado" fica na própria página. Amador e convite do
+  pro seguem com a tela `?etapa=confirmar`.
 - **Aba Agenda** (14/12/2026): no profissional a aba e o título "Jogo"
   viraram "Agenda" (treino, amistoso e campeonato).
 - **Link do Google Maps no local** (14/12/2026, sem migração, `lib/mapa.ts`,

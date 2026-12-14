@@ -1276,10 +1276,27 @@ function Confirmados({
 
       {resumo ? (
         <>
-          <ListaCorrida titulo="Confirmados" players={grupos.vao} sit={sit} semTipo={pro} />
+          {/* Convocação (pedido do Guilherme, 14/12/2026): a bolinha ao lado do
+              nome confirma ou tira à mão, sem a tela "Confirmar manualmente" */}
+          <ListaCorrida
+            titulo="Confirmados"
+            players={grupos.vao}
+            sit={sit}
+            semTipo={pro}
+            marcados
+            onMarcar={convocacao && editavel ? (p) => onToggle(p.id) : undefined}
+          />
           <ListaCorrida titulo="Espera" players={[...grupos.chamados, ...grupos.fila, ...grupos.espera]} sit={sit} semTipo={pro} />
           {/* Convocação: quem foi convocado e ainda não respondeu */}
-          {convocacao && <ListaCorrida titulo="A confirmar" players={grupos.ausentes} sit={sit} semTipo />}
+          {convocacao && (
+            <ListaCorrida
+              titulo="A confirmar"
+              players={grupos.ausentes}
+              sit={sit}
+              semTipo
+              onMarcar={editavel ? (p) => onToggle(p.id) : undefined}
+            />
+          )}
         </>
       ) : (
         <>
@@ -1291,7 +1308,7 @@ function Confirmados({
       )}
       {resumo && grupos.vao.length + grupos.fila.length + grupos.chamados.length + grupos.espera.length === 0 && (
         <p className="mt-3 rounded-xl border border-dashed border-ink-800 px-3 py-3 text-sm text-ink-400">
-          Ninguém confirmou ainda. Mande o link no grupo ou confirme manualmente.
+          {convocacao ? 'Ninguém confirmou ainda. Envie a convocação ou toque na bolinha para confirmar.' : 'Ninguém confirmou ainda. Mande o link no grupo ou confirme manualmente.'}
         </p>
       )}
       {!resumo && grupos.ausentes.length > 0 && (
@@ -1329,7 +1346,7 @@ function Confirmados({
         />
       )}
 
-      {editavel && !resumo &&
+      {editavel && (!resumo || convocacao) &&
         (avulsoOpen ? (
           <form onSubmit={handleAvulso} className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-3">
             <input
@@ -1380,12 +1397,17 @@ function ListaCorrida({
   players,
   sit,
   semTipo = false,
+  marcados = false,
+  onMarcar,
 }: {
   titulo: string;
   players: Player[];
   sit: (p: Player) => Situacao | undefined;
   /** Profissional: sem os ícones de mensalista e convidado */
   semTipo?: boolean;
+  /** Convocação (14/12/2026): bolinha ao lado do nome para confirmar à mão */
+  marcados?: boolean;
+  onMarcar?: (p: Player) => void;
 }) {
   if (players.length === 0) return null;
   const situacao = (s: Situacao | undefined) =>
@@ -1416,6 +1438,27 @@ function ListaCorrida({
                 )}
               </span>
               {e && <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold', e.cor)}>{e.texto}</span>}
+              {sit(p)?.tipo === 'nao_vou' && (
+                <span className="shrink-0 rounded-md bg-ink-800 px-1.5 py-0.5 text-[10px] font-semibold text-ink-400">Não vai</span>
+              )}
+              {onMarcar && (
+                <button
+                  type="button"
+                  onClick={() => onMarcar(p)}
+                  aria-pressed={marcados}
+                  aria-label={marcados ? `Tirar a confirmação de ${nomeDeExibicao(p)}` : `Confirmar ${nomeDeExibicao(p)}`}
+                  className="toque -my-1 -mr-1 flex size-10 shrink-0 items-center justify-center"
+                >
+                  <span
+                    className={cn(
+                      'flex size-6 items-center justify-center rounded-full border-2',
+                      marcados ? 'border-brand-500 bg-brand-500 text-ink-950' : 'border-ink-600',
+                    )}
+                  >
+                    {marcados && <Check size={14} strokeWidth={3} />}
+                  </span>
+                </button>
+              )}
               {!semTipo && <span
                 role="img"
                 aria-label={p.kind === 'convidado' ? 'Convidado' : 'Mensalista'}
@@ -2698,7 +2741,8 @@ function PassoAPasso({
             ) : null
           }
         />
-        {jogo.status === 'aberto' && !(convocacao && !jogo.convocados?.length) && (
+        {/* Convocação: confirma pela bolinha na própria lista (14/12/2026) */}
+        {jogo.status === 'aberto' && !convocacao && (
           <Button variant="secondary" className="mt-3 w-full" onClick={() => onAbrir('confirmar')}>
             <UserCheck size={16} />
             Confirmar manualmente
