@@ -87,7 +87,7 @@ const SEPARAR: Record<keyof typeof BASES, (s: Record<string, unknown>, mode: App
     return mode === 'amador' ? [{ ...s, mode: 'amador' }, semPelada] : [{ ...semPelada, mode: 'profissional' }, s];
   },
   jogos: (s, mode) => {
-    const vazio = { ...s, jogos: [], leituraJogos: undefined };
+    const vazio = { ...s, jogos: [], leituraJogos: undefined, campeonatos: [] };
     return mode === 'amador' ? [s, vazio] : [vazio, s];
   },
   partidas: (s, mode) => {

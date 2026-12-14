@@ -1485,6 +1485,113 @@ export async function sincronizarJogos(groupId: string): Promise<void> {
   await enviarJogos(groupId);
   await tirarJogosExcluidos(groupId);
   await sincronizarRespostas(groupId);
+  await sincronizarCampeonatos(groupId);
+}
+
+/*
+ * Campeonatos do profissional (057). Poucos por grupo: lê todos, mescla pela
+ * hora da edição e manda os que mudaram aqui. Sem a 057 no banco (tabela
+ * inexistente), fica só no aparelho e a rodada segue.
+ */
+let semTabelaCampeonatos = false;
+interface LinhaCampeonato {
+  id: string;
+  nome: string;
+  cidade: string | null;
+  data: string | null;
+  entrada: 'convocacao' | 'convite';
+  convocados: string[] | null;
+  pedir_confirmacao: boolean;
+  status: 'aberto' | 'encerrado';
+  updated_at: string;
+  created_at: string;
+}
+async function sincronizarCampeonatos(groupId: string) {
+  if (semTabelaCampeonatos) return;
+  if (useAppStore.getState().mode !== 'profissional' && !(useJogoStore.getState().campeonatos ?? []).length) return;
+  noGrupo(groupId);
+  const ler = async () => {
+    const { data, error } = await db()
+      .from('campeonatos')
+      .select('id, nome, cidade, data, entrada, convocados, pedir_confirmacao, status, updated_at, created_at')
+      .eq('group_id', groupId);
+    if (error) {
+      // 42P01 / PGRST205: a 057 ainda não rodou
+      if (error.code === '42P01' || error.code === 'PGRST205') {
+        semTabelaCampeonatos = true;
+        return null;
+      }
+      throw error;
+    }
+    return (data ?? []) as LinhaCampeonato[];
+  };
+  const mesclar = (linhas: LinhaCampeonato[]) =>
+    useJogoStore.setState((s) => {
+      const lista = [...(s.campeonatos ?? [])];
+      for (const r of linhas) {
+        const doRemoto = {
+          nome: r.nome,
+          cidade: r.cidade ?? '',
+          data: r.data ?? '',
+          entrada: r.entrada,
+          convocados: convocadosDaNuvem(r.convocados) ?? [],
+          pedirConfirmacao: r.pedir_confirmacao,
+          status: r.status,
+          updatedAt: r.updated_at,
+          enviadoEm: r.updated_at,
+          remoteId: r.id,
+        };
+        let i = lista.findIndex((c) => c.remoteId === r.id);
+        // Criado em dois aparelhos com o mesmo nome, antes de subir: adota o da nuvem
+        if (i < 0)
+          i = lista.findIndex(
+            (c) => c.enviadoEm == null && c.nome.trim().toLocaleLowerCase('pt-BR') === r.nome.trim().toLocaleLowerCase('pt-BR'),
+          );
+        if (i < 0) {
+          lista.push({ id: crypto.randomUUID(), createdAt: r.created_at, ...doRemoto });
+          continue;
+        }
+        const local = lista[i];
+        const localMaisNovo = local.enviadoEm !== local.updatedAt && local.updatedAt > r.updated_at;
+        lista[i] = localMaisNovo ? { ...local, remoteId: r.id } : { ...local, ...doRemoto };
+      }
+      return { campeonatos: lista };
+    });
+
+  const nuvem = await ler();
+  if (!nuvem) return;
+  noGrupo(groupId);
+  mesclar(nuvem);
+
+  const pendentes = (useJogoStore.getState().campeonatos ?? []).filter((c) => c.enviadoEm !== c.updatedAt);
+  if (pendentes.length === 0) return;
+  const { error } = await db()
+    .from('campeonatos')
+    .upsert(
+      pendentes.map((c) => ({
+        id: c.remoteId,
+        group_id: groupId,
+        nome: c.nome.slice(0, 60),
+        cidade: c.cidade ? c.cidade.slice(0, 60) : null,
+        data: c.data || null,
+        entrada: c.entrada,
+        convocados: convocadosParaNuvem(c.convocados),
+        pedir_confirmacao: c.pedirConfirmacao,
+        status: c.status,
+        updated_at: c.updatedAt,
+      })),
+    );
+  if (error) throw error;
+  noGrupo(groupId);
+  const enviado = new Map(pendentes.map((c) => [c.id, c.updatedAt]));
+  useJogoStore.setState((s) => ({
+    campeonatos: s.campeonatos.map((c) => (enviado.get(c.id) === c.updatedAt ? { ...c, enviadoEm: c.updatedAt } : c)),
+  }));
+  // Relê: a edição mais velha é ignorada em silêncio pelo gatilho
+  const depois = await ler();
+  if (!depois) return;
+  noGrupo(groupId);
+  mesclar(depois);
 }
 
 /**

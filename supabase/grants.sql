@@ -33,3 +33,7 @@ grant select, insert, update, delete on public.plataforma_config to service_role
 -- Comprovantes do plano (046): o app só lê; gravar é pelas funções
 grant select on public.comprovantes_plano to authenticated;
 grant select, insert, update, delete on public.comprovantes_plano to service_role;
+
+-- Campeonatos (057): o app lê e grava direto, a RLS decide a linha
+grant select, insert, update on public.campeonatos to authenticated;
+grant select, insert, update, delete on public.campeonatos to service_role;

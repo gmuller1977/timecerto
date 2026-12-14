@@ -47,7 +47,7 @@ import {
   type Confronto,
 } from '@/lib/diaDeJogo';
 import { useAppStore } from '@/store/useAppStore';
-import { useJogo, useJogoStore, useProximoJogo } from '@/store/useJogoStore';
+import { chaveDoCampeonato, useJogo, useJogoStore, useProximoJogo } from '@/store/useJogoStore';
 import { useMatchStore } from '@/store/useMatchStore';
 import { usePremium } from '@/store/usePlano';
 import { useHydrated } from '@/store/useHydrated';
@@ -727,7 +727,24 @@ function Pagina({
                   {NOME_DA_COMPETICAO[jogo.competicao]}
                 </span>
                 <span className="text-ink-500"> · {jogo.convocados != null ? 'Convocação' : 'Convite'}</span>
-                {jogo.campeonato && <span className="text-amber-200/90"> · {jogo.campeonato}</span>}
+                {jogo.campeonato && (
+                  <>
+                    <span className="text-ink-500"> · </span>
+                    {/* Toque leva à página do campeonato, com a tabela (057) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const c = (useJogoStore.getState().campeonatos ?? []).find(
+                          (x) => chaveDoCampeonato(x.nome) === chaveDoCampeonato(jogo.campeonato),
+                        );
+                        if (c) navigate(`/profissional/campeonato/${c.id}`);
+                      }}
+                      className="text-amber-200/90 underline decoration-amber-200/40 underline-offset-2"
+                    >
+                      {jogo.campeonato}
+                    </button>
+                  </>
+                )}
               </p>
             )}
             {/* Tabela do campeonato (056): o adversário em destaque */}

@@ -2,13 +2,13 @@ import { somarDias } from '@/lib/financeiro';
 import { CampoData, CampoDataHora, CampoHorario } from '@/components/ui/Seletores';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trophy } from 'lucide-react';
+import { ChevronRight, Trophy } from 'lucide-react';
 import { usePlano } from '@/store/usePlano';
 import { promoverEmPadrao, usaPromocao, type PromocaoDoGrupo } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO, type TipoDeJogo } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store/useAppStore';
-import { useJogoStore } from '@/store/useJogoStore';
+import { chaveDoCampeonato, jogosDoCampeonato, useJogoStore } from '@/store/useJogoStore';
 import { hoje } from '@/lib/jogo';
 import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { cn } from '@/lib/utils';
@@ -34,7 +34,6 @@ export function FormJogo({
   onCancel?: () => void;
 }) {
   const sportDoApp = useAppStore((s) => s.sport);
-  const navigate = useNavigate();
   // No time (fase 2): o esporte é o vôlei, e o jogo é amistoso ou campeonato
   const pro = (useAppStore((s) => s.mode) ?? 'amador') === 'profissional';
   const [competicao, setCompeticao] = useState<TipoDeJogo>(jogo?.competicao ?? 'amistoso');
@@ -51,35 +50,8 @@ export function FormJogo({
     adversario: competicao !== 'treino' ? adversario.trim() || null : null,
     campeonato: competicao === 'campeonato' ? campeonato.trim() || null : null,
   });
-  /*
-   * Campeonato sem tabela (Guilherme, 13/12/2026: "às vezes não tem a tabela,
-   * só quando inicia o campeonato"): o jogo novo escolhe um campeonato já
-   * cadastrado e herda os convocados do último jogo dele
-   */
-  const todosOsJogos = useJogoStore((s) => s.jogos);
-  const chaveCamp = (t: string) => t.trim().toLocaleLowerCase('pt-BR');
-  const campeonatosExistentes = (() => {
-    const vistos = new Map<string, string>();
-    for (const j of [...todosOsJogos].sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`)))
-      if (j.campeonato && j.status !== 'cancelado' && !vistos.has(chaveCamp(j.campeonato)))
-        vistos.set(chaveCamp(j.campeonato), j.campeonato);
-    return [...vistos.values()].slice(0, 6);
-  })();
-  const anteriorDoCampeonato =
-    !jogo && competicao === 'campeonato' && campeonato.trim()
-      ? [...todosOsJogos]
-          .filter((j) => j.campeonato && chaveCamp(j.campeonato) === chaveCamp(campeonato) && j.convocados?.length)
-          .sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`))[0]
-      : undefined;
-  const herdaConvocados = Boolean(anteriorDoCampeonato && entrada === 'convocacao');
   const convocadosDoForm = () =>
-    entrada === 'convite'
-      ? null
-      : jogo
-        ? jogo.convocados ?? []
-        : herdaConvocados
-          ? [...anteriorDoCampeonato!.convocados!]
-          : [];
+    entrada === 'convite' ? null : jogo?.convocados ?? [];
   const settings = useAppStore((s) => s.settings);
   const criarJogo = useJogoStore((s) => s.criarJogo);
   const editarJogo = useJogoStore((s) => s.editarJogo);
@@ -233,32 +205,31 @@ export function FormJogo({
 
   const input =
     'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none';
+  /*
+   * Campeonato (Guilherme, 13/12/2026): "quando criar uma agenda de campeonato,
+   * os campos são nome do campeonato, cidade e data"; a tabela de jogos
+   * (local, data, horário, adversário) fica dentro dele, na página do
+   * campeonato. Editar um jogo de campeonato segue no formulário de sempre.
+   */
+  if (pro && !jogo && competicao === 'campeonato') {
+    return (
+      <NovoCampeonato
+        entrada={entrada}
+        setEntrada={setEntrada}
+        tipo={
+          <TipoDeJogoSeletor competicao={competicao} setCompeticao={setCompeticao} />
+        }
+        onCancel={onCancel}
+        input={input}
+      />
+    );
+  }
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       {pro && (
         <div>
-          <span className="text-xs font-medium text-ink-400">Tipo de jogo</span>
-          <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tipo do jogo">
-            {(['treino', 'amistoso', 'campeonato'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="radio"
-                aria-checked={competicao === t}
-                onClick={() => setCompeticao(t)}
-                className={cn(
-                  'rounded-xl border py-3 text-sm font-semibold transition-colors',
-                  competicao === t
-                    ? t === 'campeonato'
-                      ? 'border-amber-400 bg-amber-400/10 text-amber-200'
-                      : 'border-brand-500 bg-brand-500/10 text-brand-300'
-                    : 'border-ink-800 bg-ink-950 text-ink-400',
-                )}
-              >
-                {NOME_DA_COMPETICAO[t]}
-              </button>
-            ))}
-          </div>
+          <TipoDeJogoSeletor competicao={competicao} setCompeticao={setCompeticao} />
           <span className="mt-3 block text-xs font-medium text-ink-400">Quem joga?</span>
           <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Quem joga">
             {(
@@ -285,21 +256,6 @@ export function FormJogo({
               </button>
             ))}
           </div>
-          {/* Tabela do campeonato dentro do tipo Campeonato (Guilherme, 13/12/2026:
-              "deveria aparecer dentro do quadro que é campeonato e não fora") */}
-          {competicao === 'campeonato' && !jogo && (
-            <button
-              type="button"
-              onClick={() => navigate('/profissional/campeonato/novo', { state: { nome: campeonato.trim(), entrada } })}
-              className="mt-3 flex w-full items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/5 px-3 py-3 text-left active:bg-amber-400/10"
-            >
-              <Trophy size={20} className="shrink-0 text-amber-300" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-amber-200">Já tem a tabela? Monte todos os jogos</span>
-                <span className="block text-xs text-ink-400">Opcional. Sem tabela, crie só este jogo aqui embaixo e os próximos quando sair a data</span>
-              </span>
-            </button>
-          )}
           {competicao === 'campeonato' && (
             <label className="mt-3 block">
               <span className="text-xs font-medium text-ink-400">Nome do campeonato</span>
@@ -311,32 +267,6 @@ export function FormJogo({
                 className={`${input} mt-1`}
               />
             </label>
-          )}
-          {competicao === 'campeonato' && !jogo && campeonatosExistentes.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <span className="w-full text-[11px] text-ink-500">Já cadastrados:</span>
-              {campeonatosExistentes.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCampeonato(c)}
-                  className={cn(
-                    'rounded-full border px-3 py-1.5 text-xs font-medium',
-                    chaveCamp(c) === chaveCamp(campeonato)
-                      ? 'border-amber-400 bg-amber-400/10 text-amber-200'
-                      : 'border-ink-700 text-ink-300',
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          )}
-          {herdaConvocados && (
-            <p className="mt-2 rounded-lg bg-ink-800/60 px-3 py-2 text-xs text-ink-300">
-              Os {anteriorDoCampeonato!.convocados!.length} convocados do último jogo deste campeonato entram neste
-              jogo. Dá para mudar depois em Convocação.
-            </p>
           )}
           {competicao !== 'treino' && (
             <label className="mt-3 block">
@@ -502,6 +432,167 @@ export function FormJogo({
           Mensalista que confirma sempre joga. Convidado entra numa fila e joga se sobrar
           vaga, por ordem de chegada. Os links do WhatsApp mostram sempre o próximo jogo.
         </p>
+      )}
+    </form>
+  );
+}
+
+function TipoDeJogoSeletor({
+  competicao,
+  setCompeticao,
+}: {
+  competicao: TipoDeJogo;
+  setCompeticao: (t: TipoDeJogo) => void;
+}) {
+  return (
+    <>
+      <span className="text-xs font-medium text-ink-400">Tipo de jogo</span>
+      <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tipo do jogo">
+        {(['treino', 'amistoso', 'campeonato'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={competicao === t}
+            onClick={() => setCompeticao(t)}
+            className={cn(
+              'rounded-xl border py-3 text-sm font-semibold transition-colors',
+              competicao === t
+                ? t === 'campeonato'
+                  ? 'border-amber-400 bg-amber-400/10 text-amber-200'
+                  : 'border-brand-500 bg-brand-500/10 text-brand-300'
+                : 'border-ink-800 bg-ink-950 text-ink-400',
+            )}
+          >
+            {NOME_DA_COMPETICAO[t]}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Novo campeonato: nome, cidade e data; depois, a tabela de jogos na página dele */
+function NovoCampeonato({
+  tipo,
+  entrada,
+  setEntrada,
+  onCancel,
+  input,
+}: {
+  tipo: React.ReactNode;
+  entrada: 'convocacao' | 'convite';
+  setEntrada: (e: 'convocacao' | 'convite') => void;
+  onCancel?: () => void;
+  input: string;
+}) {
+  const navigate = useNavigate();
+  const criarCampeonato = useJogoStore((s) => s.criarCampeonato);
+  const campeonatos = useJogoStore((s) => s.campeonatos ?? []);
+  const jogos = useJogoStore((s) => s.jogos);
+  const [nome, setNome] = useState('');
+  const [cidade, setCidade] = useState('');
+  const [data, setData] = useState(hoje());
+  const [erro, setErro] = useState<string | null>(null);
+  const abertos = campeonatos.filter((c) => c.status === 'aberto');
+
+  function criar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!nome.trim()) return setErro('Falta o nome do campeonato.');
+    const igual = campeonatos.find((c) => chaveDoCampeonato(c.nome) === chaveDoCampeonato(nome));
+    if (igual) return setErro('Já existe um campeonato com esse nome. Toque nele aqui embaixo para abrir.');
+    const c = criarCampeonato({ nome: nome.trim(), cidade, data, entrada });
+    navigate(`/profissional/campeonato/${c.id}`);
+  }
+
+  return (
+    <form onSubmit={criar} className="flex flex-col gap-2">
+      <div>{tipo}</div>
+      <label className="mt-1 block">
+        <span className="text-xs font-medium text-ink-400">Nome do campeonato</span>
+        <input
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          maxLength={60}
+          placeholder="Ex.: Estadual Sub-17"
+          className={`${input} mt-1`}
+        />
+      </label>
+      <div className="flex flex-col gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="text-xs font-medium text-ink-400">Cidade</span>
+          <input
+            value={cidade}
+            onChange={(e) => setCidade(e.target.value)}
+            maxLength={60}
+            placeholder="Ex.: Curitiba"
+            className={`${input} mt-1`}
+          />
+        </label>
+        <div className="min-w-0 flex-1">
+          <span className="text-xs font-medium text-ink-400">Data</span>
+          <CampoData titulo="Início do campeonato" value={data} onChange={setData} className="mt-1" />
+        </div>
+      </div>
+      <span className="mt-1 block text-xs font-medium text-ink-400">Quem joga?</span>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Quem joga">
+        {(
+          [
+            ['convocacao', 'Convocação', 'O técnico escolhe'],
+            ['convite', 'Convite', 'Lista aberta'],
+          ] as const
+        ).map(([id, rotulo, ajuda]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={entrada === id}
+            onClick={() => setEntrada(id)}
+            className={cn(
+              'rounded-xl border px-2 py-2.5 text-sm font-semibold transition-colors',
+              entrada === id ? 'border-brand-500 bg-brand-500/10 text-brand-300' : 'border-ink-800 bg-ink-950 text-ink-400',
+            )}
+          >
+            {rotulo}
+            <span className="block text-[11px] font-normal opacity-80">{ajuda}</span>
+          </button>
+        ))}
+      </div>
+      {erro && <p className="text-sm text-red-300">{erro}</p>}
+      <div className="mt-1 flex gap-2">
+        {onCancel && (
+          <Button type="button" variant="secondary" onClick={onCancel}>
+            Cancelar
+          </Button>
+        )}
+        <Button type="submit" className="flex-1">
+          <Trophy size={18} />
+          Criar campeonato
+        </Button>
+      </div>
+      <p className="text-[11px] leading-relaxed text-ink-500">
+        Depois de criar, monte a tabela de jogos (local, data, horário e adversário) na página do campeonato. Dá para
+        ir colocando os jogos conforme a tabela sai.
+      </p>
+      {abertos.length > 0 && (
+        <div className="mt-2">
+          <span className="text-xs font-medium text-ink-400">Ou abra um campeonato já cadastrado</span>
+          <div className="mt-1 flex flex-col gap-1.5">
+            {abertos.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => navigate(`/profissional/campeonato/${c.id}`)}
+                className="flex items-center gap-2 rounded-xl border border-ink-800 px-3 py-2.5 text-left active:bg-ink-800"
+              >
+                <Trophy size={16} className="shrink-0 text-amber-300" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink-100">{c.nome}</span>
+                <span className="shrink-0 text-xs text-ink-500">{jogosDoCampeonato(jogos, c).length} jogos</span>
+                <ChevronRight size={16} className="shrink-0 text-ink-600" />
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </form>
   );

@@ -3,7 +3,7 @@ import type { TipoDeJogo } from '@/types';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ConfirmacaoStatus, DrawResult, Jogo, Player, SportId } from '@/types';
+import type { Campeonato, ConfirmacaoStatus, DrawResult, Jogo, Player, SportId } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import {
   abrirJogo,
@@ -47,6 +47,11 @@ interface JogoState {
   migracoes: { present?: string };
   /** Até onde este aparelho já leu os jogos da nuvem (synced_at do servidor) */
   leituraJogos?: string;
+  /** Campeonatos do profissional (057); os jogos se ligam pelo nome */
+  campeonatos: Campeonato[];
+  criarCampeonato: (input: Pick<Campeonato, 'nome' | 'cidade' | 'data' | 'entrada'>) => Campeonato;
+  /** Edição do técnico: carimba a hora; renomear leva o nome novo aos jogos */
+  editarCampeonato: (id: string, patch: Partial<Omit<Campeonato, 'id' | 'remoteId' | 'createdAt'>>) => void;
 
   criarJogo: (input: {
     sport: SportId;
@@ -97,6 +102,45 @@ export const useJogoStore = create<JogoState>()(
     (set, get) => ({
       jogos: [],
       migracoes: {},
+      campeonatos: [],
+
+      criarCampeonato: (input) => {
+        const t = agora();
+        const c: Campeonato = {
+          id: crypto.randomUUID(),
+          remoteId: crypto.randomUUID(),
+          nome: input.nome.trim(),
+          cidade: input.cidade.trim(),
+          data: input.data,
+          entrada: input.entrada,
+          convocados: [],
+          pedirConfirmacao: true,
+          status: 'aberto',
+          createdAt: t,
+          updatedAt: t,
+        };
+        set((s) => ({ campeonatos: [c, ...(s.campeonatos ?? [])] }));
+        return c;
+      },
+
+      editarCampeonato: (id, patch) =>
+        set((s) => {
+          const antes = (s.campeonatos ?? []).find((c) => c.id === id);
+          if (!antes) return s;
+          const t = agora();
+          const novoNome = patch.nome?.trim();
+          const renomeou = novoNome && novoNome !== antes.nome;
+          const mesmo = (n?: string | null) =>
+            (n ?? '').trim().toLocaleLowerCase('pt-BR') === antes.nome.trim().toLocaleLowerCase('pt-BR');
+          return {
+            campeonatos: s.campeonatos.map((c) =>
+              c.id === id ? { ...c, ...patch, ...(novoNome ? { nome: novoNome } : {}), updatedAt: t } : c,
+            ),
+            ...(renomeou
+              ? { jogos: s.jogos.map((j) => (mesmo(j.campeonato) ? { ...j, campeonato: novoNome, updatedAt: t } : j)) }
+              : {}),
+          };
+        }),
 
       // O id da nuvem nasce aqui, como o dos atletas: um envio só resolve
       // novos e existentes
@@ -175,7 +219,7 @@ export const useJogoStore = create<JogoState>()(
     }),
     {
       name: chaveInicial(BASES.jogos),
-      partialize: (s) => ({ jogos: s.jogos, migracoes: s.migracoes, leituraJogos: s.leituraJogos }),
+      partialize: (s) => ({ jogos: s.jogos, migracoes: s.migracoes, leituraJogos: s.leituraJogos, campeonatos: s.campeonatos }),
     },
   ),
 );
@@ -208,4 +252,15 @@ export function usePresentes(jogoId?: string): Player[] {
   const jogo = jogoId ? escolhido : proximo;
   const players = useAppStore((s) => s.players);
   return useMemo(() => presentesDoJogo(jogo, players), [jogo, players]);
+}
+
+/** Mesmo campeonato: nome sem diferença de caixa nem espaço */
+export const chaveDoCampeonato = (nome?: string | null) => (nome ?? '').trim().toLocaleLowerCase('pt-BR');
+
+/** Os jogos de um campeonato, por data */
+export function jogosDoCampeonato(jogos: Jogo[], c: Campeonato): Jogo[] {
+  const k = chaveDoCampeonato(c.nome);
+  return jogos
+    .filter((j) => j.campeonato && chaveDoCampeonato(j.campeonato) === k)
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
 }

@@ -1,288 +1,384 @@
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Trophy, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, ChevronRight, MapPin, Pencil, Plus, Trophy, Users } from 'lucide-react';
 import { ConvocacaoSheet } from '@/pages/JogoPage';
 import { useAppStore } from '@/store/useAppStore';
+import { useMatchStore } from '@/store/useMatchStore';
 import { nomeDeExibicao } from '@/lib/nome';
-import { useJogoStore } from '@/store/useJogoStore';
+import { chaveDoCampeonato, jogosDoCampeonato, useJogoStore } from '@/store/useJogoStore';
+import { useHydrated } from '@/store/useHydrated';
 import { usePremium } from '@/store/usePlano';
 import { Button } from '@/components/ui/Button';
 import { CampoData, CampoHorario } from '@/components/ui/Seletores';
+import { SeloStatus } from '@/components/jogo/SeloStatus';
+import { proximoJogo, statusDoJogo } from '@/lib/jogo';
 import { cn } from '@/lib/utils';
-
-interface Linha {
-  chave: number;
-  date: string;
-  time: string;
-  place: string;
-  adversario: string;
-}
+import type { Campeonato, Jogo } from '@/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** Uma semana depois da data (o mais comum numa tabela de campeonato) */
 function semanaDepois(v: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return isoLocal(new Date());
   const [a, m, d] = v.split('-').map(Number);
   return isoLocal(new Date(a, m - 1, d + 7));
 }
 
+export const dataCurta = (v: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return '';
+  const [a, m, d] = v.split('-').map(Number);
+  return new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+};
+
+const input =
+  'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none';
+
 /**
- * Tabela do campeonato (profissional, pedido do Guilherme em 13/12/2026):
- * "quando for campeonato, quero colocar os jogos, locais e horários e nome do
- * adversário". Cadastra a tabela de uma vez; cada linha vira um jogo da
- * agenda, do tipo Campeonato, com o nome do campeonato e o adversário
- * (migração 056). Depois cada jogo segue o caminho de sempre: convocação,
- * finalizar, escalar, partida.
+ * Página do campeonato (profissional, migração 057). Pedido do Guilherme em
+ * 13/12/2026: "quando criar uma agenda de campeonato, os campos são nome do
+ * campeonato, cidade e data. Daí, para esta situação, deve ter a opção de
+ * tabela de jogos com local do jogo, data, horário e adversário."
+ *
+ * A tabela vai sendo montada aos poucos ("às vezes não tem a tabela, só quando
+ * inicia o campeonato"). Cada jogo é um jogo da agenda, do tipo Campeonato,
+ * e segue o caminho de sempre: convocação, finalizar, escalar, partida. Os
+ * convocados do campeonato entram em cada jogo novo.
  */
 export function CampeonatoPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const hidratado = useHydrated();
+  const campeonato = useJogoStore((s) => (s.campeonatos ?? []).find((c) => c.id === id) ?? null);
+  const jogos = useJogoStore((s) => s.jogos);
+  if (!campeonato) {
+    if (!hidratado) return null;
+    return <Navigate to="/profissional/jogo" replace />;
+  }
+  return <Conteudo c={campeonato} jogos={jogos} voltar={() => navigate('/profissional/jogo')} />;
+}
+
+function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: () => void }) {
   const navigate = useNavigate();
   const criarJogo = useJogoStore((s) => s.criarJogo);
   const editarJogo = useJogoStore((s) => s.editarJogo);
   const responder = useJogoStore((s) => s.responder);
+  const editarCampeonato = useJogoStore((s) => s.editarCampeonato);
+  const todos = useJogoStore((s) => s.campeonatos ?? []);
   const cadastro = useAppStore((s) => s.players);
-  // Campeonato geralmente são os mesmos convocados (Guilherme, 13/12/2026):
-  // escolhidos uma vez aqui, valem para todos os jogos da tabela
-  const [convocados, setConvocados] = useState<string[]>([]);
-  const [pedirConfirmacao, setPedirConfirmacao] = useState(true);
-  const [convocando, setConvocando] = useState(false);
-  const jogos = useJogoStore((s) => s.jogos);
+  const live = useMatchStore((s) => s.live);
   const premium = usePremium();
-
-  // Vem do "Novo jogo" com o tipo Campeonato: traz o nome e a convocação/convite já escolhidos
-  const vindo = (useLocation().state ?? {}) as { nome?: string; entrada?: 'convocacao' | 'convite' };
-  const [nome, setNome] = useState(vindo.nome ?? '');
-  const [entrada, setEntrada] = useState<'convocacao' | 'convite'>(vindo.entrada ?? 'convocacao');
-  const [seq, setSeq] = useState(1);
-  const [linhas, setLinhas] = useState<Linha[]>(() => {
-    const ultimo = jogos[0];
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    return [{ chave: 0, date: isoLocal(d), time: ultimo?.time ?? '20:00', place: ultimo?.place ?? '', adversario: '' }];
-  });
+  const [editando, setEditando] = useState(false);
+  const [convocando, setConvocando] = useState(false);
+  const [novo, setNovo] = useState<null | { adversario: string; date: string; time: string; place: string }>(null);
   const [erro, setErro] = useState<string | null>(null);
 
-  const mudar = (chave: number, patch: Partial<Linha>) =>
-    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, ...patch } : l)));
+  const tabela = useMemo(() => jogosDoCampeonato(jogos, c), [jogos, c]);
+  const ctx = { proximoId: proximoJogo(jogos)?.id ?? null, jogoAoVivo: live?.jogoId ?? null };
+  // Jogos que ainda recebem a convocação do campeonato: abertos e sem convocação finalizada
+  const aindaAbertos = tabela.filter((j) => j.status === 'aberto' && j.convocados != null && !j.convocacaoFinal);
 
-  function adicionar() {
-    const ant = linhas[linhas.length - 1];
-    setLinhas((ls) => [
-      ...ls,
-      // Repete horário e local do jogo de cima: numa tabela, quase sempre é o mesmo ginásio
-      { chave: seq, date: ant ? semanaDepois(ant.date) : '', time: ant?.time ?? '20:00', place: ant?.place ?? '', adversario: '' },
-    ]);
-    setSeq((n) => n + 1);
-  }
-
-  function salvar() {
+  function abrirNovo() {
+    const ultimo = tabela[tabela.length - 1];
     setErro(null);
-    if (!nome.trim()) {
-      setErro('Dê um nome ao campeonato. É ele que junta os jogos na agenda.');
-      return;
-    }
-    const falta = linhas.findIndex((l) => !l.date || !l.time);
-    if (falta >= 0) {
-      setErro(`Jogo ${falta + 1}: falta a data ou o horário.`);
-      return;
-    }
-    const ordenadas = [...linhas].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
-    for (const l of ordenadas) {
-      const j = criarJogo({
-        sport: 'volei',
-        date: l.date,
-        time: l.time,
-        place: l.place.trim(),
-        vagas: null,
-        cobraDiaria: false,
-        competicao: 'campeonato',
-        convocados: entrada === 'convocacao' ? [] : null,
-        campeonato: nome.trim(),
-        adversario: l.adversario.trim() || null,
-      });
-      if (entrada === 'convocacao' && convocados.length) {
-        editarJogo(j.id, { convocados });
-        if (!pedirConfirmacao) for (const id of convocados) responder(j.id, id, 'confirmado');
-      }
-    }
-    navigate('/profissional/jogo');
+    setNovo({
+      adversario: '',
+      date: ultimo ? semanaDepois(ultimo.date) : c.data || isoLocal(new Date()),
+      time: ultimo?.time ?? '20:00',
+      place: ultimo?.place ?? '',
+    });
   }
 
-  const input =
-    'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none';
+  function salvarJogo() {
+    if (!novo) return;
+    if (!novo.date || !novo.time) return setErro('Falta a data ou o horário.');
+    const convocacao = c.entrada === 'convocacao';
+    const j = criarJogo({
+      sport: 'volei',
+      date: novo.date,
+      time: novo.time,
+      place: novo.place.trim(),
+      vagas: null,
+      cobraDiaria: false,
+      competicao: 'campeonato',
+      convocados: convocacao ? [...c.convocados] : null,
+      campeonato: c.nome,
+      adversario: novo.adversario.trim() || null,
+    });
+    if (convocacao && !c.pedirConfirmacao) for (const pid of c.convocados) responder(j.id, pid, 'confirmado');
+    setNovo(null);
+  }
+
+  const nomesConvocados = cadastro
+    .filter((p) => c.convocados.includes(p.id))
+    .map((p) => nomeDeExibicao(p))
+    .join(', ');
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-32 md:max-w-2xl md:px-8">
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-16 md:max-w-2xl md:px-8">
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
-        <button
-          onClick={() => navigate('/profissional/jogo')}
-          className="toque -ml-1 p-1 text-ink-400"
-          aria-label="Voltar para a Agenda"
-        >
+        <button onClick={voltar} className="toque -ml-1 p-1 text-ink-400" aria-label="Voltar para a Agenda">
           <ArrowLeft size={22} />
         </button>
-        <h1 className="min-w-0 truncate text-xl font-bold tracking-tight">Tabela do campeonato</h1>
+        <h1 className="min-w-0 truncate text-xl font-bold tracking-tight">Campeonato</h1>
       </header>
 
-      <label>
-        <span className="text-xs font-medium text-ink-400">Nome do campeonato</span>
-        <input
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          maxLength={60}
-          placeholder="Ex.: Estadual Sub-17"
-          className={`${input} mt-1`}
+      {/* Cabeçalho: nome, cidade e data */}
+      {editando ? (
+        <EditarCampeonato
+          c={c}
+          outros={todos.filter((x) => x.id !== c.id)}
+          onFechar={() => setEditando(false)}
+          onSalvar={(patch) => {
+            editarCampeonato(c.id, patch);
+            setEditando(false);
+          }}
         />
-      </label>
+      ) : (
+        <section className="rounded-2xl border border-amber-400/30 bg-ink-900 p-4">
+          <div className="flex items-start gap-3">
+            <Trophy size={22} className="mt-0.5 shrink-0 text-amber-300" />
+            <div className="min-w-0 flex-1">
+              <p className="text-lg leading-tight font-bold text-ink-50">{c.nome}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-300">
+                {c.cidade && (
+                  <span className="flex items-center gap-1">
+                    <MapPin size={14} className="text-brand-400" />
+                    {c.cidade}
+                  </span>
+                )}
+                {c.data && (
+                  <span className="flex items-center gap-1 first-letter:uppercase">
+                    <CalendarDays size={14} className="text-brand-400" />
+                    {dataCurta(c.data)}
+                  </span>
+                )}
+              </p>
+              <p className="mt-1 text-xs text-ink-500">
+                {c.entrada === 'convocacao' ? 'Convocação' : 'Convite'}
+                {c.status === 'encerrado' ? ' · Encerrado' : ''}
+              </p>
+            </div>
+            <button
+              onClick={() => setEditando(true)}
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-ink-700 px-3 text-sm font-medium text-ink-200"
+            >
+              <Pencil size={14} />
+              Editar
+            </button>
+          </div>
+        </section>
+      )}
 
-      <span className="mt-4 block text-xs font-medium text-ink-400">Quem joga?</span>
-      <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Quem joga">
-        {(
-          [
-            ['convocacao', 'Convocação', 'O técnico escolhe'],
-            ['convite', 'Convite', 'Lista aberta'],
-          ] as const
-        ).map(([id, rotulo, ajuda]) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={entrada === id}
-            onClick={() => setEntrada(id)}
-            className={cn(
-              'rounded-xl border px-2 py-2.5 text-sm font-semibold transition-colors',
-              entrada === id ? 'border-brand-500 bg-brand-500/10 text-brand-300' : 'border-ink-800 bg-ink-950 text-ink-400',
-            )}
-          >
-            {rotulo}
-            <span className="block text-[11px] font-normal opacity-80">{ajuda}</span>
-          </button>
-        ))}
-      </div>
-      {entrada === 'convocacao' ? (
-        <div className="mt-3 rounded-2xl border border-ink-800 bg-ink-900 p-3">
+      {/* Convocados do campeonato */}
+      {c.entrada === 'convocacao' && (
+        <section className="mt-3 rounded-2xl border border-ink-800 bg-ink-900 p-3">
           <p className="text-sm font-semibold text-ink-50">
-            {convocados.length === 0
+            {c.convocados.length === 0
               ? 'Convocados do campeonato'
-              : `${convocados.length} ${convocados.length === 1 ? 'convocado' : 'convocados'} para todos os jogos`}
+              : `${c.convocados.length} ${c.convocados.length === 1 ? 'convocado' : 'convocados'}`}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-ink-400">
-            {convocados.length === 0
-              ? 'Escolha uma vez e vale para todos os jogos da tabela. Dá para mudar em cada jogo depois.'
-              : cadastro
-                  .filter((p) => convocados.includes(p.id))
-                  .map((p) => nomeDeExibicao(p))
-                  .join(', ')}
+            {c.convocados.length === 0
+              ? 'Escolha uma vez: entram em cada jogo novo da tabela. Dá para mudar em cada jogo depois.'
+              : nomesConvocados}
           </p>
-          {convocados.length > 0 && (
+          {c.convocados.length > 0 && (
             <p className="mt-1 text-[11px] text-ink-500">
-              {pedirConfirmacao ? 'Cada convocado confirma presença pelo link' : 'Os convocados já entram confirmados'}
+              {c.pedirConfirmacao ? 'Cada convocado confirma presença pelo link' : 'Os convocados já entram confirmados'}
             </p>
           )}
           <Button variant="secondary" className="mt-3 w-full" onClick={() => setConvocando(true)}>
             <Users size={17} />
-            {convocados.length === 0 ? 'Convocar atletas' : 'Mudar convocação'}
+            {c.convocados.length === 0 ? 'Convocar atletas' : 'Mudar convocação'}
           </Button>
-        </div>
-      ) : (
-        <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
-          Vale para todos os jogos da tabela: a lista fica aberta e o atleta se inscreve pelo link.
-        </p>
+        </section>
       )}
       {convocando && (
         <ConvocacaoSheet
-          jogo={{ convocados, confirmations: [] }}
+          jogo={{ convocados: c.convocados, confirmations: [] }}
+          proximos={aindaAbertos.length}
           onFechar={() => setConvocando(false)}
-          onSalvar={(ids, pedir) => {
-            setConvocados(ids);
-            setPedirConfirmacao(pedir);
+          onSalvar={(ids, pedir, nosProximos) => {
+            editarCampeonato(c.id, { convocados: ids, pedirConfirmacao: pedir });
+            if (nosProximos)
+              for (const j of aindaAbertos) {
+                editarJogo(j.id, { convocados: ids });
+                if (!pedir) for (const pid of ids) responder(j.id, pid, 'confirmado');
+              }
             setConvocando(false);
           }}
         />
       )}
 
+      {/* Tabela de jogos */}
       <p className="mt-6 mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">
-        Jogos · {linhas.length}
+        Tabela de jogos · {tabela.length}
       </p>
-      <div className="flex flex-col gap-3">
-        {linhas.map((l, i) => (
-          <section key={l.chave} className="rounded-2xl border border-ink-800 bg-ink-900 p-3">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="flex-1 text-sm font-semibold text-ink-100">{i + 1}º jogo</span>
-              {linhas.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}
-                  className="toque p-1 text-ink-500"
-                  aria-label={`Tirar o ${i + 1}º jogo`}
-                >
-                  <Trash2 size={17} />
-                </button>
-              )}
-            </div>
-            <label className="block">
-              <span className="text-xs font-medium text-ink-400">Adversário</span>
-              <input
-                value={l.adversario}
-                onChange={(e) => mudar(l.chave, { adversario: e.target.value })}
-                maxLength={40}
-                placeholder="Ex.: Clube Atlético"
-                className={`${input} mt-1`}
-              />
-            </label>
-            <div className="mt-2 flex gap-2">
-              <div className="min-w-0 flex-[3]">
-                <span className="text-xs font-medium text-ink-400">Data</span>
-                <CampoData
-                  titulo={`Data do ${i + 1}º jogo`}
-                  value={l.date}
-                  onChange={(v) => mudar(l.chave, { date: v })}
-                  className="mt-1"
-                />
-              </div>
-              <div className="min-w-0 flex-[2]">
-                <span className="text-xs font-medium text-ink-400">Horário</span>
-                <CampoHorario
-                  titulo={`Horário do ${i + 1}º jogo`}
-                  value={l.time}
-                  onChange={(v) => mudar(l.chave, { time: v })}
-                  className="mt-1"
-                />
-              </div>
-            </div>
-            <label className="mt-2 block">
-              <span className="text-xs font-medium text-ink-400">Local</span>
-              <input
-                value={l.place}
-                onChange={(e) => mudar(l.chave, { place: e.target.value })}
-                maxLength={120}
-                placeholder="Ex.: Ginásio Municipal"
-                className={`${input} mt-1`}
-              />
-            </label>
-          </section>
+      {tabela.length === 0 && !novo && (
+        <p className="mb-2 rounded-xl border border-dashed border-ink-800 px-3 py-4 text-center text-sm text-ink-500">
+          Nenhum jogo ainda. Coloque os jogos conforme a tabela sair.
+        </p>
+      )}
+      <div className="flex flex-col gap-2">
+        {tabela.map((j, i) => (
+          <button
+            key={j.id}
+            onClick={() => navigate(`/jogo/${j.id}`)}
+            className="flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-3 py-3 text-left active:bg-ink-800"
+          >
+            <span className="w-6 shrink-0 text-center text-sm font-semibold text-ink-500 tabular-nums">{i + 1}º</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold text-ink-50">
+                {j.adversario ? `× ${j.adversario}` : 'Adversário a definir'}
+              </span>
+              <span className="block truncate text-xs text-ink-400 first-letter:uppercase">
+                {dataCurta(j.date)} · {j.time}
+                {j.place ? ` · ${j.place}` : ''}
+              </span>
+            </span>
+            <SeloStatus status={statusDoJogo(j, ctx)} convocacao={j.convocados != null} finalizada={Boolean(j.convocacaoFinal)} />
+            <ChevronRight size={16} className="shrink-0 text-ink-600" />
+          </button>
         ))}
+      </div>
+
+      {novo ? (
+        <section className="mt-3 rounded-2xl border border-brand-500/40 bg-ink-900 p-3">
+          <p className="mb-2 text-sm font-semibold text-ink-100">{tabela.length + 1}º jogo</p>
+          <label className="block">
+            <span className="text-xs font-medium text-ink-400">Adversário</span>
+            <input
+              value={novo.adversario}
+              onChange={(e) => setNovo({ ...novo, adversario: e.target.value })}
+              maxLength={40}
+              placeholder="Ex.: Clube Atlético"
+              className={`${input} mt-1`}
+            />
+          </label>
+          <div className="mt-2 flex gap-2">
+            <div className="min-w-0 flex-[3]">
+              <span className="text-xs font-medium text-ink-400">Data</span>
+              <CampoData titulo="Data do jogo" value={novo.date} onChange={(v) => setNovo({ ...novo, date: v })} className="mt-1" />
+            </div>
+            <div className="min-w-0 flex-[2]">
+              <span className="text-xs font-medium text-ink-400">Horário</span>
+              <CampoHorario titulo="Horário do jogo" value={novo.time} onChange={(v) => setNovo({ ...novo, time: v })} className="mt-1" />
+            </div>
+          </div>
+          <label className="mt-2 block">
+            <span className="text-xs font-medium text-ink-400">Local do jogo</span>
+            <input
+              value={novo.place}
+              onChange={(e) => setNovo({ ...novo, place: e.target.value })}
+              maxLength={120}
+              placeholder="Ex.: Ginásio Municipal"
+              className={`${input} mt-1`}
+            />
+          </label>
+          {c.entrada === 'convocacao' && c.convocados.length > 0 && (
+            <p className="mt-2 text-[11px] text-ink-500">Os {c.convocados.length} convocados do campeonato entram neste jogo.</p>
+          )}
+          {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
+          <div className="mt-3 flex gap-2">
+            <Button variant="secondary" onClick={() => setNovo(null)}>
+              Cancelar
+            </Button>
+            <Button className="flex-1" disabled={!premium} onClick={salvarJogo}>
+              Salvar jogo
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <button
+          type="button"
+          onClick={abrirNovo}
+          disabled={!premium || c.status === 'encerrado'}
+          className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-ink-700 text-sm font-semibold text-ink-200 active:bg-ink-900 disabled:opacity-40"
+        >
+          <Plus size={18} />
+          Adicionar jogo
+        </button>
+      )}
+    </div>
+  );
+}
+
+function EditarCampeonato({
+  c,
+  outros,
+  onFechar,
+  onSalvar,
+}: {
+  c: Campeonato;
+  outros: Campeonato[];
+  onFechar: () => void;
+  onSalvar: (patch: Partial<Campeonato>) => void;
+}) {
+  const [nome, setNome] = useState(c.nome);
+  const [cidade, setCidade] = useState(c.cidade);
+  const [data, setData] = useState(c.data);
+  const [entrada, setEntrada] = useState(c.entrada);
+  const [erro, setErro] = useState<string | null>(null);
+  function salvar() {
+    if (!nome.trim()) return setErro('Falta o nome do campeonato.');
+    if (outros.some((o) => chaveDoCampeonato(o.nome) === chaveDoCampeonato(nome)))
+      return setErro('Já existe outro campeonato com esse nome.');
+    onSalvar({ nome: nome.trim(), cidade: cidade.trim(), data, entrada });
+  }
+  return (
+    <section className="rounded-2xl border border-amber-400/30 bg-ink-900 p-4">
+      <label className="block">
+        <span className="text-xs font-medium text-ink-400">Nome do campeonato</span>
+        <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} className={`${input} mt-1`} />
+      </label>
+      <div className="mt-2 flex flex-col gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="text-xs font-medium text-ink-400">Cidade</span>
+          <input value={cidade} onChange={(e) => setCidade(e.target.value)} maxLength={60} className={`${input} mt-1`} />
+        </label>
+        <div className="min-w-0 flex-1">
+          <span className="text-xs font-medium text-ink-400">Data</span>
+          <CampoData titulo="Início do campeonato" value={data} onChange={setData} className="mt-1" />
+        </div>
+      </div>
+      <span className="mt-3 block text-xs font-medium text-ink-400">Jogos novos</span>
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        {(
+          [
+            ['convocacao', 'Convocação'],
+            ['convite', 'Convite'],
+          ] as const
+        ).map(([id, rotulo]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setEntrada(id)}
+            className={cn(
+              'rounded-xl border py-2.5 text-sm font-semibold',
+              entrada === id ? 'border-brand-500 bg-brand-500/10 text-brand-300' : 'border-ink-800 bg-ink-950 text-ink-400',
+            )}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
+      <div className="mt-3 flex gap-2">
+        <Button variant="secondary" onClick={onFechar}>
+          Fechar
+        </Button>
+        <Button className="flex-1" onClick={salvar}>
+          Salvar
+        </Button>
       </div>
       <button
         type="button"
-        onClick={adicionar}
-        className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-ink-700 text-sm font-semibold text-ink-200 active:bg-ink-900"
+        onClick={() => onSalvar({ status: c.status === 'aberto' ? 'encerrado' : 'aberto' })}
+        className="mt-3 w-full py-2 text-center text-sm text-ink-400 underline-offset-2 hover:underline"
       >
-        <Plus size={18} />
-        Adicionar jogo
+        {c.status === 'aberto' ? 'Encerrar o campeonato' : 'Reabrir o campeonato'}
       </button>
-
-      {erro && <p className="mt-3 text-sm text-red-300">{erro}</p>}
-
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ink-800 bg-ink-950/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur">
-        <div className="mx-auto max-w-lg md:max-w-2xl">
-          <Button size="lg" className="w-full" disabled={!premium} onClick={salvar}>
-            <Trophy size={19} />
-            {linhas.length === 1 ? 'Criar 1 jogo' : `Criar ${linhas.length} jogos`}
-          </Button>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

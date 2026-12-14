@@ -174,7 +174,7 @@ export default function App() {
             <Route path="/grupos/novo" element={<NovoGrupoPage />} />
             {/* Foco total, como o sorteio: sem barra de abas */}
             <Route path="/profissional/escalacao" element={<LineupPage />} />
-            <Route path="/profissional/campeonato/novo" element={<CampeonatoPage />} />
+            <Route path="/profissional/campeonato/:id" element={<CampeonatoPage />} />
             {/* Foco total: sem barra de abas */}
             <Route path="/sortear" element={<DrawPage />} />
             <Route path="/placar" element={<ScoreboardPage />} />

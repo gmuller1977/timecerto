@@ -487,6 +487,33 @@ export interface ScoutSettings {
 
 /** O tipo do jogo do profissional */
 // Treino entrou em 11/12/2026 (pedido do Guilherme, migração 053)
+/**
+ * Campeonato do profissional (migração 057, pedido do Guilherme em
+ * 13/12/2026): nome, cidade e data; a tabela de jogos fica dentro dele. Os
+ * jogos (`Jogo`) se ligam pelo NOME (`Jogo.campeonato`), que renomear mantém
+ * igual nos dois lados.
+ */
+export interface Campeonato {
+  id: string;
+  nome: string;
+  cidade: string;
+  /** AAAA-MM-DD (início); vazio = sem data */
+  data: string;
+  /** Jogos novos nascem com convocação (o técnico escolhe) ou convite */
+  entrada: 'convocacao' | 'convite';
+  /** Convocados do campeonato (ids LOCAIS): entram em cada jogo novo */
+  convocados: string[];
+  /** Desligado: os convocados já entram confirmados nos jogos novos */
+  pedirConfirmacao: boolean;
+  status: 'aberto' | 'encerrado';
+  createdAt: string;
+  updatedAt: string;
+  /** Id da nuvem; nasce no aparelho */
+  remoteId: string;
+  /** updatedAt que já subiu */
+  enviadoEm?: string;
+}
+
 export type TipoDeJogo = 'amistoso' | 'campeonato' | 'treino';
 
 export const NOME_DA_COMPETICAO: Record<TipoDeJogo, string> = {

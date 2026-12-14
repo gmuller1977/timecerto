@@ -661,6 +661,35 @@ da 053 (42703) e o envio só ignora os campos.
   o campeonato na linha do tipo e "× Adversário" em destaque; a escalação já
   abre com o nome do adversário.
 
+### Campeonato como cadastro próprio (13/12/2026) — profissional
+
+Pedido do Guilherme: "quando criar uma agenda de campeonato, os campos são
+nome do campeonato, cidade e data; daí deve ter a opção de tabela de jogos com
+local do jogo, data, horário e adversário". Isto substitui o fluxo da tabela
+de uma vez da seção anterior. Migração 057: tabela `campeonatos` (nome,
+cidade, data, entrada, convocados uuid[], pedir_confirmacao, status;
+`updated_at` decide por gatilho, `synced_at` de chegada; RLS por grupo e
+grants). Sem a 057 (42P01/PGRST205), o campeonato fica só no aparelho.
+
+- `Campeonato` em `types`, guardado em `useJogoStore.campeonatos` (mesma chave
+  do grupo). Os jogos se ligam pelo NOME (`Jogo.campeonato`);
+  `editarCampeonato` renomeia nos jogos também. `jogosDoCampeonato`,
+  `chaveDoCampeonato`. Sincronização em `sincronizarCampeonatos`
+  (`lib/cloud.ts`, dentro de `sincronizarJogos`): lê todos, mescla, faz
+  upsert dos pendentes e relê; criado com o mesmo nome em dois aparelhos é
+  adotado pelo nome.
+- Novo jogo › Campeonato vira `NovoCampeonato` (nome, cidade, data, quem
+  joga) e "Criar campeonato" abre `/profissional/campeonato/:id`
+  (`CampeonatoPage`): cartão com nome/cidade/data e "Editar" (também
+  "Encerrar o campeonato"), convocados do campeonato (`ConvocacaoSheet`;
+  entram em cada jogo novo e, com "usar nos próximos", nos abertos sem
+  convocação finalizada) e a **Tabela de jogos**: lista e "Adicionar jogo"
+  (adversário, data, horário, local do jogo), um por vez, conforme a tabela
+  sai. Cada jogo segue o caminho de sempre.
+- A Agenda do profissional mostra "Campeonatos" (abertos) acima dos próximos
+  jogos; jogo antigo só com o nome ganha o cadastro sozinho (data do 1º
+  jogo). O nome do campeonato no cabeçalho do jogo leva à página dele.
+
 ### Seletores de data e horário do app (11/12/2026)
 
 Pedido do Guilherme: no Android o relógio nativo cortava o botão "Definir".

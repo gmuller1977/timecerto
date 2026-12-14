@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { CriarGrupoAviso } from '@/components/cloud/CriarGrupoAviso';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
@@ -7,10 +7,10 @@ import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { PartidasPeloLink } from '@/components/scout/PartidasPeloLink';
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, ChevronDown, ChevronRight, History, MapPin, Radio, Swords, X } from 'lucide-react';
+import { CalendarPlus, ChevronDown, ChevronRight, History, MapPin, Radio, Swords, Trophy, X } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useAppStore } from '@/store/useAppStore';
-import { useJogoStore } from '@/store/useJogoStore';
+import { chaveDoCampeonato, jogosDoCampeonato, useJogoStore } from '@/store/useJogoStore';
 import { FormJogo } from '@/components/jogo/FormJogo';
 import { SeloStatus } from '@/components/jogo/SeloStatus';
 import { Button } from '@/components/ui/Button';
@@ -67,6 +67,20 @@ export function JogosPage() {
   // No time (fase 2): sem partida direta nem filtro de esporte
   const pro = (useAppStore((s) => s.mode) ?? 'amador') === 'profissional';
   const jogos = useJogoStore((s) => s.jogos);
+  const campeonatos = useJogoStore((s) => s.campeonatos ?? []);
+  const criarCampeonato = useJogoStore((s) => s.criarCampeonato);
+  // Jogos de campeonato de antes do cadastro próprio (057), só com o nome:
+  // ganham o cadastro do campeonato, com a data do primeiro jogo
+  useEffect(() => {
+    if (!pro) return;
+    const tem = new Set(campeonatos.map((c) => chaveDoCampeonato(c.nome)));
+    const soltos = new Map<string, Jogo>();
+    for (const j of [...jogos].sort((a, b) => a.date.localeCompare(b.date)))
+      if (j.campeonato && !tem.has(chaveDoCampeonato(j.campeonato)) && !soltos.has(chaveDoCampeonato(j.campeonato)))
+        soltos.set(chaveDoCampeonato(j.campeonato), j);
+    for (const j of soltos.values())
+      criarCampeonato({ nome: j.campeonato!, cidade: '', data: j.date, entrada: j.convocados != null ? 'convocacao' : 'convite' });
+  }, [pro, jogos, campeonatos, criarCampeonato]);
   // Antes da migração do antigo `present`, "sem jogo" não quer dizer nada
   const migrado = useJogoStore((s) => Boolean(s.migracoes.present));
   const players = useAppStore((s) => s.players);
@@ -238,6 +252,39 @@ export function JogosPage() {
           filtrando={filtrando}
           esportes={esportesParaEscolher(...jogos.map((j) => j.sport))}
         />
+      )}
+
+      {/* Campeonatos (057): cada um com a tabela de jogos dentro */}
+      {pro && campeonatos.some((c) => c.status === 'aberto') && (
+        <section className="mt-5">
+          <p className="mb-2 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">Campeonatos</p>
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
+            {campeonatos
+              .filter((c) => c.status === 'aberto')
+              .map((c) => {
+                const tabela = jogosDoCampeonato(jogos, c);
+                const faltam = tabela.filter((j) => j.status === 'aberto').length;
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => navigate(`/profissional/campeonato/${c.id}`)}
+                    className="flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-ink-900 px-4 py-3 text-left active:bg-ink-800"
+                  >
+                    <Trophy size={20} className="shrink-0 text-amber-300" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold text-ink-50">{c.nome}</span>
+                      <span className="block truncate text-xs text-ink-400">
+                        {[c.cidade, tabela.length ? `${tabela.length} ${tabela.length === 1 ? 'jogo' : 'jogos'}${faltam ? ` · ${faltam} a jogar` : ''}` : 'Sem jogos na tabela']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </span>
+                    <ChevronRight size={18} className="shrink-0 text-ink-600" />
+                  </button>
+                );
+              })}
+          </div>
+        </section>
       )}
 
       {migrado && (
