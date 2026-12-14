@@ -415,7 +415,9 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               {/* Ação que desfaz (reabrir tira os times do link): botão de verdade, separado dos
                   convites, e não um link de 16 px colado neles (análise de navegação, 11/12/2026) */}
               {/* Profissional: o técnico convoca e escala; não há lista a fechar nem sorteio */}
-              {!pro && (
+              {/* "Fechar a lista sem sortear" saiu (pedido do Guilherme, 14/12/2026): a lista
+                  fecha no sorteio. Fica só o "Reabrir a lista" de uma lista já fechada */}
+              {!pro && jogo.listaFechada && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -423,8 +425,8 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 onClick={toggleList}
                 disabled={busy}
               >
-                {jogo.listaFechada ? <LockOpen size={15} /> : <Lock size={15} />}
-                {jogo.listaFechada ? 'Reabrir a lista' : 'Fechar a lista sem sortear'}
+                <LockOpen size={15} />
+                Reabrir a lista
               </Button>
               )}
               </>
