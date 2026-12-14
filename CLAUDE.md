@@ -640,7 +640,9 @@ a contagem, a Lista de espera, os links do WhatsApp e "Ver as confirmações")
 Encerrar saiu da lista; a página `?etapa=encerrar` e o "Encerrar e cobrar"
 da Agenda para o dia esquecido continuam. Placar do amador (liberado pelo
 Guilherme): o topo mostra "Time A × Time B · até 25 · HH:MM" no lugar de
-"Nº jogo do dia", e o voltar diz "← Jogo".
+"Nº jogo do dia", e o voltar diz "← Jogo". O cabeçalho do amador é maior
+(set 20 px, times e hora 15 px) e o botão de baixo é "Fim da partida", com
+a folha "Encerrar a partida agora?" e "Descartar esta partida", como no pro.
 
 ### Tabela do campeonato (13/12/2026) — profissional
 

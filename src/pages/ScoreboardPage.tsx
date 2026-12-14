@@ -140,7 +140,7 @@ export function ScoreboardPage() {
             <button
               onClick={() => navigate(live.jogoId ? `/jogo/${live.jogoId}` : ehPro ? '/profissional/jogo' : '/amador')}
               className="flex h-10 shrink-0 items-center gap-1 rounded-xl border border-ink-800 px-2.5 text-sm font-semibold text-ink-200"
-              aria-label={ehPro ? 'Voltar ao jogo, com a partida em andamento' : 'Voltar ao dia, com o jogo em andamento'}
+              aria-label='Voltar ao jogo, com a partida em andamento'
             >
               <ArrowLeft size={18} />
               Jogo
@@ -148,13 +148,14 @@ export function ScoreboardPage() {
             <div className="min-w-0 flex-1 text-center leading-tight">
               {/* Vôlei se conta em sets: no profissional o topo não numera a partida
                   (Guilherme, 13/12/2026: "1ª partida do jogo não faz sentido") */}
-              <p className="truncate text-[15px] font-bold text-ink-50">
+              {/* Amador: cabeçalho maior (Guilherme, 14/12/2026: "no amador tem bastante espaço") */}
+              <p className={cn('truncate font-bold text-ink-50', ehPro ? 'text-[15px]' : 'text-[20px]')}>
                 <span className="uppercase">{live.sets.length}º set</span>
                 <span className="font-medium text-ink-300">
                   {' · '}Sets <b className="tabular-nums text-ink-50">{setsWon[0]}×{setsWon[1]}</b>
                 </span>
               </p>
-              <p className="truncate text-[12px] text-ink-400">
+              <p className={cn('truncate', ehPro ? 'text-[12px] text-ink-400' : 'mt-0.5 text-[15px] font-semibold text-ink-200')}>
                 {/* Amador (Guilherme, 14/12/2026): os times e a hora, no lugar de "Nº jogo do dia" */}
                 {!ehPro && `${live.teams[0].name.replace(/^Time /, '')} × ${live.teams[1].name.replace(/^Time /, '')} · `}
                 até {live.scout.pointsToWin} · {ehPro ? 'começou às ' : ''}{horaDoInicio}
@@ -189,7 +190,7 @@ export function ScoreboardPage() {
         ) : (
           <button
             onClick={() => {
-              if (confirm2(live.pro ? 'Descartar esta partida? Os pontos serão perdidos.' : 'Descartar este jogo? Os pontos serão perdidos.')) {
+              if (confirm2('Descartar esta partida? Os pontos serão perdidos.')) {
                 discardMatch();
                 navigate('/');
               }
@@ -484,7 +485,7 @@ export function ScoreboardPage() {
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-500 text-[15px] font-bold text-ink-950 active:bg-brand-600"
               >
                 <Flag size={17} />
-                {ehPro ? 'Fim da partida' : 'Fim de jogo'}
+                Fim da partida
               </button>
             )}
             {link && (
@@ -504,7 +505,7 @@ export function ScoreboardPage() {
         <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
           <div className="absolute inset-0 bg-black/70" onClick={() => setConfirmandoFim(false)} />
           <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
-            <p className="text-[17px] font-semibold text-ink-50">{ehPro ? 'Encerrar a partida agora?' : 'Finalizar o jogo agora?'}</p>
+            <p className="text-[17px] font-semibold text-ink-50">Encerrar a partida agora?</p>
             <p className="mt-1 text-sm text-ink-400">
               {live.teams[0].name} {current.scoreA} × {current.scoreB} {live.teams[1].name} no {live.sets.length}º set
               {live.sets.length > 1 && ` · ${setsWon[0]} × ${setsWon[1]} em sets`}. O set em andamento entra como está.
@@ -529,7 +530,7 @@ export function ScoreboardPage() {
             </div>
             <button
               onClick={() => {
-                if (!confirm2(ehPro ? 'Descartar esta partida? Os pontos serão perdidos.' : 'Descartar este jogo? Os pontos serão perdidos.')) return;
+                if (!confirm2('Descartar esta partida? Os pontos serão perdidos.')) return;
                 const dia = live.jogoId;
                 setConfirmandoFim(false);
                 setLeaving(true);
@@ -538,7 +539,7 @@ export function ScoreboardPage() {
               }}
               className="mt-4 flex min-h-11 w-full items-center justify-center text-sm text-red-400"
             >
-              {ehPro ? 'Descartar esta partida (os pontos se perdem)' : 'Descartar este jogo (os pontos se perdem)'}
+              Descartar esta partida (os pontos se perdem)
             </button>
           </div>
         </div>
