@@ -689,6 +689,7 @@ function Pagina({
             ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
             onFechar={voltarAsEtapas}
             onFinalizar={(numeros) => editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } })}
+            onEscalar={jogo.status === 'aberto' && !live ? escalar : undefined}
           />
         )}
         {etapa !== 'editar' && !paginaFinalizar && <PassoAPasso
@@ -2116,9 +2117,12 @@ function FinalizarConvocacaoSheet({
   onFechar,
   onFinalizar,
   pagina = false,
+  onEscalar,
 }: {
   /** Como página da etapa (14/12/2026): lista na tela, Salvar ↔ Editar */
   pagina?: boolean;
+  /** Página, convocação salva: "Escalar" ao lado do "Editar" (Guilherme, 14/12/2026) */
+  onEscalar?: () => void;
   jogo: Jogo;
   atletas: Player[];
   /** Ninguém confirmou pelo link: a lista vem com todos os convocados */
@@ -2256,10 +2260,18 @@ function FinalizarConvocacaoSheet({
                 Salvar
               </Button>
             ) : (
-              <Button size="lg" variant="secondary" className="flex-1" onClick={() => setEditando(true)}>
-                <Pencil size={18} />
-                Editar
-              </Button>
+              <>
+                <Button size="lg" variant="secondary" className={onEscalar ? '' : 'flex-1'} onClick={() => setEditando(true)}>
+                  <Pencil size={18} />
+                  Editar
+                </Button>
+                {onEscalar && (
+                  <Button size="lg" className="flex-1" onClick={onEscalar}>
+                    <ClipboardList size={19} />
+                    Escalar
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </div>
