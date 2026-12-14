@@ -711,6 +711,13 @@ campeonato, treino e convocação, relatório em
   o nome tocável (`LocalComMapa`; sem link, abre a busca do Maps pelo nome):
   cabeçalho do jogo, link do atleta, tabela pública. Mensagens (convocação,
   tabela do campeonato) levam "📍 Nome" e "🗺️ link"; a lista do jogo, só o nome.
+- **Busca do local enquanto digita** (escolha do Guilherme, 14/12/2026:
+  OpenStreetMap, grátis, em vez do Google Places pago): `buscarLocais` em
+  `lib/mapa.ts` chama o Photon (photon.komoot.io, sem chave; o Nominatim
+  proíbe autocompletar), só Brasil, a partir de 3 letras, 450 ms depois da
+  última tecla. Escolher grava "Nome, Cidade" e o link
+  `maps.google.com/?q=lat,lon` no mesmo campo. Créditos "© OpenStreetMap" na
+  lista.
 
 ### Campeonato como cadastro próprio (13/12/2026) — profissional
 

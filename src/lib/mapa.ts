@@ -44,3 +44,47 @@ export function linhasDoLocal(place: string | null | undefined): string[] {
   if (link) l.push(nome ? `🗺️ ${link}` : `📍 ${link}`);
   return l;
 }
+
+/** Um lugar achado pela busca do local. */
+export interface Sugestao {
+  nome: string;
+  endereco: string;
+  /** O que vai para o campo Local: "Nome, Cidade" */
+  rotulo: string;
+  /** Google Maps no ponto exato (cabe nas 120 letras) */
+  link: string;
+}
+
+interface FeaturePhoton {
+  geometry: { coordinates: [number, number] };
+  properties: Record<string, string | undefined>;
+}
+
+/**
+ * Busca enquanto digita pelo Photon (OpenStreetMap, gratuito, sem chave;
+ * feito para autocompletar — o Nominatim proíbe esse uso). Só Brasil.
+ */
+export async function buscarLocais(q: string, signal?: AbortSignal): Promise<Sugestao[]> {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&bbox=-74,-34,-34,5.5`;
+  const r = await fetch(url, { signal });
+  if (!r.ok) return [];
+  const j = (await r.json()) as { features?: FeaturePhoton[] };
+  const vistos = new Set<string>();
+  const out: Sugestao[] = [];
+  for (const f of j.features ?? []) {
+    const p = f.properties;
+    const [lon, lat] = f.geometry.coordinates;
+    const rua = [p.street, p.housenumber].filter(Boolean).join(', ');
+    const cidade = p.city ?? p.town ?? p.village ?? p.county;
+    const nome = p.name ?? rua;
+    if (!nome) continue;
+    const endereco = [p.name ? rua : '', p.district, cidade && p.state ? `${cidade} - ${p.state}` : cidade]
+      .filter(Boolean)
+      .join(' · ');
+    const rotulo = [nome, cidade].filter(Boolean).join(', ');
+    if (vistos.has(rotulo + endereco)) continue;
+    vistos.add(rotulo + endereco);
+    out.push({ nome, endereco, rotulo, link: `https://maps.google.com/?q=${lat.toFixed(5)},${lon.toFixed(5)}` });
+  }
+  return out.slice(0, 5);
+}
