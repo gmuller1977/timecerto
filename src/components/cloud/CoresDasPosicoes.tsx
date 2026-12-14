@@ -101,7 +101,7 @@ export function CoresDasPosicoes() {
                     )}
                     style={{ background: c }}
                   >
-                    {cores[p.id] === c && <Check size={16} strokeWidth={3} className="text-ink-950" />}
+                    {cores[p.id] === c && <Check size={16} strokeWidth={3} className="text-white" />}
                   </button>
                 ))}
               </div>

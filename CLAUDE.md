@@ -1354,6 +1354,12 @@ quadra. Largura de referência: 390px.
 Tema escuro, único. Tokens em `src/index.css` sob `@theme`: `brand-*` (verde)
 e `ink-*` (cinzas). Não use cores cruas do Tailwind para a interface.
 
+**Texto sobre a cor da posição é branco** (pedido do Guilherme, 14/12/2026:
+"a cor da fonte atual não dá destaque"), com sombra leve (`textShadow`):
+quadra e reservas da escalação, folha de escolher o jogador, quadra do
+placar (`CourtPanel`) e "quem fez" do scout (`PointSheet`). Na folha, quem
+já está em quadra escurece a cor (sombra interna), não fica transparente.
+
 Gráficos usam a paleta validada em `lib/volleyStats.ts` (`SERIES`, `STATUS`) —
 ela passou por checagem de contraste e daltonismo contra o fundo escuro. Não
 troque por cores escolhidas no olho.

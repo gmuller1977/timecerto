@@ -105,9 +105,9 @@ export function PointSheet({
                 onClick={() => onConfirm({ ...draft, playerId: p.id })}
                 className={cn(
                   'relative flex h-20 flex-col items-center justify-center rounded-xl border px-1 active:scale-[0.98]',
-                  cor ? 'border-transparent text-ink-950' : 'border-ink-700 bg-ink-800 text-ink-50',
+                  cor ? 'border-transparent text-white' : 'border-ink-700 bg-ink-800 text-ink-50',
                 )}
-                style={cor ? { background: cor } : undefined}
+                style={cor ? { background: cor, textShadow: '0 1px 2px rgb(0 0 0 / 0.35)' } : undefined}
               >
                 <span className="absolute top-1 left-1.5 text-[9px] font-bold opacity-70">P{pos}</span>
                 <span className="flex size-8 items-center justify-center rounded-full bg-ink-950/20 text-[10px] font-bold">
@@ -130,8 +130,8 @@ export function PointSheet({
               {libero && !naQuadraIds.has(libero.id) && (
                 <button
                   onClick={() => onConfirm({ ...draft, playerId: libero.id })}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-semibold text-ink-950 active:scale-[0.98]"
-                  style={{ background: cores.libero }}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-semibold text-white active:scale-[0.98]"
+                  style={{ background: cores.libero, textShadow: '0 1px 2px rgb(0 0 0 / 0.35)' }}
                 >
                   <span className="text-[10px] font-bold opacity-75">LIB</span>
                   {(pro.numeros?.[libero.id] ?? libero.numero) != null
@@ -155,9 +155,9 @@ export function PointSheet({
                 onClick={() => onConfirm({ ...draft, playerId: p.id })}
                 className={cn(
                   'flex items-center gap-2 rounded-xl border px-3 py-3.5 text-left text-[15px] active:scale-[0.98]',
-                  cor ? 'border-transparent font-semibold text-ink-950' : 'border-ink-700 bg-ink-800 font-medium text-ink-50',
+                  cor ? 'border-transparent font-semibold text-white' : 'border-ink-700 bg-ink-800 font-medium text-ink-50',
                 )}
-                style={cor ? { background: cor } : undefined}
+                style={cor ? { background: cor, textShadow: '0 1px 2px rgb(0 0 0 / 0.35)' } : undefined}
               >
                 {cor && (
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink-950/20 text-[10px] font-bold">

@@ -738,9 +738,9 @@ function LineupEditor() {
                   key={id}
                   className={cn(
                     'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold',
-                    infoDe(id).cor ? 'text-ink-950' : 'border border-ink-800 bg-ink-950 text-ink-300',
+                    infoDe(id).cor ? 'text-white' : 'border border-ink-800 bg-ink-950 text-ink-300',
                   )}
-                  style={infoDe(id).cor ? { background: infoDe(id).cor } : undefined}
+                  style={infoDe(id).cor ? { background: infoDe(id).cor, textShadow: '0 1px 2px rgb(0 0 0 / 0.35)' } : undefined}
                 >
                   {infoDe(id).sigla && <span className="text-[10px] opacity-75">{infoDe(id).sigla}</span>}
                   {numeroDe(id) !== undefined ? `${numeroDe(id)} · ${curtoOf(id)}` : curtoOf(id)}
@@ -870,12 +870,20 @@ function LineupEditor() {
                     className={cn(
                       'flex items-center gap-2 rounded-xl border px-3 py-2.5',
                       cor ? 'border-transparent' : already ? 'border-ink-800 bg-ink-950' : 'border-ink-700 bg-ink-800',
-                      cor && already && 'opacity-60',
                     )}
-                    style={cor ? { background: cor } : undefined}
+                    // Já em quadra: a cor escurece, mas o texto continua branco e legível
+                    style={
+                      cor
+                        ? {
+                            background: cor,
+                            textShadow: '0 1px 2px rgb(0 0 0 / 0.35)',
+                            ...(already ? { boxShadow: 'inset 0 0 0 999px rgb(0 0 0 / 0.3)' } : {}),
+                          }
+                        : undefined
+                    }
                   >
                     {sigla && (
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink-950/20 text-[11px] font-bold text-ink-950">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink-950/25 text-[11px] font-bold text-white">
                         {sigla}
                       </span>
                     )}
@@ -883,11 +891,11 @@ function LineupEditor() {
                       onClick={() => place(picking, p.id)}
                       className="min-w-0 flex-1 text-left"
                     >
-                      <span className={cn('block truncate text-[15px] font-semibold', cor ? 'text-ink-950' : 'text-ink-50')}>
+                      <span className={cn('block truncate text-[15px] font-semibold', cor ? 'text-white' : 'text-ink-50')}>
                         {numero !== undefined ? `${numero} · ${p.name}` : p.name}
                       </span>
                       {already && (
-                        <span className={cn('block text-[11px]', cor ? 'text-ink-950/80' : 'text-ink-500')}>
+                        <span className={cn('block text-[11px]', cor ? 'text-white/85' : 'text-ink-500')}>
                           em quadra
                         </span>
                       )}
@@ -900,7 +908,7 @@ function LineupEditor() {
                           camposDoPro({ position: e.target.value || undefined }, cadastro.find((x) => x.id === p.id)),
                         )
                       }
-                      className="shrink-0 rounded-lg bg-ink-700 px-2 py-1.5 text-xs text-ink-200 outline-none"
+                      className="shrink-0 rounded-lg bg-ink-700 px-2 py-1.5 text-xs text-white outline-none"
                     >
                       <option value="">Função</option>
                       {SPORTS.volei.positions.map((pos) => (
@@ -1027,15 +1035,15 @@ function CourtCell({
         'relative flex h-20 flex-col items-center justify-center rounded-xl border px-1 transition-colors active:scale-[0.98]',
         pintada ? 'border-transparent' : name ? 'border-ink-700 bg-ink-800' : 'border-dashed border-ink-700 bg-ink-950',
       )}
-      style={pintada ? { background: cor } : undefined}
+      style={pintada ? { background: cor, textShadow: '0 1px 2px rgb(0 0 0 / 0.35)' } : undefined}
     >
-      <span className={cn('absolute top-1.5 left-2 text-[10px] font-bold', pintada ? 'text-ink-950/70' : 'text-ink-500')}>
+      <span className={cn('absolute top-1.5 left-2 text-[10px] font-bold', pintada ? 'text-white/80' : 'text-ink-500')}>
         P{pos}
       </span>
       {serves && (
         <CircleDot
           size={11}
-          className={cn('absolute top-1.5 right-2', pintada ? 'text-ink-950' : 'text-brand-400')}
+          className={cn('absolute top-1.5 right-2', pintada ? 'text-white' : 'text-brand-400')}
         />
       )}
       {name ? (
@@ -1043,7 +1051,7 @@ function CourtCell({
           <span
             className={cn(
               'flex size-9 items-center justify-center rounded-full text-[11px] font-bold',
-              pintada ? 'bg-ink-950/20 text-ink-950' : 'bg-ink-900 text-ink-50',
+              pintada ? 'bg-ink-950/25 text-white' : 'bg-ink-900 text-ink-50',
             )}
           >
             {sigla || initials(name)}
@@ -1051,7 +1059,7 @@ function CourtCell({
           <span
             className={cn(
               'mt-1 w-full truncate px-1 text-center text-[12px] font-semibold',
-              pintada ? 'text-ink-950' : 'text-ink-200',
+              pintada ? 'text-white' : 'text-ink-200',
             )}
           >
             {numero != null ? `${numero} · ${name}` : name}

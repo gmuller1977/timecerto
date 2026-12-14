@@ -148,18 +148,18 @@ export function CourtPanel({
                 // Quem saca ganha a borda clara, por cima da cor
                 serving ? 'border-ink-50' : 'border-transparent',
               )}
-              style={cor ? { background: cor } : undefined}
+              style={cor ? { background: cor, textShadow: '0 1px 2px rgb(0 0 0 / 0.35)' } : undefined}
             >
-              <span className={cn('absolute top-0.5 left-1.5 text-[9px] font-bold', cor ? 'text-ink-950/70' : 'text-ink-500')}>
+              <span className={cn('absolute top-0.5 left-1.5 text-[9px] font-bold', cor ? 'text-white/80' : 'text-ink-500')}>
                 P{pos}
               </span>
               <span
-                className={cn('max-w-full truncate text-[13px] font-semibold', cor ? 'text-ink-950' : 'text-ink-100')}
+                className={cn('max-w-full truncate text-[13px] font-semibold', cor ? 'text-white' : 'text-ink-100')}
               >
                 {comNumero(quadra[pos])}
               </span>
               {sigla && (
-                <span className={cn('text-[9px] font-bold leading-none', cor ? 'text-ink-950/80' : 'text-ink-400')}>
+                <span className={cn('text-[9px] font-bold leading-none', cor ? 'text-white/85' : 'text-ink-400')}>
                   {sigla}
                 </span>
               )}
@@ -242,30 +242,30 @@ export function CourtPanel({
                       'mb-2 flex w-full items-center gap-2 rounded-xl border px-3 py-3 text-left active:scale-[0.98]',
                       cor ? 'border-transparent' : 'border-ink-700 bg-ink-800',
                     )}
-                    style={cor ? { background: cor } : undefined}
+                    style={cor ? { background: cor, textShadow: '0 1px 2px rgb(0 0 0 / 0.35)' } : undefined}
                   >
                     {sigla && (
                       <span
                         className={cn(
                           'flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
-                          cor ? 'bg-ink-950/20 text-ink-950' : 'bg-ink-900 text-ink-50',
+                          cor ? 'bg-ink-950/25 text-white' : 'bg-ink-900 text-ink-50',
                         )}
                       >
                         {sigla}
                       </span>
                     )}
                     <span
-                      className={cn('min-w-0 flex-1 truncate text-[15px] font-semibold', cor ? 'text-ink-950' : 'text-ink-50')}
+                      className={cn('min-w-0 flex-1 truncate text-[15px] font-semibold', cor ? 'text-white' : 'text-ink-50')}
                     >
                       {comNumero(id)}
                     </span>
-                    <span className={cn('shrink-0 text-xs', cor ? 'text-ink-950/80' : 'text-ink-500')}>
+                    <span className={cn('shrink-0 text-xs', cor ? 'text-white/85' : 'text-ink-500')}>
                       {inCourt
                         ? 'em quadra — troca de lugar'
                         : getPositionLabel('volei', p.positions.volei)}
                     </span>
                     {!inCourt && (
-                      <ArrowLeftRight size={15} className={cn('shrink-0', cor ? 'text-ink-950' : 'text-brand-400')} />
+                      <ArrowLeftRight size={15} className={cn('shrink-0', cor ? 'text-white' : 'text-brand-400')} />
                     )}
                   </button>
                 );
