@@ -725,7 +725,7 @@ function Pagina({
             aria-label="Voltar aos jogos"
           >
             <ArrowLeft size={20} />
-            {pro ? 'Jogo' : 'Agenda'}
+            Agenda
           </button>
           <div className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
             <div className="flex items-start gap-2">

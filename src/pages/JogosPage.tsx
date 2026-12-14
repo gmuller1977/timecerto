@@ -141,7 +141,7 @@ export function JogosPage() {
       <header className="safe-top flex flex-wrap items-center justify-between gap-3 pt-6 pb-4">
         <GrupoNoCabecalho />
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">{pro ? 'Jogo' : 'Agenda'}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Agenda</h1>
         </div>
         <button
           onClick={() => navigate('/historico')}

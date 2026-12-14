@@ -56,7 +56,7 @@ export const TABS: Aba[] = [
 const TABS_PRO: Aba[] = [
   {
     id: 'jogo',
-    label: 'Jogo',
+    label: 'Agenda',
     icon: Volleyball,
     root: '/profissional/jogo',
     prefixes: ['/profissional/jogo', '/jogo', '/historico', '/partida'],
