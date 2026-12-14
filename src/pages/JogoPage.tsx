@@ -2668,7 +2668,9 @@ export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
  * convocação › Partidas › Encerrar o jogo. Convite: Lista › Partidas › Encerrar.
  */
 export function tituloDaEtapa(e: EtapaDoDia, pro: boolean, convocacao: boolean): string {
-  if (!pro) return TITULO_DA_ETAPA[e];
+  // Amador no modelo do profissional (14/12/2026)
+  if (!pro)
+    return ({ lista: 'Convite', confirmar: 'Confirmação', jogos: 'Partida', estatistica: 'Estatística' } as Partial<Record<EtapaDoDia, string>>)[e] ?? TITULO_DA_ETAPA[e];
   if (e === 'lista') return convocacao ? 'Convocação' : 'Lista de presença';
   // "São 2 botões, um escalar e outro partida" (Guilherme, 13/12/2026): Escalar abre a escalação
   if (e === 'jogos') return 'Partida';
@@ -2732,7 +2734,7 @@ function FolhaNovoJogo({
       <div className="safe-bottom relative flex max-h-[85vh] flex-col rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6 md:w-full md:max-w-lg md:rounded-3xl md:border md:px-5">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-700 md:hidden" />
         <div className="mb-1 flex items-center justify-between">
-          <p className="text-[17px] font-semibold text-ink-50">{numero}º jogo do dia</p>
+          <p className="text-[17px] font-semibold text-ink-50">{numero}ª partida</p>
           <button onClick={onFechar} className="p-1 text-ink-500" aria-label="Fechar">
             <X size={20} />
           </button>
@@ -2883,7 +2885,7 @@ function FolhaPartidaFinalizada({
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
       <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
       <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
-        <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">{pro ? `${numero}ª partida do jogo · finalizada` : `${numero}º jogo do dia · finalizado`}
+        <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">{pro ? `${numero}ª partida do jogo · finalizada` : `${numero}ª partida · finalizada`}
         </p>
         <p className="mt-1 text-[17px] font-semibold text-ink-50">
           {a.name.replace(/^Time /, '')} {pa} × {pb} {b.name.replace(/^Time /, '')}
@@ -3006,8 +3008,9 @@ function PassoAPasso({
     navigate('/placar');
   }
   const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
-  const [comEstatistica, setComEstatistica] = useState(false);
   const [confirmarFim, setConfirmarFim] = useState(false);
+  // A caixa de confirmação não sobrevive à troca de etapa
+  useEffect(() => setConfirmarFim(false), [etapa]);
   const jaComecouPro = new Date(`${jogo.date}T${jogo.time}`).getTime() <= Date.now();
   const [novoJogo, setNovoJogo] = useState(false);
   // Toque num jogo finalizado: ver o resumo ou reabrir (pedido do Guilherme, 13/12/2026)
@@ -3032,7 +3035,6 @@ function PassoAPasso({
   const e2: EstadoDaEtapa = comTimes ? 'feito' : 'depois';
   const e4: EstadoDaEtapa = !comTimes ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
   // Sempre à mão (pedido do Guilherme, 13/12/2026): só fica apagada com um jogo em andamento
-  const e5: EstadoDaEtapa = jogando ? 'depois' : jaTeveJogo ? 'agora' : 'opcional';
 
   const vagas =
     jogo.vagas != null ? ` · ${dist.livres ?? 0} ${dist.livres === 1 ? 'vaga' : 'vagas'}` : ' · sem limite de vagas';
@@ -3043,6 +3045,38 @@ function PassoAPasso({
     : '';
 
   // ── Página da etapa ──
+  // Amador (pedido do Guilherme, 14/12/2026: "o mesmo modelo do profissional"):
+  // a etapa Convite só convida; as confirmações têm a página delas
+  if (etapa === 'lista' && !pro)
+    return (
+      <div className="mt-2 flex flex-col gap-2">
+        <p className="text-sm text-ink-300">{resumo1}</p>
+        {comSessao ? (
+          <Suspense fallback={null}>
+            <LinksDoJogo jogo={jogo} proximo={proximo} />
+          </Suspense>
+        ) : (
+          isCloudAvailable && (
+            <button
+              onClick={() => navigate('/entrar?volta=/amador')}
+              className="mt-1 flex w-full items-center gap-3 rounded-xl border border-ink-800 px-3 py-2.5 text-left"
+            >
+              <MessageCircle size={17} className="shrink-0 text-brand-400" />
+              <span className="min-w-0 flex-1 text-sm text-ink-300">
+                Confirmação pelo WhatsApp
+                <span className="block text-xs text-ink-500">Entre para convidar o grupo</span>
+              </span>
+              <ChevronRight size={17} className="shrink-0 text-ink-600" />
+            </button>
+          )
+        )}
+        <Button variant="secondary" className="mt-2 w-full" onClick={() => onAbrir('confirmar')}>
+          <UserCheck size={16} />
+          Ver as confirmações
+        </Button>
+      </div>
+    );
+
   if (etapa === 'lista')
     return (
       <div className="mt-2 flex flex-col gap-2">
@@ -3105,6 +3139,17 @@ function PassoAPasso({
     return (
       <div className="mt-2 flex flex-col">
         <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} resumo parte="confirmacoes" />
+      </div>
+    );
+
+  if (etapa === 'confirmar' && !pro)
+    return (
+      <div className="mt-1 flex flex-col">
+        <p className="text-sm text-ink-300">{resumo1}</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink-400">
+          Toque no nome para confirmar ou tirar da lista. Quem chegou sem cadastro entra em "Adicionar avulso".
+        </p>
+        <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} />
       </div>
     );
 
@@ -3309,7 +3354,7 @@ function PassoAPasso({
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
             {pro
               ? 'Nenhuma partida ainda. Escale o time e comece.'
-              : 'O dia de jogo pode ter quantos jogos quiser. Cada jogo é um placar: comece o primeiro no "+ Novo jogo".'}
+              : 'O jogo pode ter quantas partidas quiser. Cada partida é um placar: comece a primeira em "+ Nova partida".'}
           </p>
         )}
         {partidas.map((m, i) => {
@@ -3395,7 +3440,7 @@ function PassoAPasso({
         {!liveDoJogo && !pro && (
           <Button size="lg" variant={comTimes ? 'secondary' : 'primary'} className="w-full" onClick={() => setNovoJogo(true)}>
             <Plus size={19} strokeWidth={2.5} />
-            Novo jogo
+            Nova partida
           </Button>
         )}
         {/* Profissional: cada partida começa pela escalação */}
@@ -3426,6 +3471,40 @@ function PassoAPasso({
         )}
         {/* Encerrar saiu da lista de etapas do pro: o jogo termina aqui, na Partida
             (Guilherme, 14/12/2026: "essa função deve ser feita pelo finalizar jogo em partida") */}
+        {/* Amador também (14/12/2026): o jogo termina aqui, com a escolha da diária */}
+        {!pro && !liveDoJogo && partidas.length > 0 &&
+          (confirmarFim ? (
+            <div className="flex flex-col gap-2 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-3">
+              <p className="text-sm leading-relaxed text-ink-200">
+                Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores.
+                {jogo.cobraDiaria !== false && ' Escolha se cobra a diária dos convidados que jogaram.'}
+              </p>
+              {jogo.cobraDiaria === false ? (
+                <Button className="w-full" onClick={() => onEncerrar(false, true)}>
+                  <Flag size={17} />
+                  Finalizar
+                </Button>
+              ) : (
+                <>
+                  <Button className="w-full" onClick={() => onEncerrar(true, true)}>
+                    <Flag size={17} />
+                    Finalizar e cobrar a diária
+                  </Button>
+                  <Button variant="secondary" className="w-full" onClick={() => onEncerrar(false, true)}>
+                    Finalizar sem cobrar
+                  </Button>
+                </>
+              )}
+              <Button variant="ghost" className="w-full" onClick={() => setConfirmarFim(false)}>
+                Voltar
+              </Button>
+            </div>
+          ) : (
+            <Button size="lg" variant="secondary" className="w-full" onClick={() => setConfirmarFim(true)}>
+              <Flag size={17} />
+              Finalizar o jogo
+            </Button>
+          ))}
         {pro && !jogandoComPonto && (partidas.length > 0 || jaComecouPro) &&
           (confirmarFim ? (
             <div className="flex flex-col gap-2 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-3">
@@ -3476,15 +3555,7 @@ function PassoAPasso({
             navigate={navigate}
           />
         )}
-        <div className="flex flex-wrap gap-2">
-          {partidas.length > 0 && (
-            <Button variant="ghost" size="sm" className="border border-ink-800" onClick={() => setComEstatistica((v) => !v)}>
-              <BarChart3 size={15} />
-              {comEstatistica ? 'Esconder estatística' : 'Estatística do dia'}
-            </Button>
-          )}
-        </div>
-        {comEstatistica && <Estatistica jogo={jogo} partidas={partidas} players={allPlayers} />}
+        {/* A estatística tem etapa própria nos dois modos (14/12/2026) */}
       </div>
     );
 
@@ -3673,12 +3744,22 @@ function PassoAPasso({
     );
   }
 
-  // ── Lista de etapas ──
+  // ── Lista de etapas do amador ──
+  // Mesmo modelo do profissional (pedido do Guilherme, 14/12/2026): Convite ›
+  // Confirmação › Sorteio › Partida › Estatística. O jogo termina em
+  // "Finalizar o jogo", dentro da Partida; o cartão Encerrar saiu.
   return (
     <div className="mt-4 flex flex-col gap-2">
-      <Etapa n={1} titulo={TITULO_DA_ETAPA.lista} resumo={resumo1} estado={e1} onAbrir={() => onAbrir('lista')} />
       <Etapa
-        n={2}
+        n={1}
+        titulo="Convite"
+        resumo={jogo.listaFechada ? 'Lista fechada' : 'Mandar o link do jogo no WhatsApp'}
+        estado={comTimes ? 'feito' : jogam ? 'opcional' : 'agora'}
+        onAbrir={() => onAbrir('lista')}
+      />
+      <Etapa n={2} titulo="Confirmação" resumo={resumo1} estado={e1} onAbrir={() => onAbrir('confirmar')} />
+      <Etapa
+        n={3}
         titulo={TITULO_DA_ETAPA.sorteio}
         resumo={
           comTimes
@@ -3689,30 +3770,30 @@ function PassoAPasso({
         onAbrir={() => onAbrir('sorteio')}
       />
       <Etapa
-        n={3}
-        titulo={TITULO_DA_ETAPA.jogos}
+        n={4}
+        titulo="Partida"
         resumo={
           jogando
             ? `Em andamento: ${placarAoVivo}`
             : partidas.length
-              ? `${partidas.length} ${partidas.length === 1 ? 'jogo' : 'jogos'} · resultados e estatística`
+              ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · finalizar o jogo aqui`
               : comTimes
-                ? 'Cada jogo é um placar · + Novo jogo'
-                : 'Com os times prontos, os jogos começam aqui'
+                ? 'Cada partida é um placar · + Nova partida'
+                : 'Com os times prontos, as partidas começam aqui'
         }
         estado={e4}
         onAbrir={() => onAbrir('jogos')}
       />
       <Etapa
-        n={4}
-        titulo={TITULO_DA_ETAPA.encerrar}
+        n={5}
+        titulo="Estatística"
         resumo={
-          jogo.cobraDiaria === false
-            ? 'Tira o dia dos links e guarda em Anteriores'
-            : 'Tira o dia dos links · cobrar a diária ou não'
+          partidas.length
+            ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · por jogador e scout`
+            : 'Depois da primeira partida'
         }
-        estado={e5}
-        onAbrir={() => onAbrir('encerrar')}
+        estado={partidas.length ? 'agora' : 'depois'}
+        onAbrir={() => onAbrir('estatistica')}
       />
     </div>
   );

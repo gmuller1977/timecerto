@@ -192,7 +192,7 @@ export function JogosPage() {
       {/* A ação principal da aba, acima dos jogos */}
       {criando ? (
         <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
-          <p className="mb-3 text-[15px] font-semibold text-ink-50">{pro ? 'Novo jogo' : 'Novo dia de jogo'}</p>
+          <p className="mb-3 text-[15px] font-semibold text-ink-50">Novo jogo</p>
           <FormJogo
             onCancel={() => setCriando(false)}
             onDone={(j) => {
@@ -210,7 +210,7 @@ export function JogosPage() {
             onClick={() => setCriando(true)}
           >
             <CalendarPlus size={19} />
-            {pro ? 'Novo jogo' : 'Novo dia de jogo'}
+            Novo jogo
           </Button>
           {/* No time não há partida direta: o jogo é escalado */}
           {/* Partida rápida embaixo, menor: lado a lado com o principal estourava os 390 px */}

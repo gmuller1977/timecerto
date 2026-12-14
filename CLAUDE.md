@@ -627,6 +627,20 @@ etapa a que a ação pertence (`Rodape.etapas`). Na página do dia (lista de eta
 sem salvar" e "Salvar" (também depois de "Refazer" ou de trocar dois
 jogadores); só o "Salvar" troca `Jogo.sorteio`.
 
+### Amador no modelo do profissional (14/12/2026)
+
+Pedido do Guilherme: "levar do profissional para o amador o menu de agenda".
+No amador o jogo não tem tipo (só "Novo jogo": data, hora, local com Maps,
+vagas, diária). Com o jogo aberto, as etapas são **Convite** (`?etapa=lista`:
+a contagem, a Lista de espera, os links do WhatsApp e "Ver as confirmações")
+› **Confirmação** (`?etapa=confirmar`, a lista que se toca) › **Sorteio** ›
+**Partida** (`?etapa=jogos`; "+ Nova partida", e "Finalizar o jogo" com
+"Finalizar e cobrar a diária"/"Finalizar sem cobrar", confirmado na página)
+› **Estatística** (`?etapa=estatistica`, a mesma página do pro). O cartão
+Encerrar saiu da lista; a página `?etapa=encerrar` e o "Encerrar e cobrar"
+da Agenda para o dia esquecido continuam. O placar (vôlei, congelado) ainda
+diz "Nº jogo do dia".
+
 ### Tabela do campeonato (13/12/2026) — profissional
 
 Pedido do Guilherme ("quando for campeonato, quero colocar os jogos, locais e
