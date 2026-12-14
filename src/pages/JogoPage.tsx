@@ -2262,6 +2262,71 @@ function placarDaPartida(m: Match): [number, number] {
 }
 
 /** Jogo finalizado tocado nos Jogos do dia: ver o resumo ou reabrir no placar */
+/**
+ * Uma partida só no placar: ao escalar com a partida de OUTRO jogo aberta, a
+ * folha diz qual é e deixa ir até ela ou encerrá-la e escalar esta
+ * (Guilherme, 13/12/2026: "clico na partida do jogo 2 e aparece o placar do jogo 1").
+ * Encerrar grava a partida como está; dá para reabrir depois.
+ */
+function FolhaOutraNoPlacar({
+  onFechar,
+  onEscalar,
+  navigate,
+}: {
+  onFechar: () => void;
+  onEscalar?: () => void;
+  navigate: ReturnType<typeof useNavigate>;
+}) {
+  const live = useMatchStore((s) => s.live);
+  const finishMatch = useMatchStore((s) => s.finishMatch);
+  const jogos = useJogoStore((s) => s.jogos);
+  if (!live) return null;
+  const doJogo = live.jogoId ? jogos.find((j) => j.id === live.jogoId) : undefined;
+  const set = live.sets[live.sets.length - 1];
+  const [a, b] = live.teams;
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
+      <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
+        <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Partida em andamento em outro jogo</p>
+        <p className="mt-1 text-[17px] font-semibold text-ink-50">
+          {a.name.replace(/^Time /, '')} {set.scoreA} × {set.scoreB} {b.name.replace(/^Time /, '')}
+          <span className="font-normal text-ink-400"> · {live.sets.length}º set</span>
+        </p>
+        <p className="mt-0.5 text-sm text-ink-400 first-letter:uppercase">
+          {doJogo ? `${fmtDia(doJogo)} · ${doJogo.time}${doJogo.adversario ? ` · × ${doJogo.adversario}` : ''}` : 'Partida rápida'}
+        </p>
+        <p className="mt-3 text-sm text-ink-300">
+          O placar marca uma partida por vez. Para escalar este jogo, encerre aquela antes: ela fica guardada e
+          dá para reabrir depois.
+        </p>
+        <div className="mt-5 flex flex-col gap-2">
+          {onEscalar && (
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={() => {
+                finishMatch();
+                onFechar();
+                onEscalar();
+              }}
+            >
+              <Flag size={18} />
+              Encerrar aquela e escalar este jogo
+            </Button>
+          )}
+          <Button size="lg" variant="secondary" className="w-full" onClick={() => navigate('/placar')}>
+            Ir para aquela partida
+          </Button>
+          <Button size="lg" variant="ghost" className="w-full" onClick={onFechar}>
+            Fechar
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function FolhaPartidaFinalizada({
   partida,
   numero,
@@ -2396,6 +2461,7 @@ function PassoAPasso({
   // travado, e antes o toque em "Escalar" não fazia nada (Guilherme, 13/12/2026)
   const liveQualquer = useMatchStore((st) => st.live);
   const outraNoPlacar = Boolean(liveQualquer) && !jogando;
+  const [avisoOutra, setAvisoOutra] = useState(false);
   const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
   const [comEstatistica, setComEstatistica] = useState(false);
   const [novoJogo, setNovoJogo] = useState(false);
@@ -2876,7 +2942,7 @@ function PassoAPasso({
         : jogando
           ? 'Time em quadra'
           : outraNoPlacar
-            ? 'Há uma partida de outro jogo no placar · toque para ir a ela'
+            ? 'Há uma partida de outro jogo no placar'
             : partidas.length
             ? 'Escalar outra partida'
             : 'Camisa, levantador, líbero e quem saca';
@@ -2922,9 +2988,16 @@ function PassoAPasso({
           estado={eEscalar}
           // Com partida no placar, o toque leva a ela; sem, abre a escalação
           onAbrir={() =>
-            jogando ? onAbrir('jogos') : outraNoPlacar ? navigate('/placar') : podeEscalar ? onEscalar?.() : undefined
+            jogando ? onAbrir('jogos') : outraNoPlacar ? setAvisoOutra(true) : podeEscalar ? onEscalar?.() : undefined
           }
         />
+        {avisoOutra && liveQualquer && (
+          <FolhaOutraNoPlacar
+            onFechar={() => setAvisoOutra(false)}
+            onEscalar={!soConsulta && !(convocacao && !jogo.convocacaoFinal) ? onEscalar : undefined}
+            navigate={navigate}
+          />
+        )}
         <Etapa n={++n} titulo={tituloDaEtapa('jogos', true, convocacao)} resumo={resumoPartidas} estado={ePartidas} onAbrir={() => onAbrir('jogos')} />
         <Etapa
           n={++n}
