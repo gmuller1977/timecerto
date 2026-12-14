@@ -643,6 +643,14 @@ Guilherme): o topo mostra "Time A × Time B · até 25 · HH:MM" no lugar de
 "Nº jogo do dia", e o voltar diz "← Jogo". O cabeçalho do amador é maior
 (set 20 px, times e hora 15 px) e o botão de baixo é "Fim da partida", com
 a folha "Encerrar a partida agora?" e "Descartar esta partida", como no pro.
+**Lista de espera no jogo novo** (bug relatado pelo Guilherme, 14/12/2026): o
+`FormJogo` calculava o padrão da promoção a partir de HOJE, não da data do
+jogo (que nasce uma semana depois do último); caía no passado e o
+`criarJogo` já gravava `promovidoEm`, travando o seletor. Agora usa a data
+do jogo. Jogo já liberado sem convidado confirmado pode religar: o seletor
+apaga `promovido_em` direto no evento (`desfazerPromocao`, a nuvem antes do
+aparelho, porque `salvar_jogos` nunca apaga a marca); com convidado
+confirmado, segue recusando.
 **Quem ganha fica** (pedido do Guilherme, 14/12/2026, "no sorteio faz mais
 sentido"): com 3+ times, a etapa Sorteio tem "Como os times se enfrentam":
 Todos contra todos (padrão) ou Quem ganha fica (`DrawResult.formato`, viaja em

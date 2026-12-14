@@ -1020,6 +1020,15 @@ export async function setListClosed(id: string, closed: boolean): Promise<void> 
 }
 
 /**
+ * Religa a lista de espera de um dia já liberado (sem convidado confirmado).
+ * Direto no evento, porque `salvar_jogos` nunca apaga `promovido_em`.
+ */
+export async function desfazerPromocao(id: string, promoverEm: string): Promise<void> {
+  const { error } = await db().from('events').update({ promovido_em: null, promover_em: promoverEm }).eq('id', id);
+  if (error) throw error;
+}
+
+/**
  * Publica o sorteio no link do jogo. Quem não tem id da nuvem fica de fora —
  * no fluxo pelos convites isso não acontece, porque só entra no sorteio quem
  * respondeu pelo link. Devolve quantos ficaram de fora, para a tela avisar.

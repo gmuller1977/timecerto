@@ -556,12 +556,31 @@ function Pagina({
       editarJogo(jogo.id, { promoverEm: null });
       return;
     }
+    const futura = jogo.promoverEm && new Date(jogo.promoverEm).getTime() > Date.now();
+    const promoverEm = futura ? jogo.promoverEm! : new Date(inicioDo(jogo)).toISOString();
     if (jogo.promovidoEm) {
-      window.alert('Os convidados deste dia já foram liberados e não dá para voltar a lista de espera.');
+      /*
+       * Já liberado. Sem convidado confirmado, ninguém perde a vaga: desfaz a
+       * marca (o jogo novo nascia liberado por engano até 14/12/2026). O
+       * salvar_jogos não apaga promovido_em, então vai direto no evento.
+       */
+      const convidadoConfirmado = jogo.confirmations.some(
+        (c) => c.status === 'confirmado' && allPlayers.find((p) => p.id === c.playerId)?.kind === 'convidado',
+      );
+      if (convidadoConfirmado) {
+        window.alert('Já há convidado confirmado neste dia: a lista de espera não volta para não tirar a vaga dele.');
+        return;
+      }
+      // A nuvem primeiro: se a sincronização subisse antes, o salvar_jogos
+      // manteria a marca velha e a releitura a traria de volta ao aparelho
+      const id = jogo.id;
+      const rid = jogo.remoteId;
+      void (rid ? import('@/lib/cloud').then((m) => m.desfazerPromocao(rid, promoverEm)) : Promise.resolve())
+        .then(() => editarJogo(id, { promovidoEm: null, promoverEm }))
+        .catch(() => window.alert('Sem internet agora. Tente ligar a lista de espera de novo com sinal.'));
       return;
     }
-    const futura = jogo.promoverEm && new Date(jogo.promoverEm).getTime() > Date.now();
-    editarJogo(jogo.id, { promoverEm: futura ? jogo.promoverEm : new Date(inicioDo(jogo)).toISOString() });
+    editarJogo(jogo.id, { promoverEm });
   }
   const seletorDeEspera = mostraSeletorDeEspera ? (
     <button

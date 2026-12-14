@@ -134,7 +134,10 @@ export function FormJogo({
     jogo?.promoverEm
       ? paraCampo(jogo.promoverEm)
       : usaPromocao(promoGrupo)
-        ? paraCampo(promoverEmPadrao(jogo?.date ?? hoje(), promoGrupo))
+        ? // A data do próprio jogo, não a de hoje: o jogo novo nasce uma semana
+          // depois do último, e o padrão contado de hoje caía no passado — o
+          // jogo nascia já liberado e a lista de espera não religava (14/12/2026)
+          paraCampo(promoverEmPadrao(date, promoGrupo))
         : '',
   );
   const [promoTocada, setPromoTocada] = useState(false);
