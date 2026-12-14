@@ -367,13 +367,9 @@ function Pagina({
       : null;
   // Etapa "Finalizar convocação": abre direto a folha das camisas, sem a
   // página vazia de antes (jornada do técnico, 14/12/2026)
-  // Finalizada também (Guilherme, 14/12/2026: "não precisa ter mais uma tela"): a folha já mostra e edita camisa e CPF
-  const abreFinalizar = etapa === 'finalizar' && convocacaoDoPro && Boolean(jogo.convocados?.length);
-  useEffect(() => {
-    if (abreFinalizar) setFinalizando(true);
-    // Só ao entrar na etapa
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [etapa]);
+  // Etapa Finalizar: a lista de camisas e CPF é a própria página, com Salvar/Editar
+  // (pedido do Guilherme, 14/12/2026: sem folha por cima de outra tela)
+  const paginaFinalizar = etapa === 'finalizar' && convocacaoDoPro && Boolean(jogo.convocados?.length);
   // Profissional: escalar depende de finalizar a convocação (quando há convocação)
   const podeEscalar = !soConsulta && !live && !(convocacaoDoPro && !jogo.convocacaoFinal);
   // Só o próximo jogo está nos links: só ele tem onde publicar os times
@@ -432,15 +428,16 @@ function Pagina({
                 players.length === 0
                 ? null
                 : {
-                  etapas: ['lista', 'confirmar', 'finalizar'],
+                  etapas: ['lista', 'confirmar'],
                   texto: 'Finalizar convocação',
                   icone: <ClipboardCheck size={19} />,
-                  acao: () => setFinalizando(true),
+                  // Página própria (Guilherme, 14/12/2026: a folha parecia "acima de outra tela")
+                  acao: () => abrirEtapa('finalizar'),
                   // Não trava mais por ninguém ter confirmado (Guilherme, 11/12/2026):
                   // aí a lista final sai com todos os convocados
                   desabilitado: players.length === 0,
                 }
-              : { etapas: ['lista', 'confirmar', 'finalizar'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
+              : { etapas: ['lista', 'confirmar'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
         ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : !sortearOk
@@ -651,13 +648,10 @@ function Pagina({
       ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
       onFechar={() => {
         setFinalizando(false);
-        // Na etapa, a folha é a página: fechar volta às etapas
-        if (etapa === 'finalizar') voltarAsEtapas();
       }}
       onFinalizar={(numeros) => {
         editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } });
         setFinalizando(false);
-        if (etapa === 'finalizar') voltarAsEtapas();
       }}
     />
   );
@@ -683,7 +677,21 @@ function Pagina({
           <AjusteDosTimes jogo={jogo} players={players} dist={dist} comSessao={comSessao} navigate={navigate} />
         )}
         {folhaFinalizar}
-        {etapa !== 'editar' && <PassoAPasso
+        {paginaFinalizar && (
+          <FinalizarConvocacaoSheet
+            pagina
+            jogo={jogo}
+            atletas={
+              players.some((p) => joga(dist.situacao.get(p.id)))
+                ? players.filter((p) => joga(dist.situacao.get(p.id)))
+                : players
+            }
+            ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
+            onFechar={voltarAsEtapas}
+            onFinalizar={(numeros) => editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } })}
+          />
+        )}
+        {etapa !== 'editar' && !paginaFinalizar && <PassoAPasso
           etapa={etapa}
           pro={pro}
           convocacao={convocacaoDoPro}
@@ -2033,7 +2041,10 @@ function FinalizarConvocacaoSheet({
   ninguemConfirmou,
   onFechar,
   onFinalizar,
+  pagina = false,
 }: {
+  /** Como página da etapa (14/12/2026): lista na tela, Salvar ↔ Editar */
+  pagina?: boolean;
   jogo: Jogo;
   atletas: Player[];
   /** Ninguém confirmou pelo link: a lista vem com todos os convocados */
@@ -2081,6 +2092,105 @@ function FinalizarConvocacaoSheet({
     setCpfDigitado('');
     setErroCpf(null);
   }
+
+  // ── Como página: camisa e CPF de todos na tela, um Salvar só ──
+  const [editando, setEditando] = useState(!jogo.convocacaoFinal);
+  const [cpfs, setCpfs] = useState<Record<string, string>>(() =>
+    Object.fromEntries(lista.map((p) => [p.id, p.cpf ? formatarCpf(p.cpf) : ''])),
+  );
+  const cpfRuim = (id: string) => {
+    const d = soDigitos(cpfs[id] ?? '');
+    return d.length > 0 && !cpfValido(d);
+  };
+  const algumCpfRuim = lista.some((p) => cpfRuim(p.id));
+  function salvarPagina() {
+    for (const p of lista) {
+      const d = soDigitos(cpfs[p.id] ?? '');
+      if (d && d !== (p.cpf ?? '')) updatePlayer(p.id, { cpf: d });
+    }
+    onFinalizar(
+      Object.fromEntries(lista.map((p) => [p.id, numeros[p.id]?.trim() ? Number(numeros[p.id]) : null])),
+    );
+    setEditando(false);
+  }
+  if (pagina)
+    return (
+      <div className="mt-2 flex flex-col gap-3 pb-28">
+        {jogo.convocacaoFinal && !editando ? (
+          <p className="flex items-center gap-2 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5 text-sm font-medium text-brand-100">
+            <ClipboardCheck size={16} className="shrink-0 text-brand-300" />
+            Convocação finalizada · {lista.length} atletas
+          </p>
+        ) : (
+          <p className="text-sm leading-relaxed text-ink-400">
+            {ninguemConfirmou
+              ? `Ninguém confirmou pelo link ainda: a lista sai com os ${lista.length} convocados.`
+              : `${lista.length === 1 ? '1 convocado confirmado' : `${lista.length} convocados confirmados`}. Quem não confirmou fica fora.`}{' '}
+            Preencha o número da camisa neste jogo e o CPF, e toque em Salvar.
+          </p>
+        )}
+        <ul className="divide-y divide-ink-800 overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
+          {lista.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
+              {editando ? (
+                <input
+                  value={numeros[p.id] ?? ''}
+                  onChange={(e) => setNumeros((n) => ({ ...n, [p.id]: e.target.value.replace(/\D/g, '').slice(0, 2) }))}
+                  inputMode="numeric"
+                  placeholder="Nº"
+                  aria-label={`Número da camisa de ${p.name}`}
+                  className={cn(
+                    'h-11 w-14 shrink-0 rounded-lg bg-ink-800 text-center text-[16px] font-semibold tabular-nums text-ink-50 placeholder:text-ink-600 outline-none',
+                    repetido(p.id) && 'ring-2 ring-red-500',
+                  )}
+                />
+              ) : (
+                <span className="w-10 shrink-0 text-center text-[17px] font-bold tabular-nums text-brand-300">
+                  {numeros[p.id]?.trim() || '–'}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] text-ink-50">{p.name}</span>
+                {editando ? (
+                  <input
+                    value={cpfs[p.id] ?? ''}
+                    onChange={(e) => setCpfs((c) => ({ ...c, [p.id]: formatarCpf(e.target.value) }))}
+                    inputMode="numeric"
+                    placeholder="CPF (000.000.000-00)"
+                    aria-label={`CPF de ${p.name}`}
+                    className={cn(
+                      'mt-1 h-9 w-full rounded-lg bg-ink-800 px-2.5 text-[14px] tabular-nums text-ink-50 placeholder:text-ink-600 outline-none',
+                      cpfRuim(p.id) && 'ring-2 ring-red-500',
+                    )}
+                  />
+                ) : p.cpf ? (
+                  <span className="block text-xs tabular-nums text-ink-400">CPF {formatarCpf(p.cpf)}</span>
+                ) : (
+                  <span className="block text-xs text-amber-300">Sem CPF</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {editando && algumRepetido && <p className="text-xs text-red-300">Dois atletas com o mesmo número. Troque um deles.</p>}
+        {editando && algumCpfRuim && <p className="text-xs text-red-300">CPF inválido. Confira os números marcados.</p>}
+        <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
+          <div className="mx-auto flex max-w-lg gap-2 md:max-w-3xl md:justify-end xl:max-w-5xl">
+            {editando ? (
+              <Button size="lg" className="flex-1" disabled={!ok || algumCpfRuim} onClick={salvarPagina}>
+                <ClipboardCheck size={19} />
+                Salvar
+              </Button>
+            ) : (
+              <Button size="lg" variant="secondary" className="flex-1" onClick={() => setEditando(true)}>
+                <Pencil size={18} />
+                Editar
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">

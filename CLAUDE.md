@@ -698,9 +698,13 @@ campeonato, treino e convocação, relatório em
   mês) no lugar do emoji.
 - Escalação com a convocação finalizada usa as camisas dela, só leitura;
   "Mudar camisas" vale só para a partida.
-- Etapa Finalizar abre a folha direto, também depois de finalizada (pedido
-  do Guilherme: "não precisa ter mais uma tela"; o botão vira "Salvar");
-  fechar ou salvar volta às etapas. Sem rodapé na lista de etapas do pro nem com 0 convocados.
+- Etapa Finalizar é uma página própria (pedido do Guilherme, 14/12/2026:
+  "não precisa ter mais uma tela" e a folha "parecia acima de outra tela"):
+  `FinalizarConvocacaoSheet` com `pagina` mostra camisa e CPF de cada
+  convocado; editando, número e CPF são campos e um "Salvar" grava os dois
+  (CPF vai para a ficha; inválido ou número repetido trava); salvo, fica só
+  leitura com "Editar". O rodapé "Finalizar convocação" das outras páginas
+  leva a ela. Sem rodapé na lista de etapas do pro nem com 0 convocados.
   Encerrar fica "depois" até haver partida ou passar o horário.
 - Convocação: "Todos"/"Nenhum" por posição; a lista mostra a posição.
 - **Aba Agenda** (14/12/2026): no profissional a aba e o título "Jogo"
