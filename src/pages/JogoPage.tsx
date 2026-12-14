@@ -1996,9 +1996,9 @@ export function ConvocacaoSheet({
           elenco
         </p>
   );
-  const opcoes = (
-    <>
-        <label className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
+  // Página: fica fixo no rodapé, acima do botão (pedido do Guilherme, 14/12/2026)
+  const seletorPedir = (
+        <label className={cn(pagina ? 'mb-2' : 'mt-3', 'flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5')}>
           <span>
             <span className="block text-[14px] text-ink-50">Pedir confirmação dos atletas</span>
             <span className="block text-[11px] text-ink-500">
@@ -2015,6 +2015,10 @@ export function ConvocacaoSheet({
             aria-label="Pedir confirmação dos atletas"
           />
         </label>
+  );
+  const opcoes = (
+    <>
+        {!pagina && seletorPedir}
         {proximos > 0 && (
           <label className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
             <span>
@@ -2062,7 +2066,7 @@ export function ConvocacaoSheet({
 
   if (pagina)
     return (
-      <div className="mt-2 flex flex-col pb-28">
+      <div className="mt-2 flex flex-col pb-44">
         <p className="mb-3 text-xs text-ink-400">
           {marcados.size === 1 ? '1 atleta convocado' : `${marcados.size} atletas convocados`} de {elenco.length} no
           elenco
@@ -2149,7 +2153,10 @@ export function ConvocacaoSheet({
         {opcoes}
         {extra}
         <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
-          <div className="mx-auto flex max-w-lg gap-2 md:max-w-3xl md:justify-end xl:max-w-5xl">{botaoSalvar}</div>
+          <div className="mx-auto max-w-lg md:max-w-3xl xl:max-w-5xl">
+            {seletorPedir}
+            <div className="flex gap-2 md:justify-end">{botaoSalvar}</div>
+          </div>
         </div>
       </div>
     );

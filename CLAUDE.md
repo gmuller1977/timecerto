@@ -734,7 +734,8 @@ campeonato, treino e convocação, relatório em
   atletas", "Adicionar atleta convidado" e, fixo embaixo, "Enviar
   convocação"/"Salvar convocação"); salvar volta às etapas. Saíram o cartão
   "Editar convocação", o botão de envio separado e a lista dos convocados.
-  Sem rodapé "Finalizar convocação" nessa página. Salvar a mesma lista não
+  Sem rodapé "Finalizar convocação" nessa página. "Pedir confirmação dos
+  atletas" fica fixo no rodapé, acima do botão (pedido do Guilherme). Salvar a mesma lista não
   desfaz a convocação finalizada (só mudar quem está convocado desfaz).
 - **"Enviar convocação" na folha** (pedido do Guilherme, 14/12/2026): com
   "Pedir confirmação dos atletas" ligado, o botão da `ConvocacaoSheet` vira
