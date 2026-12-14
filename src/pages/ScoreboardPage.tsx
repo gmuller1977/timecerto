@@ -140,48 +140,39 @@ export function ScoreboardPage() {
       {amadorApp ? (
         /* Amador (pedido do Guilherme, 13/12/2026: "melhorar cabeçalho, botão finalizar"):
            linha de cima com "← Dia", ícones; o "Fim de jogo" fica embaixo do Desfazer; embaixo, o set numa faixa */
-        <header className="safe-top px-3 pt-3 pb-2">
-          <div className="flex items-center gap-1">
+        <header className="safe-top px-3 pt-2 pb-1.5">
+          {/* Uma linha só (pedido do Guilherme, 13/12/2026: "mais espaço para o placar") */}
+          <div className="flex items-center gap-2">
             <button
               onClick={() => navigate(live.jogoId ? `/jogo/${live.jogoId}` : ehPro ? '/profissional/jogo' : '/amador')}
-              className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-ink-800 px-3 text-sm font-semibold text-ink-200"
+              className="flex h-10 shrink-0 items-center gap-1 rounded-xl border border-ink-800 px-2.5 text-sm font-semibold text-ink-200"
               aria-label={ehPro ? 'Voltar ao jogo, com a partida em andamento' : 'Voltar ao dia, com o jogo em andamento'}
             >
               <ArrowLeft size={18} />
               {ehPro ? 'Jogo' : 'Dia'}
             </button>
-            <span className="flex-1" />
-            {/* Engrenagem (pedido do Guilherme, 13/12/2026): tipo de scout, pontos do set e o
-                link para outra pessoa marcar, tudo num lugar só */}
+            <div className="min-w-0 flex-1 text-center leading-tight">
+              {/* Vôlei se conta em sets: no profissional o topo não numera a partida
+                  (Guilherme, 13/12/2026: "1ª partida do jogo não faz sentido") */}
+              <p className="truncate text-[15px] font-bold text-ink-50">
+                <span className="uppercase">{live.sets.length}º set</span>
+                <span className="font-medium text-ink-300">
+                  {' · '}Sets <b className="tabular-nums text-ink-50">{setsWon[0]}×{setsWon[1]}</b>
+                </span>
+              </p>
+              <p className="truncate text-[12px] text-ink-400">
+                {!ehPro && (numeroDoJogo ? `${numeroDoJogo}º jogo do dia · ` : 'Partida rápida · ')}
+                até {live.scout.pointsToWin} · começou às {horaDoInicio}
+              </p>
+            </div>
+            {/* Engrenagem: tipo de scout, pontos do set e o link para outra pessoa marcar */}
             <button
               onClick={() => setShowSettings(true)}
-              className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-ink-800 px-3 text-sm font-semibold text-ink-200"
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-ink-800 text-ink-200"
               aria-label="Ajustes do jogo"
             >
-              <Settings size={18} />
-              Ajustes
+              <Settings size={19} />
             </button>
-          </div>
-          <div className="mt-2 rounded-xl bg-ink-900 px-3 py-2 text-center">
-            <p className="text-[15px] font-bold text-ink-50">
-              {ehPro
-                ? numeroDoJogo
-                  ? `${numeroDoJogo}ª partida do jogo`
-                  : 'Partida'
-                : numeroDoJogo
-                  ? `${numeroDoJogo}º jogo do dia`
-                  : 'Partida rápida'}
-              <span className="font-medium text-ink-400"> · começou às {horaDoInicio}</span>
-            </p>
-          <div className="mt-0.5 flex items-center justify-center gap-3">
-            <span className="text-sm font-bold tracking-wide text-ink-50 uppercase">{live.sets.length}º set</span>
-            <span className="text-ink-700">·</span>
-            <span className="text-sm text-ink-300">
-              Sets <b className="tabular-nums text-ink-50">{setsWon[0]} × {setsWon[1]}</b>
-            </span>
-            <span className="text-ink-700">·</span>
-            <span className="text-sm text-ink-300">até {live.scout.pointsToWin}</span>
-          </div>
           </div>
         </header>
       ) : (
@@ -274,59 +265,59 @@ export function ScoreboardPage() {
               <div
                 key={team.id}
                 className={cn(
-                  'flex min-w-0 flex-1 items-stretch overflow-hidden rounded-3xl border border-ink-800',
+                  'flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-ink-800',
                   current.finished ? 'bg-ink-900/50' : 'bg-ink-900',
                 )}
               >
                 <button
-                  onClick={() => removePoint(team.id)}
-                  disabled={score === 0}
-                  aria-label={`Tirar um ponto de ${team.name}`}
-                  className="flex w-10 shrink-0 items-center justify-center border-r border-ink-800 bg-ink-800/50 text-ink-50 active:bg-ink-800 disabled:opacity-30"
-                >
-                  <Minus size={24} strokeWidth={2.5} />
-                </button>
-                <button
                   onClick={() => handleTap(team, opp)}
                   disabled={current.finished}
-                  className="flex min-w-0 flex-1 flex-col items-stretch py-1 active:bg-ink-800"
+                  className="flex min-h-0 min-w-0 flex-1 flex-col items-stretch pt-1 active:bg-ink-800"
                 >
-                  <span className="flex min-w-0 items-center justify-center gap-1 px-1">
+                  <span className="flex min-w-0 items-center justify-center gap-1 px-2">
                     <span className={cn('size-2 shrink-0 rounded-full', c.bg)} />
                     <span className="min-w-0 truncate text-[13px] leading-tight font-semibold text-ink-300">
                       {team.name.replace('Time ', '')}
                     </span>
+                    {courtState?.servingTeamId === team.id && !current.finished ? (
+                      <span className="shrink-0 rounded-full bg-brand-500/15 px-1.5 text-[11px] leading-4 font-semibold text-brand-300">
+                        saque
+                      </span>
+                    ) : run?.teamId === team.id && run.count >= 3 ? (
+                      <span className="shrink-0 rounded-full bg-amber-400/15 px-1.5 text-[11px] leading-4 font-semibold text-amber-300">
+                        {run.count}×
+                      </span>
+                    ) : null}
                   </span>
-                  {/* O número ocupa a altura que sobrar no cartão (container query):
-                      no celular do Guilherme, com a quadra aberta, ele cortava nome e saque */}
+                  {/* O número ocupa o cartão inteiro na largura (− e + foram para baixo,
+                      pedido do Guilherme: "mais espaço para o placar ficar maior") */}
                   <span className="relative min-h-0 flex-1" style={{ containerType: 'size' }}>
                     <span
-                      className="absolute inset-0 flex items-center justify-center leading-none font-bold tabular-nums text-ink-50"
-                      style={{ fontSize: 'min(92cqh, 62cqw, 7.5rem)' }}
+                      className="absolute inset-0 flex items-center justify-center leading-none font-bold tracking-tight tabular-nums text-ink-50"
+                      style={{ fontSize: 'min(95cqh, 62cqw, 11rem)' }}
                     >
                       {score}
                     </span>
                   </span>
-                  <span className="flex h-4 shrink-0 items-center justify-center">
-                    {courtState?.servingTeamId === team.id && !current.finished ? (
-                      <span className="rounded-full bg-brand-500/15 px-2 text-[11px] leading-4 font-semibold text-brand-300">
-                        saque
-                      </span>
-                    ) : run?.teamId === team.id && run.count >= 3 ? (
-                      <span className="rounded-full bg-amber-400/15 px-2 text-[11px] leading-4 font-semibold text-amber-300">
-                        {run.count} seguidos
-                      </span>
-                    ) : null}
-                  </span>
                 </button>
-                <button
-                  onClick={() => addRally({ teamId: team.id, kind: 'ponto', action: 'indefinido' })}
-                  disabled={current.finished}
-                  aria-label={`Dar um ponto para ${team.name}`}
-                  className="flex w-10 shrink-0 items-center justify-center border-l border-ink-800 bg-ink-800/50 text-ink-50 active:bg-ink-800 disabled:opacity-30"
-                >
-                  <Plus size={24} strokeWidth={2.5} />
-                </button>
+                <div className="flex h-12 shrink-0 border-t border-ink-800">
+                  <button
+                    onClick={() => removePoint(team.id)}
+                    disabled={score === 0}
+                    aria-label={`Tirar um ponto de ${team.name}`}
+                    className="flex flex-1 items-center justify-center border-r border-ink-800 bg-ink-800/50 text-ink-50 active:bg-ink-800 disabled:opacity-30"
+                  >
+                    <Minus size={26} strokeWidth={2.5} />
+                  </button>
+                  <button
+                    onClick={() => addRally({ teamId: team.id, kind: 'ponto', action: 'indefinido' })}
+                    disabled={current.finished}
+                    aria-label={`Dar um ponto para ${team.name}`}
+                    className="flex flex-1 items-center justify-center bg-ink-800/50 text-ink-50 active:bg-ink-800 disabled:opacity-30"
+                  >
+                    <Plus size={26} strokeWidth={2.5} />
+                  </button>
+                </div>
               </div>
             );
           }
@@ -363,7 +354,7 @@ export function ScoreboardPage() {
                 <span
                   className={cn(
                     'mt-1 font-bold tabular-nums text-ink-50',
-                    amadorApp ? 'text-[7.5rem] leading-none tracking-tight' : 'text-7xl',
+                    amadorApp ? 'text-[min(8.5rem,33vw)] leading-none tracking-tight' : 'text-7xl',
                   )}
                 >
                   {score}
@@ -456,7 +447,7 @@ export function ScoreboardPage() {
       </div>
 
       {/* Barra inferior */}
-      <div className="safe-bottom border-t border-ink-800 px-4 py-3">
+      <div className="safe-bottom border-t border-ink-800 px-3 py-2">
         {current.finished ? (
           <div className="flex gap-2">
             <button
@@ -475,13 +466,12 @@ export function ScoreboardPage() {
             </button>
           </div>
         ) : (
-          <div className={cn('flex gap-2', amadorApp ? 'flex-col' : 'items-center')}>
+          <div className="flex items-center gap-2">
             <button
               onClick={undoRally}
               disabled={rallies.length === 0 && live.sets.length === 1}
               className={cn(
-                'flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-800 bg-ink-900 text-sm font-medium text-ink-300 disabled:opacity-40',
-                amadorApp ? 'w-full shrink-0' : 'flex-1',
+                'flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-ink-800 bg-ink-900 text-sm font-medium text-ink-300 disabled:opacity-40',
               )}
             >
               <Undo2 size={17} />
@@ -492,7 +482,7 @@ export function ScoreboardPage() {
             {amadorApp && (
               <button
                 onClick={() => setConfirmandoFim(true)}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-[15px] font-bold text-ink-950 active:bg-brand-600"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-500 text-[15px] font-bold text-ink-950 active:bg-brand-600"
               >
                 <Flag size={17} />
                 {ehPro ? 'Fim da partida' : 'Fim de jogo'}
