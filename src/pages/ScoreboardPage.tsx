@@ -49,7 +49,6 @@ export function ScoreboardPage() {
   // Finalizar no meio do set pede confirmação numa folha do app (onda 3 da
   // navegação, 11/12/2026, exceção do vôlei liberada pelo Guilherme, só amador)
   const [confirmandoFim, setConfirmandoFim] = useState(false);
-  const encerradas = useMatchStore((s) => s.matches);
 
   if (!hydrated || (leaving && !live)) return null;
   if (!live) return link ? null : <Navigate to="/" replace />;
@@ -57,11 +56,6 @@ export function ScoreboardPage() {
   // No profissional também desde 13/12/2026 (pedido do Guilherme, com print do placar do time)
   const amadorApp = !link;
   const ehPro = Boolean(live.pro);
-  // Topo do amador (pedido do Guilherme, 13/12/2026): qual jogo do dia e o horário em que começou
-  // Conta só as que começaram antes desta: a partida reaberta continua no histórico
-  const numeroDoJogo = live.jogoId
-    ? encerradas.filter((m) => m.jogoId === live.jogoId && m.id !== live.id && m.date < live.date).length + 1
-    : null;
   const horaDoInicio = new Date(live.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
   const [teamA, teamB] = live.teams;
@@ -149,7 +143,7 @@ export function ScoreboardPage() {
               aria-label={ehPro ? 'Voltar ao jogo, com a partida em andamento' : 'Voltar ao dia, com o jogo em andamento'}
             >
               <ArrowLeft size={18} />
-              {ehPro ? 'Jogo' : 'Dia'}
+              Jogo
             </button>
             <div className="min-w-0 flex-1 text-center leading-tight">
               {/* Vôlei se conta em sets: no profissional o topo não numera a partida
@@ -161,8 +155,9 @@ export function ScoreboardPage() {
                 </span>
               </p>
               <p className="truncate text-[12px] text-ink-400">
-                {!ehPro && (numeroDoJogo ? `${numeroDoJogo}º jogo do dia · ` : 'Partida rápida · ')}
-                até {live.scout.pointsToWin} · começou às {horaDoInicio}
+                {/* Amador (Guilherme, 14/12/2026): os times e a hora, no lugar de "Nº jogo do dia" */}
+                {!ehPro && `${live.teams[0].name.replace(/^Time /, '')} × ${live.teams[1].name.replace(/^Time /, '')} · `}
+                até {live.scout.pointsToWin} · {ehPro ? 'começou às ' : ''}{horaDoInicio}
               </p>
             </div>
             {/* Engrenagem: tipo de scout, pontos do set e o link para outra pessoa marcar */}

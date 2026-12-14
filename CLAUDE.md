@@ -638,8 +638,9 @@ a contagem, a Lista de espera, os links do WhatsApp e "Ver as confirmações")
 "Finalizar e cobrar a diária"/"Finalizar sem cobrar", confirmado na página)
 › **Estatística** (`?etapa=estatistica`, a mesma página do pro). O cartão
 Encerrar saiu da lista; a página `?etapa=encerrar` e o "Encerrar e cobrar"
-da Agenda para o dia esquecido continuam. O placar (vôlei, congelado) ainda
-diz "Nº jogo do dia".
+da Agenda para o dia esquecido continuam. Placar do amador (liberado pelo
+Guilherme): o topo mostra "Time A × Time B · até 25 · HH:MM" no lugar de
+"Nº jogo do dia", e o voltar diz "← Jogo".
 
 ### Tabela do campeonato (13/12/2026) — profissional
 
