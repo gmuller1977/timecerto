@@ -706,8 +706,9 @@ campeonato, treino e convocação, relatório em
 - **Aba Agenda** (14/12/2026): no profissional a aba e o título "Jogo"
   viraram "Agenda" (treino, amistoso e campeonato).
 - **Link do Google Maps no local** (14/12/2026, sem migração, `lib/mapa.ts`,
-  `CampoLocal`): o formulário tem "Local" e "Link do Google Maps (opcional)",
-  guardados juntos em `place`/`events.location` ("Nome https://…", até 120
+  `CampoLocal`): o formulário tem "Local" e o botão "Acessar localização"
+  (o campo de colar link saiu a pedido do Guilherme; digitar de novo tira o
+  ponto escolhido); nome e link guardados juntos em `place`/`events.location` ("Nome https://…", até 120
   letras, então só cabe o link curto do Compartilhar do Maps). Telas mostram
   o nome tocável (`LocalComMapa`; sem link, abre a busca do Maps pelo nome):
   cabeçalho do jogo, link do atleta, tabela pública. Mensagens (convocação,

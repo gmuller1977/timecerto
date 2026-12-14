@@ -3,8 +3,10 @@ import { MapPin } from 'lucide-react';
 import { LIMITE_DO_LOCAL, buscarLocais, linkDoMapa, separarLocal, type Sugestao } from '@/lib/mapa';
 
 /**
- * Local + link do Google Maps (opcional), guardados juntos no mesmo campo
- * (ver lib/mapa.ts). O link curto do "Compartilhar" do Maps cabe; o longo não.
+ * Local com busca enquanto digita e o botão "Acessar localização" (pedido do
+ * Guilherme, 14/12/2026: sem campo de colar link). Escolher um lugar da busca
+ * guarda o ponto exato junto do nome (ver lib/mapa.ts); digitar de novo tira
+ * o ponto, e o botão passa a abrir a busca do Maps pelo nome.
  */
 export function CampoLocal({
   value,
@@ -19,10 +21,7 @@ export function CampoLocal({
   placeholder?: string;
   input: string;
 }) {
-  const { nome, link } = separarLocal(value);
-  const juntar = (n: string, l: string) => onChange(l ? `${n} ${l}`.trimStart() : n);
-  const total = (nome.trim() + (link ? ' ' + link.trim() : '')).length;
-  const longo = total > LIMITE_DO_LOCAL;
+  const { nome } = separarLocal(value);
   const testar = linkDoMapa(value);
 
   // Busca enquanto digita (OpenStreetMap/Photon, escolha do Guilherme em 14/12/2026)
@@ -59,7 +58,7 @@ export function CampoLocal({
           value={nome}
           onChange={(e) => {
             setDigitando(true);
-            juntar(e.target.value.replace(/https?:\/\/\S+/gi, ''), link);
+            onChange(e.target.value.replace(/https?:\/\/\S+/gi, ''));
           }}
           onBlur={() => setTimeout(() => setSugestoes([]), 200)}
           maxLength={LIMITE_DO_LOCAL}
@@ -88,32 +87,16 @@ export function CampoLocal({
           <p className="px-3 py-1 text-[10px] text-ink-500">Busca: © OpenStreetMap</p>
         </div>
       )}
-      <label className="mt-2 block">
-        <span className="text-xs font-medium text-ink-400">Link do Google Maps (opcional)</span>
-        <input
-          value={link}
-          onChange={(e) => juntar(nome, e.target.value.trim())}
-          inputMode="url"
-          placeholder="Cole o link do Compartilhar do Maps"
-          className={`${input} mt-1`}
-        />
-      </label>
-      {longo ? (
-        <p className="mt-1 text-[12px] text-amber-300">
-          Link comprido demais. No Google Maps, toque em Compartilhar e copie o link curto (maps.app.goo.gl).
-        </p>
-      ) : (
-        testar && (
-          <a
-            href={testar}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 text-[12px] text-brand-300 underline"
-          >
-            <MapPin size={12} />
-            {link ? 'Testar o link' : 'Sem link: o app abre a busca do Maps pelo nome'}
-          </a>
-        )
+      {testar && (
+        <a
+          href={testar}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink-700 text-sm font-medium text-ink-100 active:bg-ink-800"
+        >
+          <MapPin size={16} className="text-brand-400" />
+          Acessar localização
+        </a>
       )}
     </div>
   );
@@ -133,6 +116,23 @@ export function LocalComMapa({ place, className = '' }: { place: string; classNa
       className={`min-w-0 truncate underline decoration-ink-600 underline-offset-2 ${className}`}
     >
       {nome || 'Ver no mapa'}
+    </a>
+  );
+}
+
+/** Botão "Acessar localização" (link do atleta). */
+export function BotaoLocalizacao({ place }: { place: string }) {
+  const href = linkDoMapa(place);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-2 inline-flex h-10 items-center gap-2 rounded-xl border border-ink-700 px-3 text-sm font-medium text-ink-100 active:bg-ink-800"
+    >
+      <MapPin size={16} className="text-brand-400" />
+      Acessar localização
     </a>
   );
 }
