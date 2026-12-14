@@ -367,7 +367,8 @@ function Pagina({
       : null;
   // Etapa "Finalizar convocação": abre direto a folha das camisas, sem a
   // página vazia de antes (jornada do técnico, 14/12/2026)
-  const abreFinalizar = etapa === 'finalizar' && convocacaoDoPro && !jogo.convocacaoFinal && Boolean(jogo.convocados?.length);
+  // Finalizada também (Guilherme, 14/12/2026: "não precisa ter mais uma tela"): a folha já mostra e edita camisa e CPF
+  const abreFinalizar = etapa === 'finalizar' && convocacaoDoPro && Boolean(jogo.convocados?.length);
   useEffect(() => {
     if (abreFinalizar) setFinalizando(true);
     // Só ao entrar na etapa
@@ -650,12 +651,13 @@ function Pagina({
       ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
       onFechar={() => {
         setFinalizando(false);
-        // Fechou sem finalizar, na página da etapa: volta às etapas
-        if (etapa === 'finalizar' && !jogo.convocacaoFinal) voltarAsEtapas();
+        // Na etapa, a folha é a página: fechar volta às etapas
+        if (etapa === 'finalizar') voltarAsEtapas();
       }}
       onFinalizar={(numeros) => {
         editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } });
         setFinalizando(false);
+        if (etapa === 'finalizar') voltarAsEtapas();
       }}
     />
   );
@@ -2190,7 +2192,7 @@ function FinalizarConvocacaoSheet({
             }
           >
             <ClipboardCheck size={17} />
-            Finalizar convocação
+            {jogo.convocacaoFinal ? 'Salvar' : 'Finalizar convocação'}
           </Button>
         </div>
       </div>
