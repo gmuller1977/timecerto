@@ -404,7 +404,9 @@ export function ScoreboardPage() {
         />
       )}
 
-      {/* Últimos rallies */}
+      {/* Últimos rallies: saiu do placar no app (Guilherme, 13/12/2026: "pode tirar",
+          para o placar ganhar espaço); fica só no scout pelo link */}
+      {!amadorApp && (
       <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto px-3 py-1">
         {[...rallies]
           .reverse()
@@ -445,6 +447,8 @@ export function ScoreboardPage() {
           </span>
         )}
       </div>
+      )}
+      {amadorApp && <div className="h-2 shrink-0" />}
 
       {/* Barra inferior */}
       <div className="safe-bottom border-t border-ink-800 px-3 py-2">
