@@ -228,6 +228,9 @@ function Pagina({
   // A partida reaberta (13/12/2026) continua no histórico enquanto está no placar: aqui aparece só como a ao vivo
   const partidas = matches.filter((m) => m.jogoId === jogo.id && m.id !== live?.id);
   const liveDoJogo = live?.jogoId === jogo.id ? live : null;
+  // Partida deste jogo aberta sem nenhum ponto: o Escalar a refaz (Guilherme,
+  // 14/12/2026: "botão escalar está indo para partida"); com ponto, vai a ela
+  const liveVazia = Boolean(liveDoJogo && partidaSemPontos(liveDoJogo));
   const ehProximo = proximo?.id === jogo.id;
 
   /*
@@ -339,8 +342,10 @@ function Pagina({
   // No time (fase 2) não há sorteio: o técnico escala. A escalação com só os
   // confirmados é a fase 3; por ora ela abre com o elenco, e a partida fica
   // ligada a este jogo e ao tipo dele
-  const escalar = () =>
+  const escalar = () => {
+    if (liveVazia) useMatchStore.getState().discardMatch();
     navigate('/profissional/escalacao', { state: { jogoId: jogo.id, competicao: jogo.competicao } });
+  };
 
   const fase = faseNaTela(jogo);
   /*
@@ -371,7 +376,7 @@ function Pagina({
   // (pedido do Guilherme, 14/12/2026: sem folha por cima de outra tela)
   const paginaFinalizar = etapa === 'finalizar' && convocacaoDoPro && Boolean(jogo.convocados?.length);
   // Profissional: escalar depende de finalizar a convocação (quando há convocação)
-  const podeEscalar = !soConsulta && !live && !(convocacaoDoPro && !jogo.convocacaoFinal);
+  const podeEscalar = !soConsulta && (!live || liveVazia) && !(convocacaoDoPro && !jogo.convocacaoFinal);
   // Só o próximo jogo está nos links: só ele tem onde publicar os times
   const podePublicar = Boolean(ehProximo && jogo.remoteId && comSessao);
   const [publicando, setPublicando] = useState(false);
@@ -438,7 +443,7 @@ function Pagina({
                   // aí a lista final sai com todos os convocados
                   desabilitado: players.length === 0,
                 }
-              : { etapas: jogo.convocados != null ? ['confirmar', 'confirmacoes'] : ['lista', 'confirmar', 'confirmacoes'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
+              : { etapas: jogo.convocados != null ? ['confirmar', 'confirmacoes'] : ['lista', 'confirmar', 'confirmacoes'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) && !liveVazia }
       : liveDoJogo
         ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : !sortearOk
@@ -690,7 +695,7 @@ function Pagina({
             ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
             onFechar={voltarAsEtapas}
             onFinalizar={(numeros) => editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } })}
-            onEscalar={jogo.status === 'aberto' && !live ? escalar : undefined}
+            onEscalar={jogo.status === 'aberto' && (!live || liveVazia) ? escalar : undefined}
           />
         )}
         {etapa !== 'editar' && !paginaFinalizar && <PassoAPasso
@@ -2664,6 +2669,11 @@ export function tituloDaEtapa(e: EtapaDoDia, pro: boolean, convocacao: boolean):
  * respondeu pelo link. Com "Pedir confirmação" desligado, todos entram
  * confirmados pelo técnico e a etapa some.
  */
+/** Partida no placar sem nenhum ponto marcado em set nenhum */
+export function partidaSemPontos(m: { sets: { rallies?: unknown[]; scoreA: number; scoreB: number }[] }): boolean {
+  return m.sets.every((g) => !g.rallies?.length && !g.scoreA && !g.scoreB);
+}
+
 export function pedeConfirmacao(jogo: Pick<Jogo, 'convocados' | 'confirmations' | 'pedirConfirmacao'>): boolean {
   const conv = jogo.convocados;
   if (!conv?.length) return false;
@@ -3522,7 +3532,7 @@ function PassoAPasso({
           estado={eEscalar}
           // Com partida no placar, o toque leva a ela; sem, abre a escalação
           onAbrir={() =>
-            jogando ? onAbrir('jogos') : outraNoPlacar ? setAvisoOutra(true) : podeEscalar ? onEscalar?.() : undefined
+            jogando && !partidaSemPontos(liveDoJogo!) ? onAbrir('jogos') : outraNoPlacar ? setAvisoOutra(true) : podeEscalar ? onEscalar?.() : undefined
           }
         />
         {avisoOutra && liveQualquer && (

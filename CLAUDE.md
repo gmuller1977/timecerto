@@ -701,6 +701,9 @@ campeonato, treino e convocação, relatório em
   aquela tela anterior"): sem o passo 1, levantador e líbero ficam no alto
   da tela de posição, e a seta volta ao jogo. Camisa muda no Editar da
   página Finalizar. Sem convocação finalizada, os dois passos de antes.
+  Partida deste jogo aberta em 0 × 0 (nenhum ponto em set nenhum,
+  `partidaSemPontos`): o Escalar (etapa, rodapé e página Finalizar) descarta
+  ela e abre a escalação; com ponto marcado, continua levando à Partida.
 - Etapa Finalizar é uma página própria (pedido do Guilherme, 14/12/2026:
   "não precisa ter mais uma tela" e a folha "parecia acima de outra tela"):
   `FinalizarConvocacaoSheet` com `pagina` mostra camisa e CPF de cada
