@@ -713,6 +713,13 @@ campeonato, treino e convocação, relatório em
   confirma ou tira. O botão "Confirmar manualmente" saiu da convocação, e
   "Adicionar atleta convidado" fica na própria página. Amador e convite do
   pro seguem com a tela `?etapa=confirmar`.
+- **"Enviar convocação" na folha** (pedido do Guilherme, 14/12/2026): com
+  "Pedir confirmação dos atletas" ligado, o botão da `ConvocacaoSheet` vira
+  "Enviar convocação": salva e abre o WhatsApp com a mensagem
+  (`textoDaConvocacao` em `LinksDoJogo`, a mesma do botão da página). O grupo
+  da nuvem é buscado ao abrir a folha (`prepararEnvioDaConvocacao`), para o
+  WhatsApp abrir no toque. Desligado, sem sessão ou na `CampeonatoPage`, fica
+  "Salvar convocação".
 - **Rodapé fixo colado na barra** (print do Guilherme, 14/12/2026): no
   profissional os rodapés fixos ficavam 2,25rem acima da barra de abas, com a
   lista aparecendo no vão. Era a marca `data-tabbar-grupo`, que o `TabLayout`

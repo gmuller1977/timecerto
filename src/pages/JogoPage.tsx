@@ -1095,6 +1095,20 @@ function Confirmados({
   const pro = useAppStore((s) => s.mode) === 'profissional';
   const editarJogo = useJogoStore((s) => s.editarJogo);
   const [convocando, setConvocando] = useState(false);
+  // Envio da convocação pela folha: o grupo da nuvem é buscado ao abrir, para
+  // o WhatsApp abrir no próprio toque (depois de um await o navegador barra)
+  const [enviarConvocacao, setEnviarConvocacao] = useState<((j: Jogo, ps: Player[]) => void) | null>(null);
+  useEffect(() => {
+    if (!convocando || !hasSavedSession() || !isCloudAvailable) return;
+    let vivo = true;
+    import('@/components/cloud/LinksDoJogo')
+      .then((m) => m.prepararEnvioDaConvocacao())
+      .then((f) => vivo && setEnviarConvocacao(() => f))
+      .catch((e) => console.warn('envio da convocação', e));
+    return () => {
+      vivo = false;
+    };
+  }, [convocando]);
   // Profissional: convocação (o técnico escolhe) ou convite (lista aberta)
   const convocacao = pro && jogo.convocados != null;
   const alternar = useJogoStore((s) => s.alternar);
@@ -1195,7 +1209,13 @@ function Confirmados({
           jogo={jogo}
           onFechar={() => setConvocando(false)}
           proximos={proximosDoCampeonato.length}
+          podeEnviar={Boolean(enviarConvocacao)}
           onSalvar={(ids, pedirConfirmacao, nosProximos) => {
+            // Pedindo confirmação: o WhatsApp abre primeiro, no toque
+            if (pedirConfirmacao && ids.length > 0 && enviarConvocacao) {
+              const conv = new Set(ids);
+              enviarConvocacao({ ...jogo, convocados: ids }, useAppStore.getState().players.filter((p) => conv.has(p.id)));
+            }
             // Campeonato (13/12/2026): a mesma convocação nos jogos seguintes
             const alvos = [jogo, ...(nosProximos ? proximosDoCampeonato : [])];
             for (const j of alvos) {
@@ -1805,10 +1825,14 @@ export function ConvocacaoSheet({
   onFechar,
   onSalvar,
   proximos = 0,
+  podeEnviar = false,
 }: {
   jogo: Pick<Jogo, 'convocados' | 'confirmations'>;
   onFechar: () => void;
   onSalvar: (ids: string[], pedirConfirmacao: boolean, nosProximos: boolean) => void;
+  /** Pedindo confirmação, o botão vira "Enviar convocação": salva e abre o
+   *  WhatsApp com a mensagem (pedido do Guilherme, 14/12/2026) */
+  podeEnviar?: boolean;
   /** Jogos seguintes do mesmo campeonato, ainda sem convocação finalizada */
   proximos?: number;
 }) {
@@ -2002,7 +2026,14 @@ export function ConvocacaoSheet({
               onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id), pedirConfirmacao, proximos > 0 && nosProximos)
             }
           >
-            Salvar convocação
+            {podeEnviar && pedirConfirmacao && marcados.size > 0 ? (
+              <>
+                <MessageCircle size={17} />
+                Enviar convocação
+              </>
+            ) : (
+              'Salvar convocação'
+            )}
           </Button>
         </div>
       </div>

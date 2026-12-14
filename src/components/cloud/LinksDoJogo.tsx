@@ -88,6 +88,26 @@ export function linkDoJogo(jogo: Jogo, group: CloudGroup, pro: boolean): string 
   return pro && jogo.remoteId ? `${groupLink(group.code)}?jogo=${jogo.remoteId}` : groupLink(group.code);
 }
 
+/**
+ * A mensagem da convocação: os convocados em ordem alfabética e o link do
+ * jogo. Usada pelo botão "Enviar convocação" e pela folha da Convocação, que
+ * salva e envia no mesmo toque (pedido do Guilherme, 14/12/2026).
+ */
+export function textoDaConvocacao(jogo: Jogo, convocados: Player[], group: CloudGroup): string {
+  const detalhes = [`📅 ${fmtData(jogo)}`, ...linhasDoLocal(jogo.place)].join('\n');
+  return `📣 *Convocação · ${group.name}*\n${detalhes}\n\n${convocados
+    .map((p) => `• ${nomeDeExibicao(p)}`)
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    .join('\n')}\n\n✅ Convocados: confirmem presença no link.\n\n👉 ${linkDoJogo(jogo, group, true)}`;
+}
+
+/** Para a folha da Convocação: o grupo da nuvem e o envio prontos */
+export async function prepararEnvioDaConvocacao(): Promise<((jogo: Jogo, convocados: Player[]) => void) | null> {
+  const g = await findActiveGroup();
+  if (!g) return null;
+  return (jogo, convocados) => shareOnWhatsApp(textoDaConvocacao(jogo, convocados, g));
+}
+
 function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup, pro = false): string {
   const dist = vagasDoJogo(jogo, players);
   const tipo = (p: Player) => dist.situacao.get(p.id)?.tipo;
@@ -355,10 +375,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                     pro && !convocacao
                       ? `📣 *Convite · ${group.name}*\n${detalhes}\n\n✅ Quer jogar? Procure seu nome no link e confirme presença.\n\n👉 ${link}`
                       : convocacao
-                      ? `📣 *Convocação · ${group.name}*\n${detalhes}\n\n${players
-                          .map((p) => `• ${nomeDeExibicao(p)}`)
-                          .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-                          .join('\n')}\n\n✅ Convocados: confirmem presença no link.\n\n👉 ${link}`
+                      ? textoDaConvocacao(jogo, players, group)
                       : `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
                   )
                 }
