@@ -721,7 +721,14 @@ campeonato, treino e convocação, relatório em
   leitura com "Editar" e "Escalar" (abre a escalação; some com partida no
   placar). O rodapé "Finalizar convocação" das outras páginas
   leva a ela. Sem rodapé na lista de etapas do pro nem com 0 convocados.
-  Encerrar fica "depois" até haver partida ou passar o horário.
+  **Encerrar saiu da lista de etapas do pro** (pedido do Guilherme,
+  14/12/2026: "essa função deve ser feita pelo finalizar jogo em partida"):
+  a página da Partida tem "Finalizar o jogo" (com partida feita ou depois do
+  horário; some com partida em andamento com ponto), com confirmação na
+  própria página, sem `window.confirm`; partida 0 × 0 aberta é descartada
+  antes. No lugar do cartão Encerrar, a etapa **"Estatísticas"**
+  (`?etapa=estatistica`): a tabela por atleta (`Estatistica`) e "Scout de
+  cada partida", cada uma abrindo o resumo.
 - Convocação: "Todos"/"Nenhum" por posição; a lista mostra a posição.
 - **Confirmar pela bolinha** (pedido do Guilherme, 14/12/2026): na página
   Convocação, "Confirmados" e "A confirmar" têm uma bolinha ao lado do nome

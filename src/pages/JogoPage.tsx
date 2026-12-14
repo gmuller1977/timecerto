@@ -307,8 +307,8 @@ function Pagina({
    * confirma — o app nunca lança diária sozinho, nem num dia esquecido.
    */
   /** `cobrar` = false: encerra sem abrir a diária (escolha na etapa Encerrar, 13/12/2026) */
-  function encerrarODia(cobrar = true) {
-    if (liveDoJogo) {
+  function encerrarODia(cobrar = true, jaConfirmado = false) {
+    if (liveDoJogo && !jaConfirmado) {
       window.alert(
         pro
           ? 'Há uma partida em andamento neste jogo. Encerre a partida antes.'
@@ -319,7 +319,7 @@ function Pagina({
     const pergunta = pro
       ? 'Encerrar este jogo? Ele sai dos links e fica em Anteriores, com times e partidas.'
       : 'Encerrar o dia? Ele sai dos links e fica em Anteriores, com os times e os jogos.';
-    if (!window.confirm(pergunta)) return;
+    if (!jaConfirmado && !window.confirm(pergunta)) return;
     editarJogo(jogo.id, { status: 'encerrado' });
     setEditando(false);
     if (jogo.cobraDiaria === false || !cobrar) return;
@@ -737,7 +737,7 @@ function Pagina({
           avisoPublicar={avisoPublicar}
           onPublicar={publicarEMandar}
           onComecar={(a, b) => comecarPartida(a, b)}
-          onEncerrar={(cobrar) => encerrarODia(cobrar)}
+          onEncerrar={(cobrar, jaConfirmado) => encerrarODia(cobrar, jaConfirmado)}
           navigate={navigate}
         />}
         {barraDoRodape}
@@ -947,7 +947,7 @@ function Pagina({
           avisoPublicar={avisoPublicar}
           onPublicar={publicarEMandar}
           onComecar={(a, b) => comecarPartida(a, b)}
-          onEncerrar={(cobrar) => encerrarODia(cobrar)}
+          onEncerrar={(cobrar, jaConfirmado) => encerrarODia(cobrar, jaConfirmado)}
           navigate={navigate}
         />
       )}
@@ -2649,8 +2649,8 @@ function FinalizarConvocacaoSheet({
  * Lista de presença (pedido do Guilherme, 13/12/2026). Os times no WhatsApp
  * ficam dentro do Sorteio (mesmo pedido).
  */
-export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'confirmacoes' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar';
-const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'confirmacoes', 'sorteio', 'finalizar', 'jogos', 'encerrar'];
+export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'confirmacoes' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar' | 'estatistica';
+const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'confirmacoes', 'sorteio', 'finalizar', 'jogos', 'encerrar', 'estatistica'];
 export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   editar: 'Editar jogo',
   lista: 'Lista de presença',
@@ -2660,6 +2660,7 @@ export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   finalizar: 'Finalizar convocação',
   jogos: 'Jogos do dia',
   encerrar: 'Encerrar o dia',
+  estatistica: 'Estatísticas',
 };
 /*
  * Profissional (pedido do Guilherme, 13/12/2026: "as mesmas mudanças da agenda
@@ -2982,7 +2983,7 @@ function PassoAPasso({
   avisoPublicar: string | null;
   onPublicar: () => void;
   onComecar: (ia?: number, ib?: number) => void;
-  onEncerrar: (cobrar: boolean) => void;
+  onEncerrar: (cobrar: boolean, jaConfirmado?: boolean) => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const s = jogo.sorteio;
@@ -3006,6 +3007,8 @@ function PassoAPasso({
   }
   const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
   const [comEstatistica, setComEstatistica] = useState(false);
+  const [confirmarFim, setConfirmarFim] = useState(false);
+  const jaComecouPro = new Date(`${jogo.date}T${jogo.time}`).getTime() <= Date.now();
   const [novoJogo, setNovoJogo] = useState(false);
   // Toque num jogo finalizado: ver o resumo ou reabrir (pedido do Guilherme, 13/12/2026)
   const [partidaTocada, setPartidaTocada] = useState<{ m: Match; n: number } | null>(null);
@@ -3421,6 +3424,37 @@ function PassoAPasso({
             )}
           </>
         )}
+        {/* Encerrar saiu da lista de etapas do pro: o jogo termina aqui, na Partida
+            (Guilherme, 14/12/2026: "essa função deve ser feita pelo finalizar jogo em partida") */}
+        {pro && !jogandoComPonto && (partidas.length > 0 || jaComecouPro) &&
+          (confirmarFim ? (
+            <div className="flex flex-col gap-2 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-3">
+              <p className="text-sm leading-relaxed text-ink-200">
+                Finalizar o jogo tira ele dos links e guarda as partidas em Anteriores.
+              </p>
+              <div className="flex gap-2">
+                <Button variant="secondary" className="flex-1" onClick={() => setConfirmarFim(false)}>
+                  Voltar
+                </Button>
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    // A confirmação é esta caixa; partida em 0 × 0 sai antes
+                    if (jogando) useMatchStore.getState().discardMatch();
+                    onEncerrar(false, true);
+                  }}
+                >
+                  <Flag size={17} />
+                  Finalizar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button size="lg" variant="secondary" className="w-full" onClick={() => setConfirmarFim(true)}>
+              <Flag size={17} />
+              Finalizar o jogo
+            </Button>
+          ))}
         {partidaTocada && (
           <FolhaPartidaFinalizada
             partida={partidaTocada.m}
@@ -3451,6 +3485,35 @@ function PassoAPasso({
           )}
         </div>
         {comEstatistica && <Estatistica jogo={jogo} partidas={partidas} players={allPlayers} />}
+      </div>
+    );
+
+  // Estatísticas do jogo (pro, 14/12/2026): no lugar do Encerrar na lista de etapas
+  if (etapa === 'estatistica')
+    return (
+      <div className="mt-2 flex flex-col gap-3">
+        <Estatistica jogo={jogo} partidas={partidas} players={allPlayers} />
+        {partidas.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">Scout de cada partida</p>
+            {partidas.map((m, i) => {
+              const [a, b] = placarDaPartida(m);
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => navigate(`/partida/${m.id}`)}
+                  className="flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-left text-sm"
+                >
+                  <BarChart3 size={16} className="shrink-0 text-brand-400" />
+                  <span className="min-w-0 flex-1 truncate text-ink-100">
+                    {i + 1}ª partida · {m.teams[0].name} {a} × {b} {m.teams[1].name}
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-400">Ver o resumo</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     );
 
@@ -3529,7 +3592,6 @@ function PassoAPasso({
       : partidas.length
         ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · resultados e estatística`
         : 'O placar abre depois de escalar';
-    const jaComecou = new Date(`${jogo.date}T${jogo.time}`).getTime() <= Date.now();
     let n = 0;
     return (
       <div className="mt-4 flex flex-col gap-2">
@@ -3594,18 +3656,18 @@ function PassoAPasso({
           estado={ePartidas}
           onAbrir={() => (podeComecar && !partidas.length ? comecarPartida() : onAbrir('jogos'))}
         />
+        {/* Encerrar virou "Finalizar o jogo" dentro da Partida; aqui, as estatísticas
+            (pedido do Guilherme, 14/12/2026) */}
         <Etapa
           n={++n}
-          titulo="Encerrar o jogo"
-          // Só acende depois de uma partida ou do horário do jogo (jornada do
-          // técnico, 14/12/2026: aceso desde a criação, parecia o próximo passo)
+          titulo="Estatísticas"
           resumo={
-            jaTeveJogo || jaComecou
-              ? 'Tira o jogo dos links e guarda em Anteriores'
-              : 'Depois da partida ou do horário do jogo'
+            partidas.length
+              ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · por atleta e scout`
+              : 'Depois da primeira partida'
           }
-          estado={jogando ? 'depois' : jaTeveJogo ? 'agora' : jaComecou ? 'opcional' : 'depois'}
-          onAbrir={() => onAbrir('encerrar')}
+          estado={partidas.length ? 'agora' : 'depois'}
+          onAbrir={() => onAbrir('estatistica')}
         />
       </div>
     );
