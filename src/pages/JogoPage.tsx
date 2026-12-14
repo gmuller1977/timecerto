@@ -62,6 +62,8 @@ import { cn, formatBRL, initials } from '@/lib/utils';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { Jogo, Match, Player, SportId } from '@/types';
 import { LocalComMapa } from '@/components/jogo/CampoLocal';
+import { comecarComEscalacao, escalacaoValida } from '@/lib/escalacaoDoJogo';
+import { useProStore } from '@/store/useProStore';
 
 // A parte dos links traz o Supabase: só para quem tem sessão salva
 const LinksDoJogo = lazy(() =>
@@ -2981,6 +2983,17 @@ function PassoAPasso({
   const liveQualquer = useMatchStore((st) => st.live);
   const outraNoPlacar = Boolean(liveQualquer) && !jogando;
   const [avisoOutra, setAvisoOutra] = useState(false);
+  // Escalação salva (14/12/2026): o Escalar salva, a Partida começa com ela
+  useProStore((st) => st.escalacoes?.[jogo.id]);
+  const escalacao = pro ? escalacaoValida(jogo) : undefined;
+  const jogandoComPonto = jogando && !partidaSemPontos(liveDoJogo!);
+  const podeComecar = Boolean(escalacao) && !soConsulta && !outraNoPlacar && !jogandoComPonto && jogo.status === 'aberto';
+  function comecarPartida() {
+    if (!escalacao || !podeComecar) return;
+    if (jogando) useMatchStore.getState().discardMatch();
+    comecarComEscalacao(escalacao, jogo);
+    navigate('/placar');
+  }
   const comWhatsapp = podePublicar || Boolean(jogo.timesPublicados);
   const [comEstatistica, setComEstatistica] = useState(false);
   const [novoJogo, setNovoJogo] = useState(false);
@@ -3373,7 +3386,19 @@ function PassoAPasso({
           </Button>
         )}
         {/* Profissional: cada partida começa pela escalação */}
-        {!liveDoJogo && pro && (
+        {pro && podeComecar && (
+          <>
+            <Button size="lg" className="w-full" onClick={comecarPartida}>
+              <PlayCircle size={19} />
+              {partidas.length ? 'Começar outra partida' : 'Começar partida'}
+            </Button>
+            <Button size="lg" variant="secondary" className="w-full" disabled={!podeEscalar} onClick={onEscalar}>
+              <ClipboardList size={19} />
+              Mudar a escalação
+            </Button>
+          </>
+        )}
+        {!liveDoJogo && pro && !podeComecar && (
           <>
             <Button size="lg" className="w-full" disabled={!podeEscalar} onClick={onEscalar}>
               <ClipboardList size={19} />
@@ -3461,7 +3486,9 @@ function PassoAPasso({
     const travadaPelaConvocacao = convocacao && !finalizada;
     const eEscalar: EstadoDaEtapa = travadaPelaConvocacao
       ? 'depois'
-      : jogando
+      : escalacao && !jogandoComPonto
+        ? 'feito'
+        : jogando
         ? 'feito'
         : partidas.length
           ? 'opcional'
@@ -3470,6 +3497,8 @@ function PassoAPasso({
       ? 'Depois de finalizar a convocação'
       : soConsulta
         ? 'Plano vencido: só consulta'
+        : escalacao && !jogandoComPonto
+          ? 'Escalação salva · toque para mudar'
         : jogando
           ? 'Time em quadra'
           : outraNoPlacar
@@ -3479,8 +3508,13 @@ function PassoAPasso({
             : jogo.convocacaoFinal
               ? 'Levantador, líbero e quem saca'
               : 'Camisa, levantador, líbero e quem saca';
-    const ePartidas: EstadoDaEtapa = jogando ? 'agora' : partidas.length ? 'feito' : 'depois';
-    const resumoPartidas = jogando
+    const ePartidas: EstadoDaEtapa =
+      jogandoComPonto || (podeComecar && !partidas.length) ? 'agora' : jogando ? 'agora' : partidas.length ? 'feito' : 'depois';
+    const resumoPartidas = jogandoComPonto
+      ? `Em andamento: ${placarAoVivo}`
+      : podeComecar && !partidas.length
+        ? 'Escalação pronta: toque para começar'
+        : jogando
       ? `Em andamento: ${placarAoVivo}`
       : partidas.length
         ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · resultados e estatística`
@@ -3532,7 +3566,7 @@ function PassoAPasso({
           estado={eEscalar}
           // Com partida no placar, o toque leva a ela; sem, abre a escalação
           onAbrir={() =>
-            jogando && !partidaSemPontos(liveDoJogo!) ? onAbrir('jogos') : outraNoPlacar ? setAvisoOutra(true) : podeEscalar ? onEscalar?.() : undefined
+            jogandoComPonto ? onAbrir('jogos') : outraNoPlacar ? setAvisoOutra(true) : podeEscalar ? onEscalar?.() : undefined
           }
         />
         {avisoOutra && liveQualquer && (
@@ -3542,7 +3576,14 @@ function PassoAPasso({
             navigate={navigate}
           />
         )}
-        <Etapa n={++n} titulo={tituloDaEtapa('jogos', true, convocacao)} resumo={resumoPartidas} estado={ePartidas} onAbrir={() => onAbrir('jogos')} />
+        {/* Com a escalação salva e nenhuma partida, o toque na Partida já começa (Guilherme, 14/12/2026) */}
+        <Etapa
+          n={++n}
+          titulo={tituloDaEtapa('jogos', true, convocacao)}
+          resumo={resumoPartidas}
+          estado={ePartidas}
+          onAbrir={() => (podeComecar && !partidas.length ? comecarPartida() : onAbrir('jogos'))}
+        />
         <Etapa
           n={++n}
           titulo="Encerrar o jogo"

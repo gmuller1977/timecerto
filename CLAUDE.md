@@ -704,6 +704,15 @@ campeonato, treino e convocação, relatório em
   Partida deste jogo aberta em 0 × 0 (nenhum ponto em set nenhum,
   `partidaSemPontos`): o Escalar (etapa, rodapé e página Finalizar) descarta
   ela e abre a escalação; com ponto marcado, continua levando à Partida.
+  **Escalar só salva** (pedido do Guilherme, 14/12/2026: "trocar botão por
+  salvar escalação… partida é iniciada pelo botão dentro da agenda"): na
+  escalação direta o botão é "Salvar escalação", que guarda a escalação do
+  jogo (`useProStore.escalacoes[jogoId]`, só no aparelho) e volta às etapas;
+  reabrir o Escalar traz a salva. A etapa Partida diz "Escalação pronta:
+  toque para começar" e o toque começa a partida com ela
+  (`lib/escalacaoDoJogo.ts`: `escalacaoValida` exige 6 em quadra e todos da
+  convocação finalizada; `comecarComEscalacao`); na página da Partida,
+  "Começar partida"/"Começar outra partida" e "Mudar a escalação".
 - Etapa Finalizar é uma página própria (pedido do Guilherme, 14/12/2026:
   "não precisa ter mais uma tela" e a folha "parecia acima de outra tela"):
   `FinalizarConvocacaoSheet` com `pagina` mostra camisa e CPF de cada

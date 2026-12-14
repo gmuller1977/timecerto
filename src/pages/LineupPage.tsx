@@ -11,6 +11,7 @@ import {
   CircleDot,
   PlayCircle,
   RotateCw,
+  Save,
   Wand2,
   X,
 } from 'lucide-react';
@@ -126,7 +127,12 @@ function LineupEditor() {
       }),
     ),
   );
-  const [adversarioSaca, setAdversarioSaca] = useState(false);
+  // Escalação já salva deste jogo (14/12/2026): reabre como foi deixada
+  const [salvaDoJogo] = useState(() =>
+    direto && doJogo?.jogoId ? useProStore.getState().escalacoes?.[doJogo.jogoId] : undefined,
+  );
+  const base = salvaDoJogo ?? saved;
+  const [adversarioSaca, setAdversarioSaca] = useState(salvaDoJogo?.adversarioSaca ?? false);
   const volleyPlayers = elenco.filter((p) => convocados.has(p.id));
   const cores = useCoresDasPosicoes();
 
@@ -135,25 +141,26 @@ function LineupEditor() {
     const ok = (id?: string) =>
       id !== undefined && volleyPlayers.some((p) => p.id === id);
     const court: Court = {};
-    for (const [pos, id] of Object.entries(saved?.court ?? {})) {
+    for (const [pos, id] of Object.entries(base?.court ?? {})) {
       if (ok(id)) court[Number(pos) as CourtPosition] = id;
     }
     return {
       court,
-      liberoId: ok(saved?.liberoId) ? saved?.liberoId : undefined,
+      liberoId: ok(base?.liberoId) ? base?.liberoId : undefined,
     };
   });
 
-  const [system, setSystem] = useState<RotationSystem>(saved?.system ?? '5x1');
-  const [teamName, setTeamName] = useState(saved?.teamName ?? 'Meu time');
-  const [color, setColor] = useState<TeamColor>(saved?.color ?? 'verde');
+  const [system, setSystem] = useState<RotationSystem>(base?.system ?? '5x1');
+  const [teamName, setTeamName] = useState(base?.teamName ?? 'Meu time');
+  const [color, setColor] = useState<TeamColor>(base?.color ?? 'verde');
   // Tabela do campeonato (056): o adversário do jogo já vem escrito
   const [awayName, setAwayName] = useState(() => {
+    if (salvaDoJogo?.awayName) return salvaDoJogo.awayName;
     const j = doJogo?.jogoId ? useJogoStore.getState().jogos.find((x) => x.id === doJogo.jogoId) : undefined;
     return j?.adversario?.slice(0, 40) || 'Adversário';
   });
   const [awayColor, setAwayColor] = useState<TeamColor>(
-    saved?.color === 'azul' ? 'vermelho' : 'azul',
+    salvaDoJogo?.awayColor ?? (base?.color === 'azul' ? 'vermelho' : 'azul'),
   );
   const [court, setCourt] = useState<Court>(initial.court);
   // Líbero: o salvo, ou quem é líbero no cadastro (11/12/2026)
@@ -163,7 +170,7 @@ function LineupEditor() {
   // O levantador do jogo (pedido do Guilherme em 08/10/2026): o salvo, ou quem
   // é levantador no cadastro
   const [levantadorId, setLevantadorId] = useState<string | undefined>(() => {
-    const salvo = saved?.levantadorId;
+    const salvo = base?.levantadorId;
     if (salvo && volleyPlayers.some((p) => p.id === salvo)) return salvo;
     return volleyPlayers.find((p) => p.positions.volei === 'levantador')?.id;
   });
@@ -337,6 +344,34 @@ function LineupEditor() {
         'volei',
       ),
     );
+  }
+
+  // Direto da convocação: o botão salva a escalação; a partida começa na etapa Partida
+  const salvarEscalacao = useProStore((s) => s.salvarEscalacao);
+  function handleSalvar() {
+    if (!doJogo?.jogoId) return;
+    const nums = Object.fromEntries(
+      [...convocados].flatMap((id) => {
+        const n = numeroDe(id);
+        return n !== undefined ? [[id, n]] : [];
+      }),
+    );
+    saveLineup({ ...lineup, id: uid(), convocados: [...convocados], numeros: nums, levantadorId });
+    salvarEscalacao(doJogo.jogoId, {
+      teamName: teamName.trim() || 'Meu time',
+      color,
+      awayName: awayName.trim() || 'Adversário',
+      awayColor,
+      system,
+      court,
+      liberoId,
+      levantadorId,
+      banco: bench,
+      numeros: nums,
+      adversarioSaca,
+      salvaEm: new Date().toISOString(),
+    });
+    navigate(`/jogo/${doJogo.jogoId}`, { replace: true });
   }
 
   function handleStart() {
@@ -825,10 +860,17 @@ function LineupEditor() {
                   Voltar
                 </Button>
               )}
-              <Button size="lg" className="flex-1" disabled={blocked} onClick={handleStart}>
-                <PlayCircle size={19} strokeWidth={2.5} />
-                {blocked ? 'Complete a escalação' : 'Começar partida'}
-              </Button>
+              {direto ? (
+                <Button size="lg" className="flex-1" disabled={blocked} onClick={handleSalvar}>
+                  <Save size={19} strokeWidth={2.5} />
+                  {blocked ? 'Complete a escalação' : 'Salvar escalação'}
+                </Button>
+              ) : (
+                <Button size="lg" className="flex-1" disabled={blocked} onClick={handleStart}>
+                  <PlayCircle size={19} strokeWidth={2.5} />
+                  {blocked ? 'Complete a escalação' : 'Começar partida'}
+                </Button>
+              )}
             </div>
           )}
         </div>
