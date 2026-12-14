@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Trophy, Users } from 'lucide-react';
 import { ConvocacaoSheet } from '@/pages/JogoPage';
 import { useAppStore } from '@/store/useAppStore';
@@ -50,8 +50,10 @@ export function CampeonatoPage() {
   const jogos = useJogoStore((s) => s.jogos);
   const premium = usePremium();
 
-  const [nome, setNome] = useState('');
-  const [entrada, setEntrada] = useState<'convocacao' | 'convite'>('convocacao');
+  // Vem do "Novo jogo" com o tipo Campeonato: traz o nome e a convocação/convite já escolhidos
+  const vindo = (useLocation().state ?? {}) as { nome?: string; entrada?: 'convocacao' | 'convite' };
+  const [nome, setNome] = useState(vindo.nome ?? '');
+  const [entrada, setEntrada] = useState<'convocacao' | 'convite'>(vindo.entrada ?? 'convocacao');
   const [seq, setSeq] = useState(1);
   const [linhas, setLinhas] = useState<Linha[]>(() => {
     const ultimo = jogos[0];

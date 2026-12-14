@@ -1,6 +1,8 @@
 import { somarDias } from '@/lib/financeiro';
 import { CampoData, CampoDataHora, CampoHorario } from '@/components/ui/Seletores';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Trophy } from 'lucide-react';
 import { usePlano } from '@/store/usePlano';
 import { promoverEmPadrao, usaPromocao, type PromocaoDoGrupo } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO, type TipoDeJogo } from '@/types';
@@ -32,6 +34,7 @@ export function FormJogo({
   onCancel?: () => void;
 }) {
   const sportDoApp = useAppStore((s) => s.sport);
+  const navigate = useNavigate();
   // No time (fase 2): o esporte é o vôlei, e o jogo é amistoso ou campeonato
   const pro = (useAppStore((s) => s.mode) ?? 'amador') === 'profissional';
   const [competicao, setCompeticao] = useState<TipoDeJogo>(jogo?.competicao ?? 'amistoso');
@@ -255,6 +258,21 @@ export function FormJogo({
               </button>
             ))}
           </div>
+          {/* Tabela do campeonato dentro do tipo Campeonato (Guilherme, 13/12/2026:
+              "deveria aparecer dentro do quadro que é campeonato e não fora") */}
+          {competicao === 'campeonato' && !jogo && (
+            <button
+              type="button"
+              onClick={() => navigate('/profissional/campeonato/novo', { state: { nome: campeonato.trim(), entrada } })}
+              className="mt-3 flex w-full items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/5 px-3 py-3 text-left active:bg-amber-400/10"
+            >
+              <Trophy size={20} className="shrink-0 text-amber-300" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-amber-200">Montar a tabela do campeonato</span>
+                <span className="block text-xs text-ink-400">Vários jogos de uma vez, cada um com adversário, data e local</span>
+              </span>
+            </button>
+          )}
           {competicao === 'campeonato' && (
             <label className="mt-3 block">
               <span className="text-xs font-medium text-ink-400">Nome do campeonato</span>

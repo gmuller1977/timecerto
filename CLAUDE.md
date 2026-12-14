@@ -635,8 +635,11 @@ ele. Migração 056: `events.campeonato` (até 60) e `events.adversario` (até
 40), e `salvar_jogos` com as duas. Sem a 056, a leitura cai para as colunas
 da 053 (42703) e o envio só ignora os campos.
 
-- Na Agenda do profissional, "Tabela do campeonato" embaixo do "Novo jogo"
-  abre `/profissional/campeonato/novo` (`CampeonatoPage`): nome do
+- No "Novo jogo" do profissional, ao escolher o tipo Campeonato, o cartão
+  "Montar a tabela do campeonato" (dentro do formulário, pedido do Guilherme
+  em 13/12/2026; antes era um botão solto na Agenda) abre
+  `/profissional/campeonato/novo` (`CampeonatoPage`, que recebe o nome e
+  Convocação/Convite já escolhidos pelo `state`): nome do
   campeonato, Convocação/Convite (vale para todos) e as linhas
   (adversário, data, horário, local); "Adicionar jogo" repete horário e
   local e põe a data uma semana depois. "Criar N jogos" cria cada linha como

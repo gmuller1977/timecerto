@@ -7,7 +7,7 @@ import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { PartidasPeloLink } from '@/components/scout/PartidasPeloLink';
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, ChevronDown, ChevronRight, History, MapPin, Radio, Swords, Trophy, X } from 'lucide-react';
+import { CalendarPlus, ChevronDown, ChevronRight, History, MapPin, Radio, Swords, X } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useJogoStore } from '@/store/useJogoStore';
@@ -197,17 +197,6 @@ export function JogosPage() {
             <CalendarPlus size={19} />
             {pro ? 'Novo jogo' : 'Novo dia de jogo'}
           </Button>
-          {/* Tabela do campeonato (13/12/2026): vários jogos de uma vez, cada um com adversário */}
-          {pro && (
-            <button
-              disabled={soConsulta}
-              onClick={() => navigate('/profissional/campeonato/novo')}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink-800 text-sm font-medium whitespace-nowrap text-ink-200 active:bg-ink-900 disabled:opacity-40"
-            >
-              <Trophy size={16} className="shrink-0 text-amber-300" />
-              Tabela do campeonato
-            </button>
-          )}
           {/* No time não há partida direta: o jogo é escalado */}
           {/* Partida rápida embaixo, menor: lado a lado com o principal estourava os 390 px */}
           {!pro && (
