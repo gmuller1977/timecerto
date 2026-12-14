@@ -1,19 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { useAppStore } from '@/store/useAppStore';
-import { camposDoPro, comoPro } from '@/lib/pro';
+import { comoPro } from '@/lib/pro';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Radio, Send, UserPlus } from 'lucide-react';
 import { avisoDeLimite } from '@/lib/plano';
 import { usePremium } from '@/store/usePlano';
 import { Button } from '@/components/ui/Button';
-import { ProPlayerSheet } from '@/components/pro/ProPlayerSheet';
 import { useMatchStore } from '@/store/useMatchStore';
 import { AGE_GROUP_LABEL, NAIPE_LABEL, ageOn, bodyLine, linhaDePosicoes } from '@/lib/pro';
-import type { ProPlayer } from '@/types';
 import { initials } from '@/lib/utils';
 import { nomeDeExibicao } from '@/lib/nome';
+import { formatarNota, notasDoElenco } from '@/lib/habilidades';
 
 export function ProPlayersPage() {
   const navigate = useNavigate();
@@ -26,6 +25,13 @@ export function ProPlayersPage() {
   const updatePlayerUnico = useAppStore((s) => s.updatePlayer);
   const removePlayer = useAppStore((s) => s.removePlayer);
   const live = useMatchStore((s) => s.live);
+  const matches = useMatchStore((s) => s.matches);
+  // Nota geral de cada atleta: avaliação do técnico + scout dos jogos do time
+  const notas = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const [id, n] of notasDoElenco(cadastro.filter((p) => !p.pending), matches)) if (n.geral != null) out.set(id, n.geral);
+    return out;
+  }, [cadastro, matches]);
   // Plano grátis: até 20 atletas no time (migração 022). O banco recusaria o
   // 21º e a sincronização do elenco travaria; a tela avisa antes
   const premium = usePremium();
@@ -40,8 +46,8 @@ export function ProPlayersPage() {
     if (window.confirm(`Recusar o cadastro de ${nome}?`)) removePlayer(id);
   }
 
-  // null = fechado · atleta = edição. O novo atleta tem tela própria (11/12/2026)
-  const [editing, setEditing] = useState<ProPlayer | null>(null);
+  // Tocar no atleta abre a ficha (habilidades e dados, 14/12/2026); o novo
+  // atleta tem tela própria (11/12/2026)
 
   function novoAtleta() {
     const aviso = avisoDeLimite(premium, players.length);
@@ -157,7 +163,7 @@ export function ProPlayersPage() {
           return (
             <button
               key={p.id}
-              onClick={() => setEditing(p)}
+              onClick={() => navigate(`/profissional/atletas/${p.id}`)}
               className="flex w-full items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-3 py-3 text-left active:scale-[0.99]"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-sm font-bold text-brand-200">
@@ -171,11 +177,21 @@ export function ProPlayersPage() {
                   {details.join(' · ') || 'Sem detalhes — toque para completar'}
                 </span>
               </span>
-              <span className="shrink-0 text-right text-[11px] leading-tight text-ink-500">
-                {AGE_GROUP_LABEL[p.ageGroup]}
-                <br />
-                {NAIPE_LABEL[p.naipe]}
-              </span>
+              {/* Nota geral da ficha de habilidades (14/12/2026); sem nota, a categoria de antes */}
+              {notas.get(p.id) != null ? (
+                <span className="shrink-0 text-center">
+                  <span className="block text-lg leading-none font-bold text-ink-50 tabular-nums">
+                    {formatarNota(notas.get(p.id)!)}
+                  </span>
+                  <span className="block text-[10px] text-ink-500">nota</span>
+                </span>
+              ) : (
+                <span className="shrink-0 text-right text-[11px] leading-tight text-ink-500">
+                  {AGE_GROUP_LABEL[p.ageGroup]}
+                  <br />
+                  {NAIPE_LABEL[p.naipe]}
+                </span>
+              )}
             </button>
           );
         })}
@@ -196,26 +212,6 @@ export function ProPlayersPage() {
         </div>
       )}
 
-      {editing && (
-        <ProPlayerSheet
-          player={editing}
-          doTime={time ? { ageGroup: time.ageGroup ?? null, naipe: time.naipe ?? null } : undefined}
-          defaults={{
-            // O filtro da tela manda; sem filtro, o padrão do time (migração 024)
-            ageGroup: time?.ageGroup ?? null,
-            naipe: time?.naipe ?? null,
-          }}
-          onClose={() => setEditing(null)}
-          onSave={(draft) => {
-            updatePlayerUnico(editing.id, camposDoPro(draft, cadastro.find((p) => p.id === editing.id)));
-            setEditing(null);
-          }}
-          onDelete={() => {
-            removePlayer(editing.id);
-            setEditing(null);
-          }}
-        />
-      )}
     </div>
   );
 }

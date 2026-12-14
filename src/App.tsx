@@ -15,6 +15,8 @@ import { RosterPage } from '@/pages/RosterPage';
 import { LineupPage } from '@/pages/LineupPage';
 import { ProPlayersPage } from '@/pages/ProPlayersPage';
 import { ProNovoAtletaPage } from '@/pages/ProNovoAtletaPage';
+import { ProAtletaPage } from '@/pages/ProAtletaPage';
+import { ProAvaliarAtletaPage } from '@/pages/ProAvaliarAtletaPage';
 import { CampeonatoPage } from '@/pages/CampeonatoPage';
 import { NovoAtletaPage } from '@/pages/NovoAtletaPage';
 import { DrawPage } from '@/pages/DrawPage';
@@ -190,6 +192,9 @@ export default function App() {
               <Route path="/profissional/jogo" element={<JogosPage />} />
               <Route path="/profissional" element={<ElencoDoTime />} />
               <Route path="/profissional/atletas/novo" element={<NovoAtletaDoTime />} />
+              {/* Ficha do atleta: habilidades (avaliação do técnico + scout) e dados (14/12/2026) */}
+              <Route path="/profissional/atletas/:id" element={<ProAtletaPage />} />
+              <Route path="/profissional/atletas/:id/avaliar" element={<ProAvaliarAtletaPage />} />
               {/* Só o profissional; no amador leva ao Jogo */}
               <Route path="/convites" element={<InvitePage />} />
               <Route path="/jogo/:id" element={<JogoPage />} />

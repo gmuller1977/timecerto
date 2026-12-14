@@ -72,6 +72,11 @@ export interface Player {
   numero?: number;
   /** CPF, só dígitos (migração 053). Só o administrador vê; nunca vai aos links */
   cpf?: string;
+  /**
+   * Profissional (migração 061): as avaliações do técnico, à mão, de tempos em
+   * tempos. A ficha de habilidades junta com o scout dos jogos (lib/habilidades.ts)
+   */
+  avaliacoes?: Avaliacao[];
   /** Token do link pessoal do atleta — vem do banco, nunca nasce no aparelho */
   inviteToken?: string;
   /**
@@ -87,6 +92,18 @@ export interface Player {
   updatedAt?: string;
   /** O `updatedAt` que já está na nuvem. Diferente = edição ainda não enviada */
   enviadoEm?: string;
+}
+
+/** Fundamentos da ficha de habilidades (profissional) */
+export type Fundamento = 'saque' | 'recepcao' | 'levantamento' | 'ataque' | 'bloqueio' | 'defesa' | 'erros';
+
+/** Uma avaliação do técnico (treinos): nota de 1 a 5 por fundamento */
+export interface Avaliacao {
+  id: string;
+  /** ISO */
+  em: string;
+  notas: Partial<Record<Fundamento, number>>;
+  obs?: string;
 }
 
 /** Jogador excluído aqui, esperando a marca de exclusão chegar à nuvem */

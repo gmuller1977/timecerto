@@ -38,6 +38,7 @@ import type { CourtPosition, Lineup, MatchTeam, RotationSystem, TeamColor } from
 import { cn, initials, uid } from '@/lib/utils';
 import { nomeCurto, posicaoDaCor, siglaDa, useCoresDasPosicoes } from '@/lib/posicoes';
 import { nomeDeExibicao } from '@/lib/nome';
+import { FUNDAMENTO_CHAVE, LABEL_DO_FUNDAMENTO, formatarNota, notasDoElenco } from '@/lib/habilidades';
 
 const COLORS: TeamColor[] = [
   'verde', 'azul', 'vermelho', 'amarelo', 'preto', 'branco', 'laranja', 'roxo',
@@ -73,6 +74,10 @@ function LineupEditor() {
   );
   const elenco = players;
   const scope = 'Todo o elenco';
+  // Ficha de habilidades (14/12/2026): a nota de cada atleta ajuda a escolher
+  // quem vai para cada posição. Só mostra e ordena; não escala sozinho
+  const partidas = useMatchStore((s) => s.matches);
+  const notas = useMemo(() => notasDoElenco(players, partidas), [players, partidas]);
 
   /*
    * Duas telas (pedido do Guilherme em 08/10/2026): no passo 1, quem joga e
@@ -901,8 +906,11 @@ function LineupEditor() {
               // Primeiro quem é da função da posição, depois os outros
               const esperada = funcaoEsperada(picking);
               const lista = volleyPlayers.filter((p) => p.id !== liberoId);
-              const daFuncao = esperada ? lista.filter((p) => p.positions.volei === esperada.id) : [];
-              const outros = lista.filter((p) => !daFuncao.includes(p));
+              // Dentro de cada grupo, a maior nota primeiro (sem nota, no fim)
+              const pelaNota = (a: (typeof lista)[number], b: (typeof lista)[number]) =>
+                (notas.get(b.id)?.geral ?? -1) - (notas.get(a.id)?.geral ?? -1);
+              const daFuncao = esperada ? lista.filter((p) => p.positions.volei === esperada.id).sort(pelaNota) : [];
+              const outros = lista.filter((p) => !daFuncao.includes(p)).sort(pelaNota);
               const item = (p: (typeof lista)[number]) => {
                 const already = onCourt.includes(p.id);
                 const { cor, sigla, numero } = infoDe(p.id);
@@ -936,11 +944,20 @@ function LineupEditor() {
                       <span className={cn('block truncate text-[15px] font-semibold', cor ? 'text-white' : 'text-ink-50')}>
                         {numero !== undefined ? `${numero} · ${p.name}` : p.name}
                       </span>
-                      {already && (
-                        <span className={cn('block text-[11px]', cor ? 'text-white/85' : 'text-ink-500')}>
-                          em quadra
-                        </span>
-                      )}
+                      {(() => {
+                        const n = notas.get(p.id);
+                        const chave = FUNDAMENTO_CHAVE[esperada?.id ?? p.positions.volei ?? ''];
+                        const partes = [
+                          already && 'em quadra',
+                          n?.geral != null && `nota ${formatarNota(n.geral)}`,
+                          chave && n?.por[chave] != null && `${LABEL_DO_FUNDAMENTO[chave].toLowerCase()} ${formatarNota(n.por[chave]!)}`,
+                        ].filter(Boolean);
+                        return partes.length ? (
+                          <span className={cn('block text-[11px]', cor ? 'text-white/85' : 'text-ink-500')}>
+                            {partes.join(' · ')}
+                          </span>
+                        ) : null;
+                      })()}
                     </button>
                     <select
                       value={p.positions.volei ?? ''}

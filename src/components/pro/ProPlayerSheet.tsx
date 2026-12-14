@@ -24,6 +24,8 @@ interface Props {
   comoTela?: boolean;
   /** Na tela, entre o título e o formulário (o link de cadastro) */
   topo?: React.ReactNode;
+  /** Dentro da ficha do atleta (aba Dados, 14/12/2026): tela sem o próprio cabeçalho */
+  embutido?: boolean;
 }
 
 /** Aceita "1,85", "1.85" ou "185" — quem digita altura pensa nos dois */
@@ -52,7 +54,8 @@ const pill = (active: boolean) =>
       : 'border-ink-800 bg-ink-950 text-ink-400',
   );
 
-export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onClose, comoTela, topo }: Props) {
+export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onClose, comoTela: tela, topo, embutido }: Props) {
+  const comoTela = tela || embutido;
   const [name, setName] = useState(player?.name ?? '');
   const [nickname, setNickname] = useState(player?.nickname ?? '');
   const [birthDate, setBirthDate] = useState(player?.birthDate ?? '');
@@ -136,11 +139,13 @@ export function ProPlayerSheet({ player, defaults, doTime, onSave, onDelete, onC
       <div
         className={
           comoTela
-            ? 'mx-auto w-full max-w-lg px-4 pb-10 md:max-w-2xl md:px-8'
+            ? embutido
+              ? 'w-full pb-10'
+              : 'mx-auto w-full max-w-lg px-4 pb-10 md:max-w-2xl md:px-8'
             : 'safe-bottom relative max-h-[92vh] overflow-y-auto rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6'
         }
       >
-        {comoTela ? (
+        {embutido ? null : comoTela ? (
           <header className="safe-top flex items-center gap-3 pt-6 pb-4">
             <button onClick={onClose} className="toque -ml-1 p-1 text-ink-400" aria-label="Voltar para Atletas">
               <ArrowLeft size={22} />
