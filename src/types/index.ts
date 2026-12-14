@@ -160,6 +160,8 @@ export interface Jogo {
   campeonato?: string | null;
   /** Profissional: nome do adversário do amistoso ou do campeonato (migração 056) */
   adversario?: string | null;
+  /** Convocação pede confirmação dos atletas (migração 060); nulo = deduzir */
+  pedirConfirmacao?: boolean | null;
   /**
    * "Finalizar convocação" (11/12/2026): quando, e o nº da camisa de cada
    * convocado neste jogo, por id LOCAL. Mexer na convocação desfaz.

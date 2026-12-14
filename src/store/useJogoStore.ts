@@ -34,6 +34,7 @@ type EdicaoDoJogo = Partial<
     | 'campeonato'
     | 'adversario'
     | 'convocacaoFinal'
+    | 'pedirConfirmacao'
     | 'promoverEm'
     | 'promovidoEm'
     | 'preferenciaPermanente'

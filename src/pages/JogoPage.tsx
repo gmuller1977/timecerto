@@ -1225,7 +1225,7 @@ function Confirmados({
             const alvos = [jogo, ...(nosProximos ? proximosDoCampeonato : [])];
             for (const j of alvos) {
               // Mexer na convocação desfaz a finalização: a lista final muda
-              editarJogo(j.id, { convocados: ids, convocacaoFinal: null });
+              editarJogo(j.id, { convocados: ids, convocacaoFinal: null, pedirConfirmacao });
               // Sem pedir confirmação (11/12/2026): o técnico decide, e os
               // escolhidos já entram confirmados
               if (!pedirConfirmacao) {
@@ -2522,9 +2522,11 @@ export function tituloDaEtapa(e: EtapaDoDia, pro: boolean, convocacao: boolean):
  * respondeu pelo link. Com "Pedir confirmação" desligado, todos entram
  * confirmados pelo técnico e a etapa some.
  */
-export function pedeConfirmacao(jogo: Pick<Jogo, 'convocados' | 'confirmations'>): boolean {
+export function pedeConfirmacao(jogo: Pick<Jogo, 'convocados' | 'confirmations' | 'pedirConfirmacao'>): boolean {
   const conv = jogo.convocados;
   if (!conv?.length) return false;
+  // Marca guardada ao salvar a convocação (migração 060); nula = jogo de antes
+  if (jogo.pedirConfirmacao != null) return jogo.pedirConfirmacao;
   const porId = new Map(jogo.confirmations.map((c) => [c.playerId, c]));
   return conv.some((id) => {
     const c = porId.get(id);

@@ -141,6 +141,7 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
       convocados: convocacao ? [...c.convocados] : null,
       campeonato: c.nome,
       adversario: novo.adversario.trim() || null,
+      ...(convocacao ? { pedirConfirmacao: c.pedirConfirmacao } : {}),
     });
     if (convocacao && !c.pedirConfirmacao) for (const pid of c.convocados) responder(j.id, pid, 'confirmado');
     setNovo(null);
@@ -240,7 +241,7 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
             editarCampeonato(c.id, { convocados: ids, pedirConfirmacao: pedir });
             if (nosProximos)
               for (const j of aindaAbertos) {
-                editarJogo(j.id, { convocados: ids });
+                editarJogo(j.id, { convocados: ids, pedirConfirmacao: pedir });
                 if (!pedir) for (const pid of ids) responder(j.id, pid, 'confirmado');
               }
             setConvocando(false);
