@@ -23,6 +23,7 @@ import {
   Plus,
   Radio,
   RotateCcw,
+  Save,
   Search,
   Share2,
   Shuffle,
@@ -423,6 +424,15 @@ function Pagina({
   const rodapeDoDia: Rodape | null =
     (aba === 'estatistica' && !passoAPasso) || jogo.status !== 'aberto'
       ? null
+      : pro && jogo.convocados != null && etapa === 'confirmacoes'
+        ? // Confirmações: a bolinha já grava; o rodapé só volta ao menu (Guilherme, 14/12/2026)
+          {
+            etapas: ['confirmacoes'],
+            texto: 'Salvar',
+            icone: <Save size={19} />,
+            acao: () => navigate(`/jogo/${jogo.id}`, { replace: true }),
+            desabilitado: false,
+          }
       : pro
         ? liveDoJogo
           ? { etapas: ['jogos'], texto: 'Continuar a partida', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }

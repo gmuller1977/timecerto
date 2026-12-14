@@ -741,7 +741,8 @@ campeonato, treino e convocação, relatório em
   algum convocado sem confirmar ou alguém que respondeu pelo link. Sem a 060
   a marca fica só no aparelho (leitura cai para as colunas da 056 em 42703).
   Com "Pedir confirmação" desligado ela some; confirmar todos à mão não a
-  tira mais. Ordem: Convocação ›
+  tira mais. O rodapé da página é "Salvar", que volta ao menu de etapas (a
+  bolinha já grava; pedido do Guilherme, 14/12/2026). Ordem: Convocação ›
   Confirmações › Finalizar convocação › Escalar › Partida › Encerrar.
 - **A página Convocação é a lista de escolher** (print do Guilherme,
   14/12/2026: "essa tela deve substituir a segunda"): `ConvocacaoSheet` com
