@@ -362,7 +362,7 @@ function Pagina({
   const passoAPasso = jogo.status === 'aberto';
   // A página de uma etapa (só no passo a passo; encerrado volta às abas)
   const etapa =
-    passoAPasso && !(pro && (etapaPedida === 'sorteio' || (etapaPedida === 'finalizar' && !convocacaoDoPro)))
+    passoAPasso && !(pro && (etapaPedida === 'sorteio' || ((etapaPedida === 'finalizar' || etapaPedida === 'confirmacoes') && !convocacaoDoPro)))
       ? etapaPedida
       : null;
   // Etapa "Finalizar convocação": abre direto a folha das camisas, sem a
@@ -428,7 +428,7 @@ function Pagina({
                 players.length === 0
                 ? null
                 : {
-                  etapas: ['lista', 'confirmar'],
+                  etapas: ['lista', 'confirmar', 'confirmacoes'],
                   texto: 'Finalizar convocação',
                   icone: <ClipboardCheck size={19} />,
                   // Página própria (Guilherme, 14/12/2026: a folha parecia "acima de outra tela")
@@ -437,7 +437,7 @@ function Pagina({
                   // aí a lista final sai com todos os convocados
                   desabilitado: players.length === 0,
                 }
-              : { etapas: ['lista', 'confirmar'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
+              : { etapas: ['lista', 'confirmar', 'confirmacoes'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
         ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : !sortearOk
@@ -1080,10 +1080,14 @@ function Confirmados({
   dividas,
   envio,
   resumo = false,
+  parte,
 }: {
   jogo: Jogo;
   players: Player[];
   dist: ReturnType<typeof vagasDoJogo>;
+  /** Convocação do pro (14/12/2026): a página Convocação ('convocar') e a
+   *  página Confirmações ('confirmacoes') mostram cada uma a sua parte */
+  parte?: 'convocar' | 'confirmacoes';
   /** Quanto cada um deve, por id local */
   dividas: Map<string, number>;
   /** Só leitura: quem vai, fila e espera, sem busca, ausentes nem avulso (a
@@ -1267,7 +1271,64 @@ function Confirmados({
   );
 
   // Convocação vazia: só o pedido para convocar
-  if (convocacao && !jogo.convocados?.length) return <>{blocoConvocacao}</>;
+  if (convocacao && !jogo.convocados?.length) return <>{parte === 'confirmacoes' ? null : blocoConvocacao}</>;
+
+  const avulsoForm = (
+    <AvulsoForm
+      aberto={avulsoOpen}
+      setAberto={setAvulsoOpen}
+      valor={avulso}
+      setValor={setAvulso}
+      onSubmit={handleAvulso}
+      pro={pro}
+      convocacao={convocacao}
+    />
+  );
+
+  // Página Convocação (14/12/2026): convocar, enviar e quem está convocado;
+  // as confirmações têm página própria
+  if (convocacao && parte === 'convocar') {
+    const convocados = [...players].sort((a, b) => nomeDeExibicao(a).localeCompare(nomeDeExibicao(b), 'pt-BR'));
+    return (
+      <>
+        {blocoConvocacao}
+        {envio}
+        <ListaCorrida titulo="Convocados" players={convocados} sit={sit} semTipo />
+        {editavel && avulsoForm}
+      </>
+    );
+  }
+
+  // Página Confirmações: a contagem e as duas listas com a bolinha
+  if (convocacao && parte === 'confirmacoes')
+    return (
+      <>
+        <p className="mt-1 text-sm text-ink-400">
+          <strong className="text-ink-100">{confirmados}</strong> de {players.length} convocados confirmados.
+          {editavel && ' Toque na bolinha para confirmar ou tirar.'}
+        </p>
+        <ListaCorrida
+          titulo="Confirmados"
+          players={grupos.vao}
+          sit={sit}
+          semTipo
+          marcados
+          onMarcar={editavel ? (p) => onToggle(p.id) : undefined}
+        />
+        <ListaCorrida
+          titulo="A confirmar"
+          players={grupos.ausentes}
+          sit={sit}
+          semTipo
+          onMarcar={editavel ? (p) => onToggle(p.id) : undefined}
+        />
+        {grupos.vao.length === 0 && (
+          <p className="mt-3 rounded-xl border border-dashed border-ink-800 px-3 py-3 text-sm text-ink-400">
+            Ninguém confirmou ainda. Envie a convocação ou toque na bolinha para confirmar.
+          </p>
+        )}
+      </>
+    );
 
   return (
     <>
@@ -1367,13 +1428,35 @@ function Confirmados({
         />
       )}
 
-      {editavel && (!resumo || convocacao) &&
-        (avulsoOpen ? (
-          <form onSubmit={handleAvulso} className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-3">
+      {editavel && (!resumo || convocacao) && avulsoForm}
+    </>
+  );
+}
+
+/** "Adicionar avulso" / "Adicionar atleta convidado": o botão e o formulário */
+function AvulsoForm({
+  aberto,
+  setAberto,
+  valor,
+  setValor,
+  onSubmit,
+  pro,
+  convocacao,
+}: {
+  aberto: boolean;
+  setAberto: (v: boolean) => void;
+  valor: string;
+  setValor: (v: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  pro: boolean;
+  convocacao: boolean;
+}) {
+  return aberto ? (
+          <form onSubmit={onSubmit} className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-3">
             <input
               autoFocus
-              value={avulso}
-              onChange={(e) => setAvulso(e.target.value)}
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
               maxLength={40}
               placeholder="Nome de quem chegou"
               className="w-full bg-transparent text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"
@@ -1386,10 +1469,10 @@ function Confirmados({
                 : 'Entra confirmado, como convidado. Nível e posição você completa em Atletas.'}
             </p>
             <div className="mt-3 flex gap-2">
-              <Button type="button" variant="secondary" size="sm" onClick={() => { setAvulsoOpen(false); setAvulso(''); }}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => { setAberto(false); setValor(''); }}>
                 Cancelar
               </Button>
-              <Button type="submit" size="sm" className="flex-1" disabled={!avulso.trim()}>
+              <Button type="submit" size="sm" className="flex-1" disabled={!valor.trim()}>
                 <Plus size={16} strokeWidth={2.5} />
                 Adicionar
               </Button>
@@ -1397,15 +1480,13 @@ function Confirmados({
           </form>
         ) : (
           <button
-            onClick={() => setAvulsoOpen(true)}
+            onClick={() => setAberto(true)}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink-800 py-3 text-sm font-medium text-ink-400"
           >
             <Plus size={16} />
             {pro ? 'Adicionar atleta convidado' : 'Adicionar avulso'}
           </button>
-        ))}
-    </>
-  );
+        );
 }
 
 /**
@@ -1842,7 +1923,8 @@ export function ConvocacaoSheet({
   const [nosProximos, setNosProximos] = useState(true);
   // Pedir confirmação (padrão): o atleta confirma no link. Desligado, os
   // convocados já entram confirmados (pedido do Guilherme, 11/12/2026)
-  const [pedirConfirmacao, setPedirConfirmacao] = useState(true);
+  // Já convocado: abre como foi salvo (sem confirmação = todos confirmados pelo técnico)
+  const [pedirConfirmacao, setPedirConfirmacao] = useState(() => !jogo.convocados?.length || pedeConfirmacao(jogo));
   const elenco = useMemo(
     () =>
       cadastro
@@ -2408,12 +2490,13 @@ function FinalizarConvocacaoSheet({
  * Lista de presença (pedido do Guilherme, 13/12/2026). Os times no WhatsApp
  * ficam dentro do Sorteio (mesmo pedido).
  */
-export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar';
-const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'sorteio', 'finalizar', 'jogos', 'encerrar'];
+export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'confirmacoes' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar';
+const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'confirmacoes', 'sorteio', 'finalizar', 'jogos', 'encerrar'];
 export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   editar: 'Editar jogo',
   lista: 'Lista de presença',
   confirmar: 'Confirmar manualmente',
+  confirmacoes: 'Confirmações',
   sorteio: 'Sorteio dos times',
   finalizar: 'Finalizar convocação',
   jogos: 'Jogos do dia',
@@ -2431,6 +2514,22 @@ export function tituloDaEtapa(e: EtapaDoDia, pro: boolean, convocacao: boolean):
   if (e === 'jogos') return 'Partida';
   if (e === 'encerrar') return 'Encerrar o jogo';
   return TITULO_DA_ETAPA[e];
+}
+/**
+ * Convocação que pede confirmação dos atletas (pedido do Guilherme,
+ * 14/12/2026: a etapa "Confirmações" só aparece quando precisa). Não há marca
+ * guardada: pede quando algum convocado ainda não confirmou, ou quando alguém
+ * respondeu pelo link. Com "Pedir confirmação" desligado, todos entram
+ * confirmados pelo técnico e a etapa some.
+ */
+export function pedeConfirmacao(jogo: Pick<Jogo, 'convocados' | 'confirmations'>): boolean {
+  const conv = jogo.convocados;
+  if (!conv?.length) return false;
+  const porId = new Map(jogo.confirmations.map((c) => [c.playerId, c]));
+  return conv.some((id) => {
+    const c = porId.get(id);
+    return !c || c.status !== 'confirmado' || c.origem === 'link';
+  });
 }
 export function lerEtapa(v: string | null): EtapaDoDia | null {
   return v && (ETAPAS as string[]).includes(v) ? (v as EtapaDoDia) : null;
@@ -2775,6 +2874,8 @@ function PassoAPasso({
           dist={dist}
           dividas={dividas}
           resumo
+          // Convocação: só convocar e enviar; as confirmações têm etapa própria (14/12/2026)
+          parte={convocacao ? 'convocar' : undefined}
           // Convocação: convocar, depois enviar (a ordem de antes, 11/12/2026)
           envio={
             convocacao && comSessao ? (
@@ -2815,6 +2916,14 @@ function PassoAPasso({
             )
           )}
         </div>
+      </div>
+    );
+
+  // Confirmações da convocação: página única (pedido do Guilherme, 14/12/2026)
+  if (etapa === 'confirmacoes')
+    return (
+      <div className="mt-2 flex flex-col">
+        <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} resumo parte="confirmacoes" />
       </div>
     );
 
@@ -3235,9 +3344,19 @@ function PassoAPasso({
                 : 'Escolha os atletas e envie a convocação'
               : resumo1
           }
-          estado={convocacao ? (finalizada ? 'feito' : 'agora') : jaTeveJogo || jogando ? 'feito' : 'agora'}
+          estado={convocacao ? (finalizada || nConv ? 'feito' : 'agora') : jaTeveJogo || jogando ? 'feito' : 'agora'}
           onAbrir={() => onAbrir('lista')}
         />
+        {/* Confirmações: só quando a convocação pede confirmação (14/12/2026) */}
+        {convocacao && pedeConfirmacao(jogo) && (
+          <Etapa
+            n={++n}
+            titulo={TITULO_DA_ETAPA.confirmacoes}
+            resumo={`${jogam} de ${nConv} ${nConv === 1 ? 'convocado confirmado' : 'convocados confirmados'}`}
+            estado={finalizada ? 'feito' : jogam >= nConv ? 'feito' : 'agora'}
+            onAbrir={() => onAbrir('confirmacoes')}
+          />
+        )}
         {convocacao && (
           <Etapa
             n={++n}

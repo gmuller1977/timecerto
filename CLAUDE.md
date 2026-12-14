@@ -714,6 +714,16 @@ campeonato, treino e convocação, relatório em
   confirma ou tira. O botão "Confirmar manualmente" saiu da convocação, e
   "Adicionar atleta convidado" fica na própria página. Amador e convite do
   pro seguem com a tela `?etapa=confirmar`.
+- **Etapa "Confirmações"** (pedido do Guilherme, 14/12/2026): na convocação
+  do pro as confirmações saíram da página Convocação (que fica com convocar,
+  "Enviar convocação", a lista dos convocados e "Adicionar atleta
+  convidado") e ganharam página própria, `?etapa=confirmacoes`
+  (`Confirmados` com `parte`): contagem, "Confirmados" e "A confirmar" com a
+  bolinha. A etapa só aparece quando o jogo pede confirmação
+  (`pedeConfirmacao`, sem marca guardada: algum convocado sem confirmar ou
+  alguém que respondeu pelo link). Com "Pedir confirmação" desligado ela
+  some; se o técnico confirmar todos à mão, também. Ordem: Convocação ›
+  Confirmações › Finalizar convocação › Escalar › Partida › Encerrar.
 - **"Enviar convocação" na folha** (pedido do Guilherme, 14/12/2026): com
   "Pedir confirmação dos atletas" ligado, o botão da `ConvocacaoSheet` vira
   "Enviar convocação": salva e abre o WhatsApp com a mensagem
