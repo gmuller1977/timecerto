@@ -1,3 +1,5 @@
+import { nomeDoLocal } from '@/lib/mapa';
+
 /**
  * O texto da lista do jogo para o grupo do WhatsApp (pedido do Guilherme em
  * 29/09/2026). Duas portas mandam a mesma coisa: quem confirma pelo link
@@ -55,7 +57,7 @@ export function textoDaLista(p: {
 }): string {
   const numerada = (nomes: string[]) => nomes.map((n, i) => `${i + 1}. ${n}`).join('\n');
   const partes = [
-    `⚡ ${p.grupo} · ${quandoDoJogo(p.inicio)}${p.local ? ` · ${p.local}` : ''}`,
+    `⚡ ${p.grupo} · ${quandoDoJogo(p.inicio)}${nomeDoLocal(p.local) ? ` · ${nomeDoLocal(p.local)}` : ''}`,
     `*Confirmados (${p.confirmados.length}${p.vagas != null ? ` de ${p.vagas}` : ''})*\n` +
       (p.confirmados.length
         ? numerada(p.confirmados.map(linhaDe))

@@ -17,6 +17,8 @@ import { AvisoDeHorario } from '@/components/jogo/AvisoDeHorario';
 import { proximoJogo, statusDoJogo } from '@/lib/jogo';
 import { cn } from '@/lib/utils';
 import type { Campeonato, Jogo } from '@/types';
+import { CampoLocal } from '@/components/jogo/CampoLocal';
+import { linhasDoLocal, nomeDoLocal } from '@/lib/mapa';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -52,7 +54,7 @@ export function textoDaTabela(c: Campeonato, tabela: Jogo[], time?: string, link
     const quando = `${dataCurta(j.date)} · ${j.time}`;
     const linha = [`*${i + 1}º jogo*${feito} — ${j.adversario ? `× ${j.adversario}` : 'adversário a definir'}`];
     linha.push(`📅 ${quando.charAt(0).toUpperCase()}${quando.slice(1)}`);
-    if (j.place) linha.push(`📍 ${j.place}`);
+    linha.push(...linhasDoLocal(j.place));
     return linha.join('\n');
   });
   return [
@@ -269,7 +271,7 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
               </span>
               <span className="block truncate text-xs text-ink-400 first-letter:uppercase">
                 {dataCurta(j.date)} · {j.time}
-                {j.place ? ` · ${j.place}` : ''}
+                {nomeDoLocal(j.place) ? ` · ${nomeDoLocal(j.place)}` : ''}
               </span>
             </span>
             <SeloStatus status={statusDoJogo(j, ctx)} convocacao={j.convocados != null} finalizada={Boolean(j.convocacaoFinal)} />
@@ -304,16 +306,15 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
           <div className="mt-2 empty:hidden">
             <AvisoDeHorario date={novo.date} time={novo.time} />
           </div>
-          <label className="mt-2 block">
-            <span className="text-xs font-medium text-ink-400">Local do jogo</span>
-            <input
+          <div className="mt-2">
+            <CampoLocal
               value={novo.place}
-              onChange={(e) => setNovo({ ...novo, place: e.target.value })}
-              maxLength={120}
+              onChange={(v) => setNovo({ ...novo, place: v })}
+              rotulo="Local do jogo"
               placeholder="Ex.: Ginásio Municipal"
-              className={`${input} mt-1`}
+              input={input}
             />
-          </label>
+          </div>
           {c.entrada === 'convocacao' && c.convocados.length > 0 && (
             <p className="mt-2 text-[11px] text-ink-500">Os {c.convocados.length} convocados do campeonato entram neste jogo.</p>
           )}

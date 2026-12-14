@@ -40,6 +40,7 @@ import { isValidPhone, maskPhoneInput, onlyDigits, whatsappTo } from '@/lib/phon
 import { AvisoDoAtleta } from '@/components/cloud/Avisos';
 import { abrirWhatsappComTexto, ehAndroid, lembrarWhatsapp, whatsappPreferido } from '@/lib/whatsapp';
 import { LogoIcon } from '@/components/ui/Logo';
+import { LocalComMapa } from '@/components/jogo/CampoLocal';
 
 /** Quem este aparelho é, por link. Conveniência — errar custa um toque. */
 const meKey = (code: string) => `timecerto:guest:${code.toUpperCase()}`;
@@ -732,7 +733,7 @@ export function GuestGroupPage() {
           {event.location && (
             <p className="flex items-center gap-1 text-sm text-ink-300">
               <MapPin size={14} className="shrink-0 text-ink-500" />
-              {event.location}
+              <LocalComMapa place={event.location} />
             </p>
           )}
           <p className="mt-1 text-sm text-ink-400">

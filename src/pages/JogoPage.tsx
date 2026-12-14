@@ -61,6 +61,7 @@ import { setsWonBy } from '@/lib/volleyStats';
 import { cn, formatBRL, initials } from '@/lib/utils';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { Jogo, Match, Player, SportId } from '@/types';
+import { LocalComMapa } from '@/components/jogo/CampoLocal';
 
 // A parte dos links traz o Supabase: só para quem tem sessão salva
 const LinksDoJogo = lazy(() =>
@@ -782,7 +783,7 @@ function Pagina({
             <div className="mt-1.5 flex items-center gap-2">
               <p className="flex min-w-0 flex-1 items-center gap-2 text-[15px] text-ink-100">
                 <MapPin size={16} className="shrink-0 text-brand-400" />
-                <span className="min-w-0 truncate">{jogo.place || <span className="text-ink-500">Sem local</span>}</span>
+                {jogo.place ? <LocalComMapa place={jogo.place} /> : <span className="min-w-0 truncate text-ink-500">Sem local</span>}
               </p>
               {passoAPasso && (
                 <button

@@ -702,6 +702,15 @@ campeonato, treino e convocação, relatório em
   etapas). Sem rodapé na lista de etapas do pro nem com 0 convocados.
   Encerrar fica "depois" até haver partida ou passar o horário.
 - Convocação: "Todos"/"Nenhum" por posição; a lista mostra a posição.
+- **Aba Agenda** (14/12/2026): no profissional a aba e o título "Jogo"
+  viraram "Agenda" (treino, amistoso e campeonato).
+- **Link do Google Maps no local** (14/12/2026, sem migração, `lib/mapa.ts`,
+  `CampoLocal`): o formulário tem "Local" e "Link do Google Maps (opcional)",
+  guardados juntos em `place`/`events.location` ("Nome https://…", até 120
+  letras, então só cabe o link curto do Compartilhar do Maps). Telas mostram
+  o nome tocável (`LocalComMapa`; sem link, abre a busca do Maps pelo nome):
+  cabeçalho do jogo, link do atleta, tabela pública. Mensagens (convocação,
+  tabela do campeonato) levam "📍 Nome" e "🗺️ link"; a lista do jogo, só o nome.
 
 ### Campeonato como cadastro próprio (13/12/2026) — profissional
 

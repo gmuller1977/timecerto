@@ -27,6 +27,7 @@ import { vagasDoJogo } from '@/lib/vagas';
 import { cn } from '@/lib/utils';
 import { usePlano, usePremium } from '@/store/usePlano';
 import type { Jogo, Player, SportConfig, SportId } from '@/types';
+import { nomeDoLocal } from '@/lib/mapa';
 
 const fmtDia = (j: Jogo) =>
   new Date(`${j.date}T${j.time}`).toLocaleDateString('pt-BR', {
@@ -505,7 +506,7 @@ function CartaoJogo({
             <>
               <span className="text-ink-600">·</span>
               <MapPin size={12} className="shrink-0 text-ink-500" />
-              <span className="truncate">{jogo.place}</span>
+              <span className="truncate">{nomeDoLocal(jogo.place)}</span>
             </>
           )}
         </span>

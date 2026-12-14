@@ -14,6 +14,7 @@ import { hoje } from '@/lib/jogo';
 import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import type { Jogo, SportId } from '@/types';
+import { CampoLocal } from '@/components/jogo/CampoLocal';
 
 /**
  * Criar ou editar um jogo. Novo vem preenchido: o esporte em que o app está,
@@ -355,16 +356,7 @@ export function FormJogo({
           <CampoHorario titulo="Horário do jogo" value={time} onChange={setTime} className="mt-1" />
         </div>
       </div>
-      <label>
-        <span className="text-xs font-medium text-ink-400">Local</span>
-        <input
-          value={place}
-          onChange={(e) => setPlace(e.target.value)}
-          maxLength={120}
-          placeholder="Ex.: Quadra do Clube"
-          className={`${input} mt-1`}
-        />
-      </label>
+      <CampoLocal value={place} onChange={setPlace} input={input} />
       <AvisoDeHorario date={date} time={time} excetoId={jogo?.id} />
       <label className={pro && entrada === 'convocacao' ? 'hidden' : undefined}>
         <span className="text-xs font-medium text-ink-400">Vagas</span>

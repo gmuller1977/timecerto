@@ -5,6 +5,8 @@ import { Frame } from '@/pages/GuestGroupPage';
 import { guestCampeonato, type TabelaPublica } from '@/lib/cloud';
 import { copyToClipboard, shareOnWhatsApp } from '@/lib/share';
 import { Button } from '@/components/ui/Button';
+import { LocalComMapa } from '@/components/jogo/CampoLocal';
+import { linhasDoLocal } from '@/lib/mapa';
 
 const dataCurta = (v: string | null) => {
   if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return '';
@@ -24,7 +26,7 @@ function textoPublico(t: TabelaPublica, link: string): string {
       `*${i + 1}º jogo*${j.status === 'encerrado' ? ' ✅' : ''} — ${j.adversario ? `× ${j.adversario}` : 'adversário a definir'}`,
       `📅 ${maiuscula(`${dataCurta(j.data)} · ${j.hora}`)}`,
     ];
-    if (j.local) l.push(`📍 ${j.local}`);
+    l.push(...linhasDoLocal(j.local));
     return l.join('\n');
   });
   return [
@@ -136,7 +138,7 @@ export function GuestCampeonatoPage() {
                 </span>
                 <span className="block text-xs text-ink-400">
                   {maiuscula(`${dataCurta(j.data)} · ${j.hora}`)}
-                  {j.local ? ` · ${j.local}` : ''}
+                  {j.local ? <> · <LocalComMapa place={j.local} /></> : ''}
                 </span>
               </span>
               {j.status === 'encerrado' ? (

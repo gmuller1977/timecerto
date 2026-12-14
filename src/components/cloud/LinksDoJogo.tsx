@@ -26,6 +26,7 @@ import {
 } from '@/lib/cloud';
 import { explain } from '@/components/cloud/partes';
 import type { Jogo, Player } from '@/types';
+import { linhasDoLocal } from '@/lib/mapa';
 
 const fmtData = (jogo: Jogo) =>
   new Date(`${jogo.date}T${jogo.time}`).toLocaleString('pt-BR', {
@@ -239,7 +240,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   // Profissional: todo jogo aberto tem o próprio link (059), não só o próximo
   const ehProximo = proximo?.id === jogo.id || (pro && jogo.status === 'aberto');
   const link = linkDoJogo(jogo, group ?? ({ code: '' } as CloudGroup), pro);
-  const detalhes = [`📅 ${fmtData(jogo)}`, jogo.place ? `📍 ${jogo.place}` : ''].filter(Boolean).join('\n');
+  const detalhes = [`📅 ${fmtData(jogo)}`, ...linhasDoLocal(jogo.place)].join('\n');
 
   return (
     <div className="mt-3 border-t border-ink-800 pt-3">
