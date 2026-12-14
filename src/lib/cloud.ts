@@ -24,6 +24,7 @@ import type {
   SportId,
   TeamColor,
   AgeGroup,
+  Avaliacao,
   Naipe,
 } from '@/types';
 
@@ -750,6 +751,8 @@ async function enviarAtletas(groupId: string) {
     numero: p.numero ?? null,
     // Migração 053; antes dela, o banco ignora o campo
     cpf: p.cpf ?? null,
+    // Migração 061 (ficha de habilidades); antes dela, o banco ignora o campo
+    avaliacoes: p.avaliacoes ?? [],
     deleted_at: null,
     updated_at: p.updatedAt,
   });
@@ -789,20 +792,21 @@ const PLAYER_SYNC_COLS =
   'age_group, naipe, height_cm, weight_kg, invite_token, outras_posicoes, numero, ' +
   'added_via_link, active, deleted_at, updated_at, synced_at, created_at';
 
-/** Igual a `lerEventos`: o CPF nasce na migração 053; antes dela, lê sem ele */
-let semColunaCpf = false;
+/**
+ * Igual a `lerEventos`: o CPF nasce na migração 053 e as avaliações na 061;
+ * sem a coluna no banco, lê sem ela.
+ */
+let colunasExtras: string[] = [', cpf, avaliacoes', ', cpf', ''];
 async function lerJogadores<T>(
   consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
 ): Promise<T | null> {
-  if (!semColunaCpf) {
-    const r = await consulta(`${PLAYER_SYNC_COLS}, cpf`);
+  for (;;) {
+    const extra = colunasExtras[0];
+    const r = await consulta(`${PLAYER_SYNC_COLS}${extra}`);
     if (!r.error) return r.data;
-    if (r.error.code !== '42703') throw r.error;
-    semColunaCpf = true;
+    if (r.error.code !== '42703' || colunasExtras.length === 1) throw r.error;
+    colunasExtras = colunasExtras.slice(1);
   }
-  const r = await consulta(PLAYER_SYNC_COLS);
-  if (r.error) throw r.error;
-  return r.data;
 }
 
 interface LinhaJogador {
@@ -825,6 +829,8 @@ interface LinhaJogador {
   numero: number | null;
   /** Migração 053. Ausente = a coluna ainda não existe */
   cpf?: string | null;
+  /** Migração 061. Ausente = a coluna ainda não existe */
+  avaliacoes?: Avaliacao[] | null;
   added_via_link: boolean | null;
   active: boolean;
   deleted_at: string | null;
@@ -852,6 +858,7 @@ const doJogador = (r: LinhaJogador) => ({
   outrasPosicoes: r.outras_posicoes?.length ? r.outras_posicoes : undefined,
   numero: r.numero ?? undefined,
   ...(r.cpf !== undefined ? { cpf: r.cpf ?? undefined } : {}),
+  ...(r.avaliacoes !== undefined ? { avaliacoes: r.avaliacoes?.length ? r.avaliacoes : undefined } : {}),
   remoteId: r.id,
   updatedAt: r.updated_at,
   enviadoEm: r.updated_at,
