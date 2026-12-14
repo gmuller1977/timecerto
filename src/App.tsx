@@ -46,6 +46,9 @@ const FinanceiroPage = lazy(() =>
 const GuestScoutPage = lazy(() =>
   import('@/pages/GuestScoutPage').then((m) => ({ default: m.GuestScoutPage })),
 );
+const GuestCampeonatoPage = lazy(() =>
+  import('@/pages/GuestCampeonatoPage').then((m) => ({ default: m.GuestCampeonatoPage })),
+);
 const PlataformaPage = lazy(() => import('@/pages/PlataformaPage').then((m) => ({ default: m.PlataformaPage })));
 // Apresentação (10/12/2026): quem chega sem conta vê o que o app faz e os planos
 const ApresentacaoPage = lazy(() =>
@@ -222,6 +225,8 @@ export default function App() {
           <Route path="/a/:token" element={<GuestAthletePage />} />
           {/* Scout pelo link (041): quem não é admin marca a partida */}
           <Route path="/s/:token" element={<GuestScoutPage />} />
+          {/* Tabela do campeonato (058): qualquer um consulta e compartilha */}
+          <Route path="/t/:id" element={<GuestCampeonatoPage />} />
           {/* Convite de administrador — uso único, 48 h (migração 012) */}
           <Route path="/admin/:token" element={<AdminInvitePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

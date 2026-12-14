@@ -664,8 +664,17 @@ da 053 (42703) e o envio só ignora os campos.
   tabela de jogos na `CampeonatoPage`, "Mandar a tabela no WhatsApp" e
   "Copiar o texto" (`textoDaTabela`: campeonato, time, cidade e data, e cada
   jogo com adversário, dia, hora e local; cancelado fica de fora, encerrado
-  leva ✅). É texto, não link público: um link aberto pediria uma função
-  `guest_*` nova.
+  leva ✅). A mensagem termina com o link público da tabela.
+- **Link público da tabela** (migração 058, pedido do Guilherme em
+  13/12/2026: "um link que possa consultar e compartilhar"): `/#/t/<id do
+  campeonato na nuvem>` (`GuestCampeonatoPage`, sem conta). Lê por
+  `guest_campeonato(p_id)`, que devolve só nome, cidade, data, nome do time e
+  os jogos (adversário, data e hora de Brasília, local, situação; cancelado
+  fica de fora; o jogo se liga pelo nome, sem acento de caixa/espaço). Nada de
+  atleta. A página marca "Próximo" e "✓ Jogado" e tem "Mandar a tabela no
+  WhatsApp" e "Copiar o link". O link só funciona depois que o campeonato
+  subiu (057) e a 058 rodou; sem a função, mostra "ainda não está
+  disponível".
 
 ### Campeonato como cadastro próprio (13/12/2026) — profissional
 

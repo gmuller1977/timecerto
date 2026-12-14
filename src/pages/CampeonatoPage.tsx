@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Check, ChevronRight, Copy, MapPin, Pencil, Plus, Share2, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronRight, Copy, Link2, MapPin, Pencil, Plus, Share2, Trophy, Users } from 'lucide-react';
 import { copyToClipboard, shareOnWhatsApp } from '@/lib/share';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { ConvocacaoSheet } from '@/pages/JogoPage';
@@ -38,7 +38,9 @@ export const dataCurta = (v: string) => {
  * 14/12/2026: "falta link para compartilhar a tabela de jogos do
  * campeonato"). Cancelados ficam de fora; jogos encerrados levam ✅.
  */
-export function textoDaTabela(c: Campeonato, tabela: Jogo[], time?: string): string {
+export const linkDaTabela = (c: Campeonato) => `${location.origin}${location.pathname}#/t/${c.remoteId}`;
+
+export function textoDaTabela(c: Campeonato, tabela: Jogo[], time?: string, link?: string): string {
   const cab = [`🏆 *${c.nome}*`];
   const sub = [c.cidade, c.data ? dataCurta(c.data) : ''].filter(Boolean).join(' · ');
   if (time) cab.push(`🏐 ${time}`);
@@ -58,6 +60,7 @@ export function textoDaTabela(c: Campeonato, tabela: Jogo[], time?: string): str
     '*Tabela de jogos*',
     '',
     linhas.length ? linhas.join('\n\n') : 'Os jogos serão divulgados em breve.',
+    ...(link ? ['', `Tabela sempre atualizada: ${link}`] : []),
   ].join('\n');
 }
 
@@ -332,15 +335,24 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
         </button>
       )}
 
-      {tabela.length > 0 && (
-        <CompartilharTabela texto={textoDaTabela(c, tabela, grupo?.name)} />
-      )}
+      <CompartilharTabela
+        link={linkDaTabela(c)}
+        texto={textoDaTabela(c, tabela, grupo?.name, linkDaTabela(c))}
+      />
     </div>
   );
 }
 
-function CompartilharTabela({ texto }: { texto: string }) {
-  const [copiado, setCopiado] = useState(false);
+function CompartilharTabela({ texto, link }: { texto: string; link: string }) {
+  const [copiado, setCopiado] = useState<'texto' | 'link' | null>(null);
+  async function copiar(qual: 'texto' | 'link') {
+    if (await copyToClipboard(qual === 'texto' ? texto : link)) {
+      setCopiado(qual);
+      setTimeout(() => setCopiado(null), 2000);
+    }
+  }
+  const secundario =
+    'toque flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-ink-700 text-sm font-semibold text-ink-200 active:bg-ink-900';
   return (
     <section className="mt-6">
       <p className="mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">Compartilhar</p>
@@ -348,19 +360,19 @@ function CompartilharTabela({ texto }: { texto: string }) {
         <Share2 size={18} />
         Mandar a tabela no WhatsApp
       </Button>
-      <button
-        type="button"
-        onClick={async () => {
-          if (await copyToClipboard(texto)) {
-            setCopiado(true);
-            setTimeout(() => setCopiado(false), 2000);
-          }
-        }}
-        className="toque mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink-700 text-sm font-semibold text-ink-200 active:bg-ink-900"
-      >
-        {copiado ? <Check size={16} /> : <Copy size={16} />}
-        {copiado ? 'Texto copiado' : 'Copiar o texto'}
-      </button>
+      <p className="mt-2 text-xs text-ink-500">
+        A mensagem leva o link da tabela, que qualquer um abre sem conta e mostra os jogos sempre atualizados.
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button type="button" onClick={() => void copiar('link')} className={secundario}>
+          {copiado === 'link' ? <Check size={16} /> : <Link2 size={16} />}
+          {copiado === 'link' ? 'Link copiado' : 'Copiar o link'}
+        </button>
+        <button type="button" onClick={() => void copiar('texto')} className={secundario}>
+          {copiado === 'texto' ? <Check size={16} /> : <Copy size={16} />}
+          {copiado === 'texto' ? 'Texto copiado' : 'Copiar o texto'}
+        </button>
+      </div>
     </section>
   );
 }

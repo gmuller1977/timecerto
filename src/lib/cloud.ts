@@ -561,6 +561,27 @@ export async function guestLinkDoGrupoWhatsapp(code: string): Promise<string | n
   }
 }
 
+/** A tabela pública do campeonato (migração 058, link /#/t/ID) */
+export interface TabelaPublica {
+  nome: string;
+  cidade: string | null;
+  data: string | null;
+  status: 'aberto' | 'encerrado';
+  time: string | null;
+  jogos: { adversario: string | null; data: string; hora: string; local: string | null; status: string }[];
+}
+
+/** null = não existe; 'sem-funcao' = a 058 ainda não rodou; 'erro' = rede */
+export async function guestCampeonato(id: string): Promise<TabelaPublica | null | 'sem-funcao' | 'erro'> {
+  try {
+    const { data, error } = await db().rpc('guest_campeonato', { p_id: id });
+    if (error) return error.code === 'PGRST202' ? 'sem-funcao' : error.code === '22P02' ? null : 'erro';
+    return (data as TabelaPublica | null) ?? null;
+  } catch {
+    return 'erro';
+  }
+}
+
 /**
  * Base única do elenco amador (fase 1): envia o que ESTE aparelho editou e
  * traz o que os outros editaram. Vale a edição mais recente (`updatedAt`), e
