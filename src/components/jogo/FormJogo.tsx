@@ -51,8 +51,35 @@ export function FormJogo({
     adversario: competicao !== 'treino' ? adversario.trim() || null : null,
     campeonato: competicao === 'campeonato' ? campeonato.trim() || null : null,
   });
+  /*
+   * Campeonato sem tabela (Guilherme, 13/12/2026: "às vezes não tem a tabela,
+   * só quando inicia o campeonato"): o jogo novo escolhe um campeonato já
+   * cadastrado e herda os convocados do último jogo dele
+   */
+  const todosOsJogos = useJogoStore((s) => s.jogos);
+  const chaveCamp = (t: string) => t.trim().toLocaleLowerCase('pt-BR');
+  const campeonatosExistentes = (() => {
+    const vistos = new Map<string, string>();
+    for (const j of [...todosOsJogos].sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`)))
+      if (j.campeonato && j.status !== 'cancelado' && !vistos.has(chaveCamp(j.campeonato)))
+        vistos.set(chaveCamp(j.campeonato), j.campeonato);
+    return [...vistos.values()].slice(0, 6);
+  })();
+  const anteriorDoCampeonato =
+    !jogo && competicao === 'campeonato' && campeonato.trim()
+      ? [...todosOsJogos]
+          .filter((j) => j.campeonato && chaveCamp(j.campeonato) === chaveCamp(campeonato) && j.convocados?.length)
+          .sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`))[0]
+      : undefined;
+  const herdaConvocados = Boolean(anteriorDoCampeonato && entrada === 'convocacao');
   const convocadosDoForm = () =>
-    entrada === 'convite' ? null : jogo?.convocados ?? [];
+    entrada === 'convite'
+      ? null
+      : jogo
+        ? jogo.convocados ?? []
+        : herdaConvocados
+          ? [...anteriorDoCampeonato!.convocados!]
+          : [];
   const settings = useAppStore((s) => s.settings);
   const criarJogo = useJogoStore((s) => s.criarJogo);
   const editarJogo = useJogoStore((s) => s.editarJogo);
@@ -268,8 +295,8 @@ export function FormJogo({
             >
               <Trophy size={20} className="shrink-0 text-amber-300" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-amber-200">Montar a tabela do campeonato</span>
-                <span className="block text-xs text-ink-400">Vários jogos de uma vez, cada um com adversário, data e local</span>
+                <span className="block text-sm font-semibold text-amber-200">Já tem a tabela? Monte todos os jogos</span>
+                <span className="block text-xs text-ink-400">Opcional. Sem tabela, crie só este jogo aqui embaixo e os próximos quando sair a data</span>
               </span>
             </button>
           )}
@@ -284,6 +311,32 @@ export function FormJogo({
                 className={`${input} mt-1`}
               />
             </label>
+          )}
+          {competicao === 'campeonato' && !jogo && campeonatosExistentes.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className="w-full text-[11px] text-ink-500">Já cadastrados:</span>
+              {campeonatosExistentes.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCampeonato(c)}
+                  className={cn(
+                    'rounded-full border px-3 py-1.5 text-xs font-medium',
+                    chaveCamp(c) === chaveCamp(campeonato)
+                      ? 'border-amber-400 bg-amber-400/10 text-amber-200'
+                      : 'border-ink-700 text-ink-300',
+                  )}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          )}
+          {herdaConvocados && (
+            <p className="mt-2 rounded-lg bg-ink-800/60 px-3 py-2 text-xs text-ink-300">
+              Os {anteriorDoCampeonato!.convocados!.length} convocados do último jogo deste campeonato entram neste
+              jogo. Dá para mudar depois em Convocação.
+            </p>
           )}
           {competicao !== 'treino' && (
             <label className="mt-3 block">

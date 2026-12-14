@@ -639,7 +639,11 @@ da 053 (42703) e o envio só ignora os campos.
   "Montar a tabela do campeonato" (dentro do formulário, pedido do Guilherme
   em 13/12/2026; antes era um botão solto na Agenda) abre
   `/profissional/campeonato/novo` (`CampeonatoPage`, que recebe o nome e
-  Convocação/Convite já escolhidos pelo `state`): nome do
+  Convocação/Convite já escolhidos pelo `state`);
+  o cartão é opcional ("às vezes não tem a tabela, só quando inicia o
+  campeonato"): o jogo avulso do tipo Campeonato mostra os campeonatos já
+  cadastrados para tocar e, com convocação, herda os convocados do último
+  jogo daquele campeonato (só a lista; cada um confirma de novo): nome do
   campeonato, Convocação/Convite (vale para todos) e as linhas
   (adversário, data, horário, local); "Adicionar jogo" repete horário e
   local e põe a data uma semana depois. "Criar N jogos" cria cada linha como
