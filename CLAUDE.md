@@ -696,8 +696,11 @@ campeonato, treino e convocação, relatório em
 - Selo do pro: jogo aberto que não é o próximo mostra "Convocação
   aberta/finalizada", não "Agendado". Cartões da Agenda pro com data (dia e
   mês) no lugar do emoji.
-- Escalação com a convocação finalizada usa as camisas dela, só leitura;
-  "Mudar camisas" vale só para a partida.
+- Escalação com a convocação finalizada usa as camisas dela e **abre direto
+  na posição em quadra** (pedido do Guilherme, 14/12/2026: "não precisa
+  aquela tela anterior"): sem o passo 1, levantador e líbero ficam no alto
+  da tela de posição, e a seta volta ao jogo. Camisa muda no Editar da
+  página Finalizar. Sem convocação finalizada, os dois passos de antes.
 - Etapa Finalizar é uma página própria (pedido do Guilherme, 14/12/2026:
   "não precisa ter mais uma tela" e a folha "parecia acima de outra tela"):
   `FinalizarConvocacaoSheet` com `pagina` mostra camisa e CPF de cada

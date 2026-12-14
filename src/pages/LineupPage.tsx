@@ -78,7 +78,6 @@ function LineupEditor() {
    * com qual camisa; no passo 2, a posição em quadra. O número vem do
    * cadastro; trocar aqui vale só para este jogo (fica na partida).
    */
-  const [passo, setPasso] = useState<1 | 2>(1);
   /*
    * Escalação usa a convocação (decisão do Guilherme, 11/12/2026): no jogo
    * com convocação, quem joga já foi decidido no jogo — os convocados que
@@ -93,6 +92,14 @@ function LineupEditor() {
   // Camisas já conferidas em "Finalizar convocação": aqui só leitura, com
   // "Mudar" (jornada do técnico, 14/12/2026: a camisa era pedida duas vezes)
   const camisasDaConvocacao = Boolean(jogoDaConvocacao?.convocacaoFinal);
+  /*
+   * Convocação finalizada: o Escalar abre direto na posição em quadra (pedido
+   * do Guilherme, 14/12/2026: "não precisa aquela tela anterior"). Quem joga
+   * e as camisas já vêm da convocação; levantador e líbero ficam no alto da
+   * própria tela de posição.
+   */
+  const direto = camisasDaConvocacao;
+  const [passo, setPasso] = useState<1 | 2>(direto ? 2 : 1);
   const [mudarCamisas, setMudarCamisas] = useState(false);
   const camisaSoLeitura = camisasDaConvocacao && !mudarCamisas;
   const [convocados, setConvocados] = useState<Set<string>>(() => {
@@ -278,6 +285,15 @@ function LineupEditor() {
     window.scrollTo(0, 0);
   }
 
+  // Direto na posição: faz a mesma preparação do "Próximo" (levantador em quadra)
+  const preparouDireto = useRef(false);
+  useEffect(() => {
+    if (!direto || preparouDireto.current) return;
+    preparouDireto.current = true;
+    irParaPosicoes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function alternar(id: string) {
     setConvocados((c) => {
       const n = new Set(c);
@@ -364,18 +380,57 @@ function LineupEditor() {
     navigate('/placar');
   }
 
+  // Levantador e líbero do jogo: no passo 1 ou, direto da convocação, no alto da posição
+  const funcoesDoJogo = (
+    <>
+          <section className="mt-5">
+            <p className="mb-2 text-sm font-medium text-ink-300">
+              Levantador{' '}
+              <span className="text-xs font-normal text-ink-500">— quem levanta neste jogo</span>
+            </p>
+            {/* Menu que abre, já com quem é levantador no cadastro (11/12/2026) */}
+            <MenuDeAtleta
+              rotulo="Levantador"
+              valor={levantadorId}
+              opcoes={volleyPlayers.filter((pl) => pl.id !== liberoId).map((pl) => ({ ...pl, numero: numeroDe(pl.id) }))}
+              daPosicao="levantador"
+              vazio="Sem levantador definido"
+              onEscolher={setLevantadorId}
+            />
+          </section>
+
+          <section className="mt-5">
+            <p className="mb-2 text-sm font-medium text-ink-300">
+              Líbero{' '}
+              <span className="text-xs font-normal text-ink-500">— entra no fundo, não ataca nem saca</span>
+            </p>
+            <MenuDeAtleta
+              rotulo="Líbero"
+              valor={liberoId}
+              opcoes={volleyPlayers.map((pl) => ({ ...pl, numero: numeroDe(pl.id) }))}
+              daPosicao="libero"
+              vazio="Sem líbero"
+              onEscolher={(id) => {
+                setLiberoId(id);
+                if (id && id === levantadorId) setLevantadorId(undefined);
+              }}
+            />
+          </section>
+    </>
+  );
+
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-32">
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
         <button
-          onClick={() => (passo === 2 ? setPasso(1) : navigate('/profissional/jogo'))}
+          onClick={() => (passo === 2 && !direto ? setPasso(1) : direto ? navigate(-1) : navigate('/profissional/jogo'))}
           className="p-1 text-ink-400"
-          aria-label={passo === 2 ? 'Voltar à escalação' : 'Voltar ao jogo'}
+          aria-label={passo === 2 && !direto ? 'Voltar à escalação' : 'Voltar ao jogo'}
         >
           <ArrowLeft size={22} />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] text-ink-500">Passo {passo} de 2</p>
+          {!direto && <p className="text-[11px] text-ink-500">Passo {passo} de 2</p>}
           <h1 className="text-xl font-bold">{passo === 1 ? 'Escalação' : 'Posição em quadra'}</h1>
           <p className="truncate text-xs text-ink-400">
             {passo === 1
@@ -384,7 +439,7 @@ function LineupEditor() {
                   ? `Confira levantador e líbero · ${volleyPlayers.length} da convocação`
                   : `Confira camisas e funções · ${volleyPlayers.length} da convocação`
                 : `Quem joga e com qual camisa · ${volleyPlayers.length} marcados`
-              : `🏐 ${volleyPlayers.length} ${volleyPlayers.length === 1 ? 'atleta' : 'atletas'}`}
+              : `🏐 ${volleyPlayers.length} ${volleyPlayers.length === 1 ? 'atleta' : 'atletas'}${direto ? ' da convocação' : ''}`}
           </p>
         </div>
         {passo === 2 && (
@@ -509,44 +564,14 @@ function LineupEditor() {
             )}
           </section>
 
-          <section className="mt-5">
-            <p className="mb-2 text-sm font-medium text-ink-300">
-              Levantador{' '}
-              <span className="text-xs font-normal text-ink-500">— quem levanta neste jogo</span>
-            </p>
-            {/* Menu que abre, já com quem é levantador no cadastro (11/12/2026) */}
-            <MenuDeAtleta
-              rotulo="Levantador"
-              valor={levantadorId}
-              opcoes={volleyPlayers.filter((pl) => pl.id !== liberoId).map((pl) => ({ ...pl, numero: numeroDe(pl.id) }))}
-              daPosicao="levantador"
-              vazio="Sem levantador definido"
-              onEscolher={setLevantadorId}
-            />
-          </section>
-
-          <section className="mt-5">
-            <p className="mb-2 text-sm font-medium text-ink-300">
-              Líbero{' '}
-              <span className="text-xs font-normal text-ink-500">— entra no fundo, não ataca nem saca</span>
-            </p>
-            <MenuDeAtleta
-              rotulo="Líbero"
-              valor={liberoId}
-              opcoes={volleyPlayers.map((pl) => ({ ...pl, numero: numeroDe(pl.id) }))}
-              daPosicao="libero"
-              vazio="Sem líbero"
-              onEscolher={(id) => {
-                setLiberoId(id);
-                if (id && id === levantadorId) setLevantadorId(undefined);
-              }}
-            />
-          </section>
+          {funcoesDoJogo}
         </>
       )}
 
       {passo === 2 && (
       <>
+      {/* Sem o passo 1, levantador e líbero se escolhem aqui */}
+      {direto && <div className="mb-5 [&>section:first-child]:mt-0">{funcoesDoJogo}</div>}
       {/* Sistema */}
       <section>
         <p className="mb-2 text-sm font-medium text-ink-300">Sistema de jogo</p>
@@ -795,9 +820,11 @@ function LineupEditor() {
             </Button>
           ) : (
             <div className="flex gap-2">
-              <Button size="lg" variant="secondary" className="shrink-0" onClick={() => setPasso(1)}>
-                Voltar
-              </Button>
+              {!direto && (
+                <Button size="lg" variant="secondary" className="shrink-0" onClick={() => setPasso(1)}>
+                  Voltar
+                </Button>
+              )}
               <Button size="lg" className="flex-1" disabled={blocked} onClick={handleStart}>
                 <PlayCircle size={19} strokeWidth={2.5} />
                 {blocked ? 'Complete a escalação' : 'Começar partida'}
