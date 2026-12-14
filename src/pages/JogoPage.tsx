@@ -428,7 +428,8 @@ function Pagina({
                 players.length === 0
                 ? null
                 : {
-                  etapas: ['lista', 'confirmar', 'confirmacoes'],
+                  // A página Convocação tem o próprio Salvar/Enviar (14/12/2026)
+                  etapas: ['confirmar', 'confirmacoes'],
                   texto: 'Finalizar convocação',
                   icone: <ClipboardCheck size={19} />,
                   // Página própria (Guilherme, 14/12/2026: a folha parecia "acima de outra tela")
@@ -437,7 +438,7 @@ function Pagina({
                   // aí a lista final sai com todos os convocados
                   desabilitado: players.length === 0,
                 }
-              : { etapas: ['lista', 'confirmar', 'confirmacoes'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
+              : { etapas: jogo.convocados != null ? ['confirmar', 'confirmacoes'] : ['lista', 'confirmar', 'confirmacoes'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) }
       : liveDoJogo
         ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : !sortearOk
@@ -1081,6 +1082,7 @@ function Confirmados({
   envio,
   resumo = false,
   parte,
+  onSalvo,
 }: {
   jogo: Jogo;
   players: Player[];
@@ -1088,6 +1090,8 @@ function Confirmados({
   /** Convocação do pro (14/12/2026): a página Convocação ('convocar') e a
    *  página Confirmações ('confirmacoes') mostram cada uma a sua parte */
   parte?: 'convocar' | 'confirmacoes';
+  /** Página Convocação: depois de salvar (volta às etapas) */
+  onSalvo?: () => void;
   /** Quanto cada um deve, por id local */
   dividas: Map<string, number>;
   /** Só leitura: quem vai, fila e espera, sem busca, ausentes nem avulso (a
@@ -1104,7 +1108,7 @@ function Confirmados({
   // o WhatsApp abrir no próprio toque (depois de um await o navegador barra)
   const [enviarConvocacao, setEnviarConvocacao] = useState<((j: Jogo, ps: Player[]) => void) | null>(null);
   useEffect(() => {
-    if (!convocando || !hasSavedSession() || !isCloudAvailable) return;
+    if ((!convocando && parte !== 'convocar') || !hasSavedSession() || !isCloudAvailable) return;
     let vivo = true;
     import('@/components/cloud/LinksDoJogo')
       .then((m) => m.prepararEnvioDaConvocacao())
@@ -1113,7 +1117,7 @@ function Confirmados({
     return () => {
       vivo = false;
     };
-  }, [convocando]);
+  }, [convocando, parte]);
   // Profissional: convocação (o técnico escolhe) ou convite (lista aberta)
   const convocacao = pro && jogo.convocados != null;
   const alternar = useJogoStore((s) => s.alternar);
@@ -1207,6 +1211,29 @@ function Confirmados({
         .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))
     : [];
 
+  function salvarConvocacao(ids: string[], pedirConfirmacao: boolean, nosProximos: boolean) {
+    // Pedindo confirmação: o WhatsApp abre primeiro, no toque
+    if (pedirConfirmacao && ids.length > 0 && enviarConvocacao) {
+      const conv = new Set(ids);
+      enviarConvocacao({ ...jogo, convocados: ids }, useAppStore.getState().players.filter((p) => conv.has(p.id)));
+    }
+    // Campeonato (13/12/2026): a mesma convocação nos jogos seguintes
+    const alvos = [jogo, ...(nosProximos ? proximosDoCampeonato : [])];
+    for (const j of alvos) {
+      // Mexer na convocação desfaz a finalização: a lista final muda
+      const mudou = [...(j.convocados ?? [])].sort().join() !== [...ids].sort().join();
+      editarJogo(j.id, { convocados: ids, ...(mudou ? { convocacaoFinal: null } : {}), pedirConfirmacao });
+      // Sem pedir confirmação (11/12/2026): o técnico decide, e os
+      // escolhidos já entram confirmados
+      if (!pedirConfirmacao) {
+        for (const id of ids) {
+          const c = j.confirmations.find((x) => x.playerId === id);
+          if (c?.status !== 'confirmado') responder(j.id, id, 'confirmado');
+        }
+      }
+    }
+  }
+
   const blocoConvocacao = convocacao && (
     <>
       {convocando && (
@@ -1216,25 +1243,7 @@ function Confirmados({
           proximos={proximosDoCampeonato.length}
           podeEnviar={Boolean(enviarConvocacao)}
           onSalvar={(ids, pedirConfirmacao, nosProximos) => {
-            // Pedindo confirmação: o WhatsApp abre primeiro, no toque
-            if (pedirConfirmacao && ids.length > 0 && enviarConvocacao) {
-              const conv = new Set(ids);
-              enviarConvocacao({ ...jogo, convocados: ids }, useAppStore.getState().players.filter((p) => conv.has(p.id)));
-            }
-            // Campeonato (13/12/2026): a mesma convocação nos jogos seguintes
-            const alvos = [jogo, ...(nosProximos ? proximosDoCampeonato : [])];
-            for (const j of alvos) {
-              // Mexer na convocação desfaz a finalização: a lista final muda
-              editarJogo(j.id, { convocados: ids, convocacaoFinal: null, pedirConfirmacao });
-              // Sem pedir confirmação (11/12/2026): o técnico decide, e os
-              // escolhidos já entram confirmados
-              if (!pedirConfirmacao) {
-                for (const id of ids) {
-                  const c = j.confirmations.find((x) => x.playerId === id);
-                  if (c?.status !== 'confirmado') responder(j.id, id, 'confirmado');
-                }
-              }
-            }
+            salvarConvocacao(ids, pedirConfirmacao, nosProximos);
             setConvocando(false);
           }}
         />
@@ -1271,7 +1280,8 @@ function Confirmados({
   );
 
   // Convocação vazia: só o pedido para convocar
-  if (convocacao && !jogo.convocados?.length) return <>{parte === 'confirmacoes' ? null : blocoConvocacao}</>;
+  if (convocacao && !jogo.convocados?.length && parte !== 'convocar')
+    return <>{parte === 'confirmacoes' ? null : blocoConvocacao}</>;
 
   const avulsoForm = (
     <AvulsoForm
@@ -1287,17 +1297,28 @@ function Confirmados({
 
   // Página Convocação (14/12/2026): convocar, enviar e quem está convocado;
   // as confirmações têm página própria
-  if (convocacao && parte === 'convocar') {
-    const convocados = [...players].sort((a, b) => nomeDeExibicao(a).localeCompare(nomeDeExibicao(b), 'pt-BR'));
-    return (
-      <>
-        {blocoConvocacao}
-        {envio}
-        <ListaCorrida titulo="Convocados" players={convocados} sit={sit} semTipo />
-        {editavel && avulsoForm}
-      </>
+  if (convocacao && parte === 'convocar')
+    return editavel ? (
+      <ConvocacaoSheet
+        pagina
+        jogo={jogo}
+        onFechar={() => onSalvo?.()}
+        proximos={proximosDoCampeonato.length}
+        podeEnviar={Boolean(enviarConvocacao)}
+        onSalvar={(ids, pedirConfirmacao, nosProximos) => {
+          salvarConvocacao(ids, pedirConfirmacao, nosProximos);
+          onSalvo?.();
+        }}
+        extra={avulsoForm}
+      />
+    ) : (
+      <ListaCorrida
+        titulo="Convocados"
+        players={[...players].sort((x, y) => nomeDeExibicao(x).localeCompare(nomeDeExibicao(y), 'pt-BR'))}
+        sit={sit}
+        semTipo
+      />
     );
-  }
 
   // Página Confirmações: a contagem e as duas listas com a bolinha
   if (convocacao && parte === 'confirmacoes')
@@ -1908,8 +1929,15 @@ export function ConvocacaoSheet({
   onSalvar,
   proximos = 0,
   podeEnviar = false,
+  pagina = false,
+  extra,
 }: {
-  jogo: Pick<Jogo, 'convocados' | 'confirmations'>;
+  jogo: Pick<Jogo, 'convocados' | 'confirmations' | 'pedirConfirmacao'>;
+  /** A própria página da etapa Convocação, sem folha por cima (pedido do
+   *  Guilherme, 14/12/2026: "essa tela deve substituir a segunda") */
+  pagina?: boolean;
+  /** Página: o que vem depois das opções (ex.: "Adicionar atleta convidado") */
+  extra?: ReactNode;
   onFechar: () => void;
   onSalvar: (ids: string[], pedirConfirmacao: boolean, nosProximos: boolean) => void;
   /** Pedindo confirmação, o botão vira "Enviar convocação": salva e abre o
@@ -1962,6 +1990,170 @@ export function ConvocacaoSheet({
     (id) => !marcados.has(id) && jogo.confirmations.some((c) => c.playerId === id && c.status === 'confirmado'),
   ).length;
 
+  const contagem = (
+        <p className="mb-3 text-xs text-ink-400">
+          {marcados.size === 1 ? '1 atleta convocado' : `${marcados.size} atletas convocados`} de {elenco.length} no
+          elenco
+        </p>
+  );
+  const opcoes = (
+    <>
+        <label className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
+          <span>
+            <span className="block text-[14px] text-ink-50">Pedir confirmação dos atletas</span>
+            <span className="block text-[11px] text-ink-500">
+              {pedirConfirmacao
+                ? 'Cada convocado confirma presença pelo link'
+                : 'Os convocados já entram confirmados'}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={pedirConfirmacao}
+            onChange={(e) => setPedirConfirmacao(e.target.checked)}
+            className="size-5 shrink-0 accent-brand-500"
+            aria-label="Pedir confirmação dos atletas"
+          />
+        </label>
+        {proximos > 0 && (
+          <label className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
+            <span>
+              <span className="block text-[14px] text-ink-50">Usar nos próximos jogos do campeonato</span>
+              <span className="block text-[11px] text-ink-500">
+                {proximos === 1 ? 'Mais 1 jogo' : `Mais ${proximos} jogos`} sem convocação finalizada
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={nosProximos}
+              onChange={(e) => setNosProximos(e.target.checked)}
+              className="size-5 shrink-0 accent-brand-500"
+              aria-label="Usar nos próximos jogos do campeonato"
+            />
+          </label>
+        )}
+        {tiradosQueConfirmaram > 0 && (
+          <p className="mt-3 text-xs leading-relaxed text-amber-200">
+            {tiradosQueConfirmaram === 1
+              ? '1 atleta que já confirmou sai da convocação.'
+              : `${tiradosQueConfirmaram} atletas que já confirmaram saem da convocação.`}
+          </p>
+        )}
+    </>
+  );
+  const botaoSalvar = (
+          <Button
+            size={pagina ? "lg" : undefined}
+            className="flex-1"
+            onClick={() =>
+              onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id), pedirConfirmacao, proximos > 0 && nosProximos)
+            }
+          >
+            {podeEnviar && pedirConfirmacao && marcados.size > 0 ? (
+              <>
+                <MessageCircle size={17} />
+                Enviar convocação
+              </>
+            ) : (
+              'Salvar convocação'
+            )}
+          </Button>
+  );
+
+  if (pagina)
+    return (
+      <div className="mt-2 flex flex-col pb-28">
+        <p className="mb-3 text-xs text-ink-400">
+          {marcados.size === 1 ? '1 atleta convocado' : `${marcados.size} atletas convocados`} de {elenco.length} no
+          elenco
+        </p>
+          {elenco.length === 0 && (
+            <p className="rounded-xl border border-dashed border-ink-800 px-3 py-4 text-center text-sm text-ink-400">
+              O elenco está vazio. Cadastre os atletas em Atletas.
+            </p>
+          )}
+          {/* Agrupada pela posição principal (pedido do Guilherme, 11/12/2026),
+              na ordem do vôlei; quem não tem posição fica no fim */}
+          <div className="flex flex-col gap-4">
+            {grupos.map(({ id, titulo, atletas }) => (
+              <section key={id}>
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">
+                  <span className="min-w-0 truncate">{titulo}</span>
+                  <span className="flex shrink-0 items-center gap-2 font-normal normal-case tabular-nums text-ink-500">
+                    {atletas.filter((p) => marcados.has(p.id)).length} de {atletas.length}
+                    {/* "Todos" por posição (jornada do técnico, 14/12/2026): um treino com o
+                        elenco inteiro custava um toque por atleta. É escolha do técnico */}
+                    {(() => {
+                      const todos = atletas.every((p) => marcados.has(p.id));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMarcados((m) => {
+                              const n = new Set(m);
+                              for (const p of atletas) {
+                                if (todos) n.delete(p.id);
+                                else n.add(p.id);
+                              }
+                              return n;
+                            })
+                          }
+                          className="toque rounded-md border border-ink-700 px-2 py-1 text-[11px] font-semibold text-ink-200"
+                        >
+                          {todos ? 'Nenhum' : 'Todos'}
+                        </button>
+                      );
+                    })()}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {atletas.map((p) => {
+                    const on = marcados.has(p.id);
+                    const outras = (p.outrasPosicoes ?? []).map((x) => nomeDaPosicao('volei', x)).filter(Boolean);
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => alternar(p.id)}
+                        aria-pressed={on}
+                        className={cn(
+                          'flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 text-left',
+                          on ? 'border-brand-500/60 bg-brand-500/10' : 'border-ink-800 bg-ink-950',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'flex size-6 shrink-0 items-center justify-center rounded-md border',
+                            on ? 'border-brand-500 bg-brand-500 text-ink-950' : 'border-ink-600',
+                          )}
+                        >
+                          {on && <Check size={15} strokeWidth={3} />}
+                        </span>
+                        {p.numero != null && (
+                          <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-ink-300">
+                            {p.numero}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-[15px] text-ink-50">{nomeDeExibicao(p)}</span>
+                        {outras.length > 0 && (
+                          <span className="max-w-[40%] shrink-0 truncate text-xs text-ink-500">
+                            também {outras.join(', ').toLowerCase()}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        {opcoes}
+        {extra}
+        <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
+          <div className="mx-auto flex max-w-lg gap-2 md:max-w-3xl md:justify-end xl:max-w-5xl">{botaoSalvar}</div>
+        </div>
+      </div>
+    );
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
       <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
@@ -1973,10 +2165,7 @@ export function ConvocacaoSheet({
             <X size={20} />
           </button>
         </div>
-        <p className="mb-3 text-xs text-ink-400">
-          {marcados.size === 1 ? '1 atleta convocado' : `${marcados.size} atletas convocados`} de {elenco.length} no
-          elenco
-        </p>
+        {contagem}
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
           {elenco.length === 0 && (
             <p className="rounded-xl border border-dashed border-ink-800 px-3 py-4 text-center text-sm text-ink-400">
@@ -2058,66 +2247,12 @@ export function ConvocacaoSheet({
             ))}
           </div>
         </div>
-        <label className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
-          <span>
-            <span className="block text-[14px] text-ink-50">Pedir confirmação dos atletas</span>
-            <span className="block text-[11px] text-ink-500">
-              {pedirConfirmacao
-                ? 'Cada convocado confirma presença pelo link'
-                : 'Os convocados já entram confirmados'}
-            </span>
-          </span>
-          <input
-            type="checkbox"
-            checked={pedirConfirmacao}
-            onChange={(e) => setPedirConfirmacao(e.target.checked)}
-            className="size-5 shrink-0 accent-brand-500"
-            aria-label="Pedir confirmação dos atletas"
-          />
-        </label>
-        {proximos > 0 && (
-          <label className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-2.5">
-            <span>
-              <span className="block text-[14px] text-ink-50">Usar nos próximos jogos do campeonato</span>
-              <span className="block text-[11px] text-ink-500">
-                {proximos === 1 ? 'Mais 1 jogo' : `Mais ${proximos} jogos`} sem convocação finalizada
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={nosProximos}
-              onChange={(e) => setNosProximos(e.target.checked)}
-              className="size-5 shrink-0 accent-brand-500"
-              aria-label="Usar nos próximos jogos do campeonato"
-            />
-          </label>
-        )}
-        {tiradosQueConfirmaram > 0 && (
-          <p className="mt-3 text-xs leading-relaxed text-amber-200">
-            {tiradosQueConfirmaram === 1
-              ? '1 atleta que já confirmou sai da convocação.'
-              : `${tiradosQueConfirmaram} atletas que já confirmaram saem da convocação.`}
-          </p>
-        )}
+        {opcoes}
         <div className="mt-3 flex gap-2">
           <Button variant="secondary" onClick={onFechar}>
             Cancelar
           </Button>
-          <Button
-            className="flex-1"
-            onClick={() =>
-              onSalvar(elenco.filter((p) => marcados.has(p.id)).map((p) => p.id), pedirConfirmacao, proximos > 0 && nosProximos)
-            }
-          >
-            {podeEnviar && pedirConfirmacao && marcados.size > 0 ? (
-              <>
-                <MessageCircle size={17} />
-                Enviar convocação
-              </>
-            ) : (
-              'Salvar convocação'
-            )}
-          </Button>
+          {botaoSalvar}
         </div>
       </div>
     </div>
@@ -2878,6 +3013,7 @@ function PassoAPasso({
           resumo
           // Convocação: só convocar e enviar; as confirmações têm etapa própria (14/12/2026)
           parte={convocacao ? 'convocar' : undefined}
+          onSalvo={() => navigate(`/jogo/${jogo.id}`, { replace: true })}
           // Convocação: convocar, depois enviar (a ordem de antes, 11/12/2026)
           envio={
             convocacao && comSessao ? (

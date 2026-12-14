@@ -728,6 +728,14 @@ campeonato, treino e convocação, relatório em
   Com "Pedir confirmação" desligado ela some; confirmar todos à mão não a
   tira mais. Ordem: Convocação ›
   Confirmações › Finalizar convocação › Escalar › Partida › Encerrar.
+- **A página Convocação é a lista de escolher** (print do Guilherme,
+  14/12/2026: "essa tela deve substituir a segunda"): `ConvocacaoSheet` com
+  `pagina` (atletas por posição com "Todos/Nenhum", "Pedir confirmação dos
+  atletas", "Adicionar atleta convidado" e, fixo embaixo, "Enviar
+  convocação"/"Salvar convocação"); salvar volta às etapas. Saíram o cartão
+  "Editar convocação", o botão de envio separado e a lista dos convocados.
+  Sem rodapé "Finalizar convocação" nessa página. Salvar a mesma lista não
+  desfaz a convocação finalizada (só mudar quem está convocado desfaz).
 - **"Enviar convocação" na folha** (pedido do Guilherme, 14/12/2026): com
   "Pedir confirmação dos atletas" ligado, o botão da `ConvocacaoSheet` vira
   "Enviar convocação": salva e abre o WhatsApp com a mensagem
