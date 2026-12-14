@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useAppStore } from '@/store/useAppStore';
 import { useHydrated } from '@/store/useHydrated';
 import { TabBar, esquecerCaminhos, rememberPath, savedScroll, tabOf } from '@/components/ui/TabBar';
@@ -39,6 +39,16 @@ export function TabLayout() {
   // Só a navegação pela barra mexe na rolagem; as setas e botões das telas
   // continuam como sempre foram
   const viaTab = Boolean((state as { viaTab?: boolean } | null)?.viaTab);
+
+  // Tela nova aberta por um toque (PUSH) começa no topo. Antes herdava a
+  // rolagem da anterior: tocar num jogo no fim da Agenda abria a página do
+  // jogo sem o cabeçalho (achado na jornada do técnico, 14/12/2026). Voltar
+  // (POP) e as trocas de aba internas (REPLACE) ficam como estavam.
+  const navTipo = useNavigationType();
+  useLayoutEffect(() => {
+    if (viaTab || navTipo !== 'PUSH') return;
+    window.scrollTo(0, 0);
+  }, [viaTab, navTipo, current]);
   useLayoutEffect(() => {
     if (!viaTab) return;
     const y = savedScroll(current);
