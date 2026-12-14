@@ -713,6 +713,11 @@ campeonato, treino e convocação, relatório em
   confirma ou tira. O botão "Confirmar manualmente" saiu da convocação, e
   "Adicionar atleta convidado" fica na própria página. Amador e convite do
   pro seguem com a tela `?etapa=confirmar`.
+- **Rodapé fixo colado na barra** (print do Guilherme, 14/12/2026): no
+  profissional os rodapés fixos ficavam 2,25rem acima da barra de abas, com a
+  lista aparecendo no vão. Era a marca `data-tabbar-grupo`, que o `TabLayout`
+  ainda ligava no pro para a faixa do grupo, que já tinha saído do celular
+  (7f70015). A marca não é mais ligada; vale para todos os rodapés do pro.
 - **Aba Agenda** (14/12/2026): no profissional a aba e o título "Jogo"
   viraram "Agenda" (treino, amistoso e campeonato).
 - **Link do Google Maps no local** (14/12/2026, sem migração, `lib/mapa.ts`,

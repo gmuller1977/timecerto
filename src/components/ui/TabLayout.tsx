@@ -66,17 +66,10 @@ export function TabLayout() {
     };
   }, [show]);
 
-  // Com grupo, a barra ganha a faixa do grupo em cima: o que fica acima dela
-  // (rodapés fixos, o espaçador do fim da lista) sobe junto — index.css
-  // Só o profissional ainda tem a faixa no rodapé do celular (análise de navegação, 11/12/2026)
-  const comGrupo = Boolean(useGrupoAtivo()) && mode === 'profissional';
-  useLayoutEffect(() => {
-    if (!show || !comGrupo) return;
-    document.documentElement.dataset.tabbarGrupo = '';
-    return () => {
-      delete document.documentElement.dataset.tabbarGrupo;
-    };
-  }, [show, comGrupo]);
+  // A faixa do grupo saiu do celular nos dois modos (7f70015); fica só no
+  // menu lateral (md+). A marca data-tabbar-grupo, que subia os rodapés fixos
+  // 2,25rem para dar lugar a ela, ficou ligada no profissional e deixava a
+  // lista aparecendo entre o rodapé e a barra (print do Guilherme, 14/12/2026).
 
   // A tela continua filha direta de #root — o min-h-full delas depende disso.
   // O espaçador depois dela é o que impede a barra de cobrir o fim da lista.
