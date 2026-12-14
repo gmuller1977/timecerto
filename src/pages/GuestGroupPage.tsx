@@ -173,12 +173,14 @@ export function GuestGroupPage() {
   const [mensalidade, setMensalidade] = useState<MensalidadeDoLink | null>(null);
   const [planoOk, setPlanoOk] = useState<boolean | null>(null);
 
+  // Link de um jogo (profissional, migração 059): ?jogo=<id do evento>
+  const jogoDoLink = params.get('jogo');
   const load = useCallback(async () => {
     try {
       // Promoção preguiçosa (migração 028): passou da hora e ninguém marcou?
       // Marca agora — é o que dispara a diária. A regra de vaga não depende disso
       await guestPromover(code).catch((e) => console.warn('promover pelo link', e));
-      const g = await guestGroup(code);
+      const g = await guestGroup(code, jogoDoLink);
       // Convocação do profissional (053): o banco já manda só os convocados,
       // e todos valem igual — nada de convidado, fila ou "levar alguém"
       setData(
@@ -201,7 +203,7 @@ export function GuestGroupPage() {
           : 'Sem internet. Conecte e tente de novo.',
       );
     }
-  }, [code]);
+  }, [code, jogoDoLink]);
 
   useEffect(() => {
     load();

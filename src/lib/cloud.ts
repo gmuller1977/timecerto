@@ -1238,7 +1238,17 @@ export async function guestPlanoEmDia(code: string): Promise<boolean | null> {
   return data === true;
 }
 
-export async function guestGroup(code: string): Promise<GuestGroup> {
+/**
+ * O jogo do link. Com `eventId` (link do profissional, ?jogo=), aquele jogo
+ * (migração 059); sem ele, o próximo. Sem a 059 no banco, a função com o jogo
+ * não existe (PGRST202) e o link cai no próximo jogo, como antes.
+ */
+export async function guestGroup(code: string, eventId?: string | null): Promise<GuestGroup> {
+  if (eventId) {
+    const { data, error } = await db().rpc('guest_group', { code, p_event: eventId });
+    if (!error) return data as GuestGroup;
+    if (error.code !== 'PGRST202' && error.code !== '22P02') throw error;
+  }
   const { data, error } = await db().rpc('guest_group', { code });
   if (error) throw error;
   return data as GuestGroup;

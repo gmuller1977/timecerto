@@ -364,6 +364,14 @@ function Pagina({
     passoAPasso && !(pro && (etapaPedida === 'sorteio' || (etapaPedida === 'finalizar' && !convocacaoDoPro)))
       ? etapaPedida
       : null;
+  // Etapa "Finalizar convocação": abre direto a folha das camisas, sem a
+  // página vazia de antes (jornada do técnico, 14/12/2026)
+  const abreFinalizar = etapa === 'finalizar' && convocacaoDoPro && !jogo.convocacaoFinal && Boolean(jogo.convocados?.length);
+  useEffect(() => {
+    if (abreFinalizar) setFinalizando(true);
+    // Só ao entrar na etapa
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etapa]);
   // Profissional: escalar depende de finalizar a convocação (quando há convocação)
   const podeEscalar = !soConsulta && !live && !(convocacaoDoPro && !jogo.convocacaoFinal);
   // Só o próximo jogo está nos links: só ele tem onde publicar os times
@@ -417,7 +425,11 @@ function Pagina({
             ? { etapas: [], texto: 'Plano vencido', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: true }
             : // Convocação (11/12/2026): primeiro finaliza (camisas e CPF), depois escala
               jogo.convocados != null && !jogo.convocacaoFinal
-              ? {
+              ? // Ninguém convocado: o botão "Convocar atletas" da página já é a ação
+                // (jornada do técnico, 14/12/2026: o rodapé apagado só repetia a etapa 2)
+                players.length === 0
+                ? null
+                : {
                   etapas: ['lista', 'confirmar', 'finalizar'],
                   texto: 'Finalizar convocação',
                   icone: <ClipboardCheck size={19} />,
@@ -469,6 +481,10 @@ function Pagina({
     // aparece para continuar um jogo em andamento
     passoAPasso && etapa === 'jogos' && !liveDoJogo
       ? null
+      : // Profissional: na lista de etapas o cartão da vez já é a ação; o rodapé
+        // fica só dentro das páginas (jornada do técnico, 14/12/2026)
+        pro && passoAPasso && !etapa
+        ? null
       : etapa === 'jogos' && rodapeDoDia?.segundo?.antes
       ? { texto: 'Começar o 1º jogo', icone: <PlayCircle size={19} />, acao: () => comecarPartida(), desabilitado: Boolean(live) }
       : rodapeDoDia && etapa && !(rodapeDoDia.etapas ?? []).includes(etapa)
@@ -631,7 +647,11 @@ function Pagina({
           : players
       }
       ninguemConfirmou={players.every((p) => !joga(dist.situacao.get(p.id)))}
-      onFechar={() => setFinalizando(false)}
+      onFechar={() => {
+        setFinalizando(false);
+        // Fechou sem finalizar, na página da etapa: volta às etapas
+        if (etapa === 'finalizar' && !jogo.convocacaoFinal) voltarAsEtapas();
+      }}
       onFinalizar={(numeros) => {
         editarJogo(jogo.id, { convocacaoFinal: { em: new Date().toISOString(), numeros } });
         setFinalizando(false);
@@ -1376,7 +1396,14 @@ function ListaCorrida({
           return (
             <li key={p.id} className="flex min-h-11 items-center gap-2 px-3 py-2">
               <span className="w-6 shrink-0 text-xs tabular-nums text-ink-500">{i + 1}.</span>
-              <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{nomeDeExibicao(p)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-ink-100">
+                {nomeDeExibicao(p)}
+                {/* Profissional: a posição ajuda a ver se falta levantador ou líbero
+                    (jornada do técnico, 14/12/2026) */}
+                {semTipo && nomeDaPosicao('volei', p.positions?.volei) && (
+                  <span className="text-xs text-ink-500"> · {nomeDaPosicao('volei', p.positions?.volei)}</span>
+                )}
+              </span>
               {e && <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold', e.cor)}>{e.texto}</span>}
               {!semTipo && <span
                 role="img"
@@ -1800,12 +1827,35 @@ export function ConvocacaoSheet({
           <div className="flex flex-col gap-4">
             {grupos.map(({ id, titulo, atletas }) => (
               <section key={id}>
-                <p className="mb-1.5 flex items-baseline justify-between text-xs font-semibold tracking-wide text-ink-400 uppercase">
-                  {titulo}
-                  <span className="font-normal normal-case tabular-nums text-ink-500">
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">
+                  <span className="min-w-0 truncate">{titulo}</span>
+                  <span className="flex shrink-0 items-center gap-2 font-normal normal-case tabular-nums text-ink-500">
                     {atletas.filter((p) => marcados.has(p.id)).length} de {atletas.length}
+                    {/* "Todos" por posição (jornada do técnico, 14/12/2026): um treino com o
+                        elenco inteiro custava um toque por atleta. É escolha do técnico */}
+                    {(() => {
+                      const todos = atletas.every((p) => marcados.has(p.id));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMarcados((m) => {
+                              const n = new Set(m);
+                              for (const p of atletas) {
+                                if (todos) n.delete(p.id);
+                                else n.add(p.id);
+                              }
+                              return n;
+                            })
+                          }
+                          className="toque rounded-md border border-ink-700 px-2 py-1 text-[11px] font-semibold text-ink-200"
+                        >
+                          {todos ? 'Nenhum' : 'Todos'}
+                        </button>
+                      );
+                    })()}
                   </span>
-                </p>
+                </div>
                 <div className="flex flex-col gap-1.5">
                   {atletas.map((p) => {
                     const on = marcados.has(p.id);
@@ -2962,13 +3012,16 @@ function PassoAPasso({
             ? 'Há uma partida de outro jogo no placar'
             : partidas.length
             ? 'Escalar outra partida'
-            : 'Camisa, levantador, líbero e quem saca';
+            : jogo.convocacaoFinal
+              ? 'Levantador, líbero e quem saca'
+              : 'Camisa, levantador, líbero e quem saca';
     const ePartidas: EstadoDaEtapa = jogando ? 'agora' : partidas.length ? 'feito' : 'depois';
     const resumoPartidas = jogando
       ? `Em andamento: ${placarAoVivo}`
       : partidas.length
         ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · resultados e estatística`
         : 'O placar abre depois de escalar';
+    const jaComecou = new Date(`${jogo.date}T${jogo.time}`).getTime() <= Date.now();
     let n = 0;
     return (
       <div className="mt-4 flex flex-col gap-2">
@@ -3019,8 +3072,14 @@ function PassoAPasso({
         <Etapa
           n={++n}
           titulo="Encerrar o jogo"
-          resumo="Tira o jogo dos links e guarda em Anteriores"
-          estado={jogando ? 'depois' : jaTeveJogo ? 'agora' : 'opcional'}
+          // Só acende depois de uma partida ou do horário do jogo (jornada do
+          // técnico, 14/12/2026: aceso desde a criação, parecia o próximo passo)
+          resumo={
+            jaTeveJogo || jaComecou
+              ? 'Tira o jogo dos links e guarda em Anteriores'
+              : 'Depois da partida ou do horário do jogo'
+          }
+          estado={jogando ? 'depois' : jaTeveJogo ? 'agora' : jaComecou ? 'opcional' : 'depois'}
           onAbrir={() => onAbrir('encerrar')}
         />
       </div>

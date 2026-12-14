@@ -77,7 +77,17 @@ export function LinksDoJogo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | nul
  * manda pelo link (lib/listaDoJogo.ts). Ordem: mensalistas na ordem em que
  * confirmaram, depois os convidados com vaga; a fila ou a lista de espera.
  */
-function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup): string {
+/**
+ * O link do jogo. No profissional leva o jogo (?jogo=, migração 059): o
+ * técnico convoca treino, amistoso e campeonato na mesma semana, e cada
+ * convocação aponta para o seu jogo (jornada do técnico, 14/12/2026). No
+ * amador segue o link do próximo jogo.
+ */
+export function linkDoJogo(jogo: Jogo, group: CloudGroup, pro: boolean): string {
+  return pro && jogo.remoteId ? `${groupLink(group.code)}?jogo=${jogo.remoteId}` : groupLink(group.code);
+}
+
+function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup, pro = false): string {
   const dist = vagasDoJogo(jogo, players);
   const tipo = (p: Player) => dist.situacao.get(p.id)?.tipo;
   const seq = new Map(jogo.confirmations.map((c) => [c.playerId, c.seq]));
@@ -111,7 +121,7 @@ function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup): string {
     ],
     livres: dist.livres,
     fechada: Boolean(jogo.listaFechada),
-    link: groupLink(group.code),
+    link: linkDoJogo(jogo, group, pro),
   });
 }
 
@@ -226,7 +236,9 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
 
   if (group === undefined) return null;
 
-  const ehProximo = proximo?.id === jogo.id;
+  // Profissional: todo jogo aberto tem o próprio link (059), não só o próximo
+  const ehProximo = proximo?.id === jogo.id || (pro && jogo.status === 'aberto');
+  const link = linkDoJogo(jogo, group ?? ({ code: '' } as CloudGroup), pro);
   const detalhes = [`📅 ${fmtData(jogo)}`, jogo.place ? `📍 ${jogo.place}` : ''].filter(Boolean).join('\n');
 
   return (
@@ -340,12 +352,12 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                 onClick={() =>
                   convidar(
                     pro && !convocacao
-                      ? `📣 *Convite · ${group.name}*\n${detalhes}\n\n✅ Quer jogar? Procure seu nome no link e confirme presença.\n\n👉 ${groupLink(group.code)}`
+                      ? `📣 *Convite · ${group.name}*\n${detalhes}\n\n✅ Quer jogar? Procure seu nome no link e confirme presença.\n\n👉 ${link}`
                       : convocacao
                       ? `📣 *Convocação · ${group.name}*\n${detalhes}\n\n${players
                           .map((p) => `• ${nomeDeExibicao(p)}`)
                           .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-                          .join('\n')}\n\n✅ Convocados: confirmem presença no link.\n\n👉 ${groupLink(group.code)}`
+                          .join('\n')}\n\n✅ Convocados: confirmem presença no link.\n\n👉 ${link}`
                       : `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
                   )
                 }
@@ -359,7 +371,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               <Button
                 variant="secondary"
                 className="mt-2 w-full"
-                onClick={() => shareOnWhatsApp(listaDoJogo(jogo, players, group))}
+                onClick={() => shareOnWhatsApp(listaDoJogo(jogo, players, group, pro))}
               >
                 <MessageCircle size={17} />
                 Mandar a lista no grupo

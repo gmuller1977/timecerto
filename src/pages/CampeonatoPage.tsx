@@ -13,6 +13,7 @@ import { usePremium } from '@/store/usePlano';
 import { Button } from '@/components/ui/Button';
 import { CampoData, CampoHorario } from '@/components/ui/Seletores';
 import { SeloStatus } from '@/components/jogo/SeloStatus';
+import { AvisoDeHorario } from '@/components/jogo/AvisoDeHorario';
 import { proximoJogo, statusDoJogo } from '@/lib/jogo';
 import { cn } from '@/lib/utils';
 import type { Campeonato, Jogo } from '@/types';
@@ -299,6 +300,9 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
               <span className="text-xs font-medium text-ink-400">Horário</span>
               <CampoHorario titulo="Horário do jogo" value={novo.time} onChange={(v) => setNovo({ ...novo, time: v })} className="mt-1" />
             </div>
+          </div>
+          <div className="mt-2 empty:hidden">
+            <AvisoDeHorario date={novo.date} time={novo.time} />
           </div>
           <label className="mt-2 block">
             <span className="text-xs font-medium text-ink-400">Local do jogo</span>

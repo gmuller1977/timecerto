@@ -7,6 +7,7 @@ import { usePlano } from '@/store/usePlano';
 import { promoverEmPadrao, usaPromocao, type PromocaoDoGrupo } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO, type TipoDeJogo } from '@/types';
 import { Button } from '@/components/ui/Button';
+import { AvisoDeHorario } from '@/components/jogo/AvisoDeHorario';
 import { useAppStore } from '@/store/useAppStore';
 import { chaveDoCampeonato, jogosDoCampeonato, useJogoStore } from '@/store/useJogoStore';
 import { hoje } from '@/lib/jogo';
@@ -42,6 +43,12 @@ export function FormJogo({
   const [entrada, setEntrada] = useState<'convocacao' | 'convite'>(
     jogo ? (jogo.convocados != null ? 'convocacao' : 'convite') : 'convocacao',
   );
+  // Jogo novo: o treino abre em Convite (o técnico costuma chamar o elenco
+  // inteiro); amistoso e campeonato em Convocação (jornada do técnico, 14/12/2026)
+  const trocarTipo = (t: TipoDeJogo) => {
+    setCompeticao(t);
+    if (!jogo) setEntrada(t === 'treino' ? 'convite' : 'convocacao');
+  };
   // Trocar para convocação mantém quem já estava convocado; convite apaga a lista
   const [adversario, setAdversario] = useState(jogo?.adversario ?? '');
   const [campeonato, setCampeonato] = useState(jogo?.campeonato ?? '');
@@ -165,7 +172,9 @@ export function FormJogo({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const n = vagas.trim() ? Number(vagas) : null;
+    // Convocação: o técnico escolhe quem joga, não há vagas
+    const semVagas = pro && entrada === 'convocacao';
+    const n = !semVagas && vagas.trim() ? Number(vagas) : null;
     if (n !== null && (!Number.isInteger(n) || n < 2 || n > 200)) {
       setError('Vagas: use um número entre 2 e 200, ou deixe em branco para não ter limite.');
       return;
@@ -174,6 +183,12 @@ export function FormJogo({
       setError('Falta a data ou o horário.');
       return;
     }
+    if (
+      jogo?.convocacaoFinal &&
+      entrada === 'convite' &&
+      !window.confirm('A convocação deste jogo já foi finalizada. Virando convite, ela é desfeita e a lista abre para todo o elenco. Continuar?')
+    )
+      return;
     if (jogo) {
       const patch = {
         sport,
@@ -217,7 +232,7 @@ export function FormJogo({
         entrada={entrada}
         setEntrada={setEntrada}
         tipo={
-          <TipoDeJogoSeletor competicao={competicao} setCompeticao={setCompeticao} />
+          <TipoDeJogoSeletor competicao={competicao} setCompeticao={trocarTipo} />
         }
         onCancel={onCancel}
         input={input}
@@ -229,7 +244,7 @@ export function FormJogo({
     <form onSubmit={submit} className="flex flex-col gap-2">
       {pro && (
         <div>
-          <TipoDeJogoSeletor competicao={competicao} setCompeticao={setCompeticao} />
+          <TipoDeJogoSeletor competicao={competicao} setCompeticao={trocarTipo} />
           <span className="mt-3 block text-xs font-medium text-ink-400">Quem joga?</span>
           <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Quem joga">
             {(
@@ -350,7 +365,8 @@ export function FormJogo({
           className={`${input} mt-1`}
         />
       </label>
-      <label>
+      <AvisoDeHorario date={date} time={time} excetoId={jogo?.id} />
+      <label className={pro && entrada === 'convocacao' ? 'hidden' : undefined}>
         <span className="text-xs font-medium text-ink-400">Vagas</span>
         <input
           value={vagas}
@@ -424,7 +440,7 @@ export function FormJogo({
           {entrada === 'convocacao'
             ? 'Depois de criar, escolha os convocados. Só eles recebem o link e confirmam presença.'
             : 'Lista aberta: qualquer atleta do elenco confirma presença pelo link.'}{' '}
-          Os links do WhatsApp mostram sempre o próximo jogo.
+          Cada jogo tem o próprio link.
         </p>
       )}
       {!jogo && !pro && (

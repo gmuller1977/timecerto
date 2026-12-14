@@ -460,9 +460,26 @@ function CartaoJogo({
         largo && 'lg:col-span-2',
       )}
     >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-800" aria-hidden>
-        <span className="text-xl leading-none">{esporte.emoji}</span>
-      </span>
+      {jogo.competicao ? (
+        // Profissional (jornada do técnico, 14/12/2026): a bola igual em todos
+        // os cartões não dizia nada; o dia do mês ajuda a achar o jogo
+        <span
+          className={cn(
+            'flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-ink-800 leading-none',
+            jogo.competicao === 'campeonato' ? 'text-amber-300' : 'text-brand-300',
+          )}
+          aria-hidden
+        >
+          <span className="text-lg font-bold tabular-nums">{jogo.date.slice(8, 10)}</span>
+          <span className="mt-0.5 text-[10px] font-semibold uppercase">
+            {new Date(`${jogo.date}T12:00`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}
+          </span>
+        </span>
+      ) : (
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-800" aria-hidden>
+          <span className="text-xl leading-none">{esporte.emoji}</span>
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold capitalize text-ink-50">
           {fmtDia(jogo)} · {jogo.time}

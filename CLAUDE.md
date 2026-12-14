@@ -676,6 +676,33 @@ da 053 (42703) e o envio só ignora os campos.
   subiu (057) e a 058 rodou; sem a função, mostra "ainda não está
   disponível".
 
+### Jornada do técnico (14/12/2026) — profissional
+
+Pedido do Guilherme ("imagine que você é um treinador"): amistoso,
+campeonato, treino e convocação, relatório em
+`timecerto/relatorios/jornada-tecnico-2026-12-14.md`; ele escolheu fazer tudo.
+
+- **Link por jogo** (migração 059): `guest_group(code, p_event uuid default
+  null)`; com o id, devolve aquele jogo (aberto, do grupo), senão o próximo
+  como antes. No profissional o link leva `?jogo=<id da nuvem>`
+  (`linkDoJogo` em `LinksDoJogo.tsx`), então todo jogo aberto pode enviar a
+  convocação, não só o próximo. Sem a 059 (PGRST202/22P02), `guestGroup`
+  repete só com o código. O amador não muda.
+- **Aviso de horário** (`AvisoDeHorario`): jogo aberto no mesmo dia a menos de
+  2 h, no Novo jogo e na tabela do campeonato; só avisa, não trava.
+- Treino nasce em Convite; amistoso e campeonato em Convocação. Com
+  convocação não há Vagas. Trocar uma convocação finalizada para Convite
+  pede confirmação.
+- Selo do pro: jogo aberto que não é o próximo mostra "Convocação
+  aberta/finalizada", não "Agendado". Cartões da Agenda pro com data (dia e
+  mês) no lugar do emoji.
+- Escalação com a convocação finalizada usa as camisas dela, só leitura;
+  "Mudar camisas" vale só para a partida.
+- Etapa Finalizar abre a folha direto (fechar sem finalizar volta às
+  etapas). Sem rodapé na lista de etapas do pro nem com 0 convocados.
+  Encerrar fica "depois" até haver partida ou passar o horário.
+- Convocação: "Todos"/"Nenhum" por posição; a lista mostra a posição.
+
 ### Campeonato como cadastro próprio (13/12/2026) — profissional
 
 Pedido do Guilherme: "quando criar uma agenda de campeonato, os campos são

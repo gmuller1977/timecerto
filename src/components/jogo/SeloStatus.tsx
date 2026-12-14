@@ -25,6 +25,10 @@ export function SeloStatus({
 }) {
   // Profissional (11/12/2026): na convocação o técnico escolhe; ninguém se inscreve
   const pro = useAppStore((s) => s.mode) === 'profissional';
+  // Profissional (059): todo jogo aberto tem o próprio link e recebe respostas,
+  // não só o próximo. Antes o selo virava "Agendado" e escondia a convocação
+  // finalizada (jornada do técnico, 14/12/2026)
+  if (pro && status === 'agendado') status = 'recebendo';
   return (
     <span
       className={cn(

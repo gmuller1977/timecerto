@@ -90,6 +90,11 @@ function LineupEditor() {
     return jogo?.convocados?.length ? jogo : undefined;
   });
   const daConvocacao = Boolean(jogoDaConvocacao);
+  // Camisas já conferidas em "Finalizar convocação": aqui só leitura, com
+  // "Mudar" (jornada do técnico, 14/12/2026: a camisa era pedida duas vezes)
+  const camisasDaConvocacao = Boolean(jogoDaConvocacao?.convocacaoFinal);
+  const [mudarCamisas, setMudarCamisas] = useState(false);
+  const camisaSoLeitura = camisasDaConvocacao && !mudarCamisas;
   const [convocados, setConvocados] = useState<Set<string>>(() => {
     const jogo = jogoDaConvocacao;
     // Convocação finalizada: a lista final, sem conta nenhuma
@@ -375,7 +380,9 @@ function LineupEditor() {
           <p className="truncate text-xs text-ink-400">
             {passo === 1
               ? daConvocacao
-                ? `Confira camisas e funções · ${volleyPlayers.length} da convocação`
+                ? camisasDaConvocacao
+                  ? `Confira levantador e líbero · ${volleyPlayers.length} da convocação`
+                  : `Confira camisas e funções · ${volleyPlayers.length} da convocação`
                 : `Quem joga e com qual camisa · ${volleyPlayers.length} marcados`
               : `🏐 ${volleyPlayers.length} ${volleyPlayers.length === 1 ? 'atleta' : 'atletas'}`}
           </p>
@@ -446,20 +453,29 @@ function LineupEditor() {
                       {pl.name}
                       {pos && <span className="ml-1.5 text-xs text-ink-500">{siglaDa(pos)}</span>}
                     </button>
-                    <input
-                      value={numeros[pl.id] ?? ''}
-                      onChange={(e) =>
-                        setNumeros((n) => ({ ...n, [pl.id]: e.target.value.replace(/\D/g, '').slice(0, 2) }))
-                      }
-                      inputMode="numeric"
-                      placeholder="Nº"
-                      aria-label={`Número da camisa de ${pl.name}`}
-                      disabled={!marcado}
-                      className={cn(
-                        'h-10 w-14 shrink-0 rounded-lg bg-ink-800 text-center text-[15px] text-ink-50 placeholder:text-ink-600 outline-none',
-                        rep2 && 'ring-2 ring-red-500',
-                      )}
-                    />
+                    {camisaSoLeitura ? (
+                      <span
+                        aria-label={`Camisa de ${pl.name}`}
+                        className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg border border-ink-700 text-[15px] font-semibold text-ink-100 tabular-nums"
+                      >
+                        {numeros[pl.id] || '–'}
+                      </span>
+                    ) : (
+                      <input
+                        value={numeros[pl.id] ?? ''}
+                        onChange={(e) =>
+                          setNumeros((n) => ({ ...n, [pl.id]: e.target.value.replace(/\D/g, '').slice(0, 2) }))
+                        }
+                        inputMode="numeric"
+                        placeholder="Nº"
+                        aria-label={`Número da camisa de ${pl.name}`}
+                        disabled={!marcado}
+                        className={cn(
+                          'h-10 w-14 shrink-0 rounded-lg bg-ink-800 text-center text-[15px] text-ink-50 placeholder:text-ink-600 outline-none',
+                          rep2 && 'ring-2 ring-red-500',
+                        )}
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -469,9 +485,28 @@ function LineupEditor() {
                 Dois atletas com o mesmo número. Troque um deles para continuar.
               </p>
             )}
-            <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-              O número vem do cadastro do atleta. Mudar aqui vale só para este jogo.
-            </p>
+            {camisasDaConvocacao ? (
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="min-w-0 text-[11px] leading-relaxed text-ink-500">
+                  {camisaSoLeitura
+                    ? 'Camisas da convocação finalizada.'
+                    : 'Mudar aqui vale só para esta partida; a convocação continua igual.'}
+                </p>
+                {camisaSoLeitura && (
+                  <button
+                    type="button"
+                    onClick={() => setMudarCamisas(true)}
+                    className="toque shrink-0 rounded-lg border border-ink-700 px-3 py-1.5 text-xs font-semibold text-ink-200"
+                  >
+                    Mudar camisas
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
+                O número vem do cadastro do atleta. Mudar aqui vale só para este jogo.
+              </p>
+            )}
           </section>
 
           <section className="mt-5">
