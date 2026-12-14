@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, ChevronRight, MapPin, Pencil, Plus, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ChevronRight, Copy, MapPin, Pencil, Plus, Share2, Trophy, Users } from 'lucide-react';
+import { copyToClipboard, shareOnWhatsApp } from '@/lib/share';
+import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { ConvocacaoSheet } from '@/pages/JogoPage';
 import { useAppStore } from '@/store/useAppStore';
 import { useMatchStore } from '@/store/useMatchStore';
@@ -30,6 +32,34 @@ export const dataCurta = (v: string) => {
   const [a, m, d] = v.split('-').map(Number);
   return new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 };
+
+/**
+ * Texto da tabela de jogos para o WhatsApp (pedido do Guilherme em
+ * 14/12/2026: "falta link para compartilhar a tabela de jogos do
+ * campeonato"). Cancelados ficam de fora; jogos encerrados levam ✅.
+ */
+export function textoDaTabela(c: Campeonato, tabela: Jogo[], time?: string): string {
+  const cab = [`🏆 *${c.nome}*`];
+  const sub = [c.cidade, c.data ? dataCurta(c.data) : ''].filter(Boolean).join(' · ');
+  if (time) cab.push(`🏐 ${time}`);
+  if (sub) cab.push(`📍 ${sub}`);
+  const validos = tabela.filter((j) => j.status !== 'cancelado');
+  const linhas = validos.map((j, i) => {
+    const feito = j.status === 'encerrado' ? ' ✅' : '';
+    const quando = `${dataCurta(j.date)} · ${j.time}`;
+    const linha = [`*${i + 1}º jogo*${feito} — ${j.adversario ? `× ${j.adversario}` : 'adversário a definir'}`];
+    linha.push(`📅 ${quando.charAt(0).toUpperCase()}${quando.slice(1)}`);
+    if (j.place) linha.push(`📍 ${j.place}`);
+    return linha.join('\n');
+  });
+  return [
+    cab.join('\n'),
+    '',
+    '*Tabela de jogos*',
+    '',
+    linhas.length ? linhas.join('\n\n') : 'Os jogos serão divulgados em breve.',
+  ].join('\n');
+}
 
 const input =
   'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none';
@@ -74,6 +104,7 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
   const [erro, setErro] = useState<string | null>(null);
 
   const tabela = useMemo(() => jogosDoCampeonato(jogos, c), [jogos, c]);
+  const grupo = useGrupoAtivo();
   const ctx = { proximoId: proximoJogo(jogos)?.id ?? null, jogoAoVivo: live?.jogoId ?? null };
   // Jogos que ainda recebem a convocação do campeonato: abertos e sem convocação finalizada
   const aindaAbertos = tabela.filter((j) => j.status === 'aberto' && j.convocados != null && !j.convocacaoFinal);
@@ -300,7 +331,37 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
           Adicionar jogo
         </button>
       )}
+
+      {tabela.length > 0 && (
+        <CompartilharTabela texto={textoDaTabela(c, tabela, grupo?.name)} />
+      )}
     </div>
+  );
+}
+
+function CompartilharTabela({ texto }: { texto: string }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <section className="mt-6">
+      <p className="mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">Compartilhar</p>
+      <Button className="w-full" onClick={() => shareOnWhatsApp(texto)}>
+        <Share2 size={18} />
+        Mandar a tabela no WhatsApp
+      </Button>
+      <button
+        type="button"
+        onClick={async () => {
+          if (await copyToClipboard(texto)) {
+            setCopiado(true);
+            setTimeout(() => setCopiado(false), 2000);
+          }
+        }}
+        className="toque mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink-700 text-sm font-semibold text-ink-200 active:bg-ink-900"
+      >
+        {copiado ? <Check size={16} /> : <Copy size={16} />}
+        {copiado ? 'Texto copiado' : 'Copiar o texto'}
+      </button>
+    </section>
   );
 }
 

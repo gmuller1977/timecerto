@@ -660,6 +660,12 @@ da 053 (42703) e o envio só ignora os campos.
 - A Agenda mostra "× Adversário · Campeonato" no cartão; o cabeçalho do jogo,
   o campeonato na linha do tipo e "× Adversário" em destaque; a escalação já
   abre com o nome do adversário.
+- **Compartilhar a tabela** (pedido do Guilherme em 14/12/2026): embaixo da
+  tabela de jogos na `CampeonatoPage`, "Mandar a tabela no WhatsApp" e
+  "Copiar o texto" (`textoDaTabela`: campeonato, time, cidade e data, e cada
+  jogo com adversário, dia, hora e local; cancelado fica de fora, encerrado
+  leva ✅). É texto, não link público: um link aberto pediria uma função
+  `guest_*` nova.
 
 ### Campeonato como cadastro próprio (13/12/2026) — profissional
 
