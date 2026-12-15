@@ -671,6 +671,13 @@ o resumo troca "Novo jogo? Mesmos times" por "Ir para a próxima partida"
 (com 3+ times, "mesmos times" era o confronto errado). No passo a passo do
 amador, o rodapé "Próximo jogo, mesmos times" saiu: a próxima começa pelo
 cartão.
+**Finalizar o jogo no menu e Estatística só com scout** (pedidos do
+Guilherme, 15/12/2026): no amador, "Finalizar o jogo" saiu da página
+Partida e virou o último cartão das etapas, que abre `?etapa=encerrar`
+("Finalizar e cobrar a diária"/"Finalizar sem cobrar"; apagado com partida
+em andamento). O cartão Estatística só aparece quando alguma partida do jogo
+teve scout (`parteDetalhada(m).detalhados > 0`); sem scout, a lista fica
+Convite › Confirmação › Sorteio › Partida › Finalizar o jogo. O pro não mudou.
 **Aumentar vagas na hora** (pedido do Guilherme, 15/12/2026: "não precisa
 voltar e editar a agenda"): no Convite e na Confirmação, com convidados na
 fila ou na espera por falta de vaga, o cartão âmbar `AumentarVagas` diz

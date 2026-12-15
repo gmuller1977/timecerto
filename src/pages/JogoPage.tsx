@@ -62,7 +62,7 @@ import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { TEAM_COLOR_CLASSES } from '@/lib/draw';
 import { computeAllStats, formatDate } from '@/lib/stats';
 import { SPORTS, nomeDaPosicao } from '@/lib/sports';
-import { setsWonBy } from '@/lib/volleyStats';
+import { parteDetalhada, setsWonBy } from '@/lib/volleyStats';
 import { cn, formatBRL, initials } from '@/lib/utils';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { Jogo, Match, Player, SportId } from '@/types';
@@ -2714,7 +2714,7 @@ export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
 export function tituloDaEtapa(e: EtapaDoDia, pro: boolean, convocacao: boolean): string {
   // Amador no modelo do profissional (14/12/2026)
   if (!pro)
-    return ({ lista: 'Convite', confirmar: 'Confirmação', jogos: 'Partida', estatistica: 'Estatística' } as Partial<Record<EtapaDoDia, string>>)[e] ?? TITULO_DA_ETAPA[e];
+    return ({ lista: 'Convite', confirmar: 'Confirmação', jogos: 'Partida', estatistica: 'Estatística', encerrar: 'Finalizar o jogo' } as Partial<Record<EtapaDoDia, string>>)[e] ?? TITULO_DA_ETAPA[e];
   if (e === 'lista') return convocacao ? 'Convocação' : 'Lista de presença';
   // "São 2 botões, um escalar e outro partida" (Guilherme, 13/12/2026): Escalar abre a escalação
   if (e === 'jogos') return 'Partida';
@@ -3599,40 +3599,8 @@ function PassoAPasso({
         )}
         {/* Encerrar saiu da lista de etapas do pro: o jogo termina aqui, na Partida
             (Guilherme, 14/12/2026: "essa função deve ser feita pelo finalizar jogo em partida") */}
-        {/* Amador também (14/12/2026): o jogo termina aqui, com a escolha da diária */}
-        {!pro && !liveDoJogo && partidas.length > 0 &&
-          (confirmarFim ? (
-            <div className="flex flex-col gap-2 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-3">
-              <p className="text-sm leading-relaxed text-ink-200">
-                Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores.
-                {jogo.cobraDiaria !== false && ' Escolha se cobra a diária dos convidados que jogaram.'}
-              </p>
-              {jogo.cobraDiaria === false ? (
-                <Button className="w-full" onClick={() => onEncerrar(false, true)}>
-                  <Flag size={17} />
-                  Finalizar
-                </Button>
-              ) : (
-                <>
-                  <Button className="w-full" onClick={() => onEncerrar(true, true)}>
-                    <Flag size={17} />
-                    Finalizar e cobrar a diária
-                  </Button>
-                  <Button variant="secondary" className="w-full" onClick={() => onEncerrar(false, true)}>
-                    Finalizar sem cobrar
-                  </Button>
-                </>
-              )}
-              <Button variant="ghost" className="w-full" onClick={() => setConfirmarFim(false)}>
-                Voltar
-              </Button>
-            </div>
-          ) : (
-            <Button size="lg" variant="secondary" className="w-full" onClick={() => setConfirmarFim(true)}>
-              <Flag size={17} />
-              Finalizar o jogo
-            </Button>
-          ))}
+        {/* Amador: "Finalizar o jogo" saiu daqui e virou cartão no menu de etapas
+            (Guilherme, 15/12/2026) */}
         {pro && !jogandoComPonto && (partidas.length > 0 || jaComecouPro) &&
           (confirmarFim ? (
             <div className="flex flex-col gap-2 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-3">
@@ -3723,27 +3691,27 @@ function PassoAPasso({
           {pro
             ? 'Encerrar tira o jogo dos links e guarda as partidas em Anteriores.'
             : jogo.cobraDiaria === false
-            ? 'Encerrar tira o dia dos links e guarda times e jogos em Anteriores.'
-            : 'Encerrar tira o dia dos links e guarda times e jogos em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'}
-          {jogando && (pro ? ' Há uma partida em andamento: encerre a partida antes.' : ' Há um jogo em andamento: finalize o placar antes.')}
+            ? 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores.'
+            : 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'}
+          {jogando && (pro ? ' Há uma partida em andamento: encerre a partida antes.' : ' Há uma partida em andamento: finalize o placar antes.')}
         </p>
         {jogo.cobraDiaria === false ? (
           <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false)}>
             <Flag size={17} />
-            {pro ? 'Encerrar o jogo' : 'Encerrar o dia'}
+            {pro ? 'Encerrar o jogo' : 'Finalizar o jogo'}
           </Button>
         ) : (
           /* Cobrar ou não (pedido do Guilherme, 13/12/2026): a escolha é na hora de encerrar */
           <>
             <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(true)}>
               <Flag size={17} />
-              Encerrar e cobrar a diária
+              {pro ? 'Encerrar e cobrar a diária' : 'Finalizar e cobrar a diária'}
             </Button>
             <Button variant="secondary" className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false)}>
-              Encerrar sem cobrar
+              {pro ? 'Encerrar sem cobrar' : 'Finalizar sem cobrar'}
             </Button>
             <p className="text-xs leading-relaxed text-ink-500">
-              Sem cobrar, dá para lançar a diária depois, na página do dia encerrado.
+              Sem cobrar, dá para lançar a diária depois, na página do jogo finalizado.
             </p>
           </>
         )}
@@ -3872,6 +3840,9 @@ function PassoAPasso({
     );
   }
 
+  // Partidas deste jogo em que o scout foi usado (algum ponto com o "como saiu")
+  const partidasComScout = partidas.filter((m) => parteDetalhada(m).detalhados > 0).length;
+  const comScout = partidasComScout > 0;
   // ── Lista de etapas do amador ──
   // Mesmo modelo do profissional (pedido do Guilherme, 14/12/2026): Convite ›
   // Confirmação › Sorteio › Partida › Estatística. O jogo termina em
@@ -3906,7 +3877,7 @@ function PassoAPasso({
           jogando
             ? `Em andamento: ${placarAoVivo}`
             : partidas.length
-              ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · finalizar o jogo aqui`
+              ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · próxima e + Nova partida`
               : comTimes
                 ? 'Cada partida é um placar · + Nova partida'
                 : 'Com os times prontos, as partidas começam aqui'
@@ -3914,16 +3885,30 @@ function PassoAPasso({
         estado={e4}
         onAbrir={() => onAbrir('jogos')}
       />
+      {/* Só com scout usado neste jogo (pedido do Guilherme, 15/12/2026: "deve
+          aparecer somente se usei a configuração scout") */}
+      {comScout && (
+        <Etapa
+          n={5}
+          titulo="Estatística"
+          resumo={`${partidasComScout} ${partidasComScout === 1 ? 'partida' : 'partidas'} com scout · por jogador`}
+          estado="agora"
+          onAbrir={() => onAbrir('estatistica')}
+        />
+      )}
+      {/* "Finalizar o jogo" saiu da página Partida e virou cartão (Guilherme, 15/12/2026) */}
       <Etapa
-        n={5}
-        titulo="Estatística"
+        n={comScout ? 6 : 5}
+        titulo="Finalizar o jogo"
         resumo={
-          partidas.length
-            ? `${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} · por jogador e scout`
-            : 'Depois da primeira partida'
+          jogando
+            ? 'Finalize a partida em andamento antes'
+            : jogo.cobraDiaria === false
+              ? 'Tira o jogo dos links e guarda as partidas'
+              : 'Com ou sem cobrar a diária dos convidados'
         }
-        estado={partidas.length ? 'agora' : 'depois'}
-        onAbrir={() => onAbrir('estatistica')}
+        estado={jogando ? 'depois' : partidas.length ? 'agora' : 'opcional'}
+        onAbrir={() => onAbrir('encerrar')}
       />
     </div>
   );
