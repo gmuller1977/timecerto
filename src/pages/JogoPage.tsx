@@ -1,6 +1,7 @@
 import { iconeDoTipo } from '@/lib/listaDoJogo';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { TeamColor } from '@/types';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -421,10 +422,10 @@ function Pagina({
     /** Páginas de etapa em que o botão aparece; na lista de etapas, sempre */
     etapas?: EtapaDoDia[];
     texto: string;
-    icone: React.ReactNode;
+    icone: ReactNode;
     acao: () => void;
     desabilitado: boolean;
-    segundo?: { texto: string; acao: () => void; icone?: React.ReactNode; antes?: boolean };
+    segundo?: { texto: string; acao: () => void; icone?: ReactNode; antes?: boolean };
   };
   const rodapeDoDia: Rodape | null =
     (aba === 'estatistica' && !passoAPasso) || jogo.status !== 'aberto'
@@ -1673,7 +1674,7 @@ function Grupo({
   /** Contagem do título quando a lista vem filtrada */
   total?: number;
   /** Filtro mostrado entre o título e a lista */
-  filtro?: React.ReactNode;
+  filtro?: ReactNode;
   /** Com filtro, o que dizer quando ele não acha ninguém */
   vazio?: string;
   /** Só os nomes, sem toque (resumo da Lista de presença) */
@@ -3465,18 +3466,6 @@ function PassoAPasso({
   if (etapa === 'jogos')
     return (
       <div className="mt-2 flex flex-col gap-2">
-        {liveDoJogo && (
-          <button
-            onClick={() => navigate('/placar')}
-            className="flex w-full items-center gap-3 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2.5 text-left"
-          >
-            <Radio size={17} className="shrink-0 animate-pulse text-brand-400" />
-            <span className="min-w-0 flex-1 text-sm font-semibold text-brand-200">
-              {liveDoJogo.teams[0].name} {placarAoVivo} {liveDoJogo.teams[1].name}
-            </span>
-            <ChevronRight size={17} className="shrink-0 text-brand-400" />
-          </button>
-        )}
         {!liveDoJogo && partidas.length === 0 && !comTimes && (
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
             {pro
@@ -3488,27 +3477,41 @@ function PassoAPasso({
           const [a, b] = m.teams;
           const [pa, pb] = placarDaPartida(m);
           return (
-            <button
+            <CartaoDaPartida
               key={m.id}
+              num={i + 1}
+              nota={
+                <span className="flex items-center gap-1 font-medium text-ink-400">
+                  <Check size={13} />
+                  Finalizada
+                </span>
+              }
+              a={a}
+              b={b}
+              meio={`${pa} × ${pb}`}
               // Nos dois modos: ver o resumo ou reabrir (profissional desde 13/12/2026)
               onClick={() => setPartidaTocada({ m, n: i + 1 })}
-              className="flex items-center gap-2 rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3.5 text-left"
-            >
-              <span className="w-6 shrink-0 text-xs text-ink-500">{i + 1}ª</span>
-              <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
-              <span className="truncate text-base font-semibold text-ink-100">{a.name.replace(/^Time /, '')}</span>
-              <span className="shrink-0 text-lg font-bold tabular-nums text-ink-50">
-                {pa} × {pb}
-              </span>
-              <span className="truncate text-base font-semibold text-ink-100">{b.name.replace(/^Time /, '')}</span>
-              <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
-              <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500">
-                <Check size={13} />
-                Finalizado
-              </span>
-            </button>
+            />
           );
         })}
+        {/* Os três cartões do mesmo tamanho (pedido do Guilherme, 15/12/2026) */}
+        {liveDoJogo && (
+          <CartaoDaPartida
+            num={partidas.length + 1}
+            nota={
+              <span className="flex items-center gap-1 font-semibold text-brand-300">
+                <Radio size={13} className="animate-pulse" />
+                em andamento
+              </span>
+            }
+            a={liveDoJogo.teams[0]}
+            b={liveDoJogo.teams[1]}
+            meio={placarAoVivo}
+            destaque
+            // O "Continuar o jogo" fica no rodapé; o cartão também leva ao placar
+            onClick={() => navigate('/placar')}
+          />
+        )}
         {/* Os jogos do sorteio ficam sempre à vista (pedidos do Guilherme, 13/12/2026: "não
             apareceu o jogo já sorteado"; com mais de 2 times, todos contra todos numa ordem
             sorteada — ordemDosConfrontos). O primeiro que falta é o próximo. */}
@@ -3518,59 +3521,37 @@ function PassoAPasso({
             const b = s!.teams[ib];
             const proximo = k === 0 && !liveDoJogo;
             const num = partidas.length + (liveDoJogo ? 2 : 1) + k;
-            // Cartão maior (pedido do Guilherme, 15/12/2026: "poderia ser maior o card do jogo")
-            const times = (
-              <div className="flex items-center gap-3">
-                <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
-                  <span className={cn('truncate text-lg font-bold', proximo ? 'text-ink-50' : 'text-ink-200')}>
-                    {a.name.replace(/^Time /, '')}
-                  </span>
-                  <span className={cn('size-3.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
-                </span>
-                <span className="shrink-0 text-base font-semibold text-ink-400">×</span>
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className={cn('size-3.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
-                  <span className={cn('truncate text-lg font-bold', proximo ? 'text-ink-50' : 'text-ink-200')}>
-                    {b.name.replace(/^Time /, '')}
-                  </span>
-                </span>
-              </div>
-            );
-            const rotulo = (txt: string) => (
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className={cn('font-semibold uppercase tracking-wide', proximo ? 'text-brand-300' : 'text-ink-500')}>
-                  {num}ª partida{proximo ? ' · próxima' : ''}
-                </span>
-                <span className="text-ink-500">{txt}</span>
-              </div>
-            );
-            if (liveDoJogo)
-              return (
-                <div key={`${ia}-${ib}`} className="rounded-2xl border border-dashed border-ink-800 px-4 py-3">
-                  {rotulo('a seguir')}
-                  {times}
-                </div>
-              );
-            return (
-              <div
+            const cartao = (botao?: ReactNode) => (
+              <CartaoDaPartida
                 key={`${ia}-${ib}`}
-                className={cn(
-                  'rounded-2xl border px-4 py-3',
-                  proximo ? 'border-brand-500/40 bg-brand-500/10' : 'border-dashed border-ink-700',
-                )}
+                num={num}
+                nota={
+                  proximo ? (
+                    <span className="font-semibold text-brand-300">próxima</span>
+                  ) : liveDoJogo ? (
+                    <span className="text-ink-500">a seguir</span>
+                  ) : null
+                }
+                a={a}
+                b={b}
+                meio="×"
+                destaque={proximo}
+                tracejado={!proximo}
               >
-                {rotulo('')}
-                {times}
-                <Button
-                  size={proximo ? 'lg' : 'md'}
-                  variant={proximo ? 'primary' : 'secondary'}
-                  className="mt-3 w-full"
-                  onClick={() => onComecar(ia, ib)}
-                >
-                  <PlayCircle size={proximo ? 19 : 17} />
-                  Começar
-                </Button>
-              </div>
+                {botao}
+              </CartaoDaPartida>
+            );
+            if (liveDoJogo) return cartao();
+            return cartao(
+              <Button
+                size="lg"
+                variant={proximo ? 'primary' : 'secondary'}
+                className="mt-3 w-full"
+                onClick={() => onComecar(ia, ib)}
+              >
+                <PlayCircle size={19} />
+                Começar
+              </Button>,
             );
           })}
         {/* "+ Novo jogo" (pedido do Guilherme, 13/12/2026: "não tem onde criar um novo jogo
@@ -3972,5 +3953,77 @@ function FecharALista({ jogo }: { jogo: Jogo }) {
       {jogo.listaFechada ? <LockOpen size={17} /> : <Lock size={17} />}
       {jogo.listaFechada ? 'Reabrir a lista' : 'Fechar a lista'}
     </Button>
+  );
+}
+
+/**
+ * Cartão de uma partida do jogo (em andamento, finalizada ou a fazer), todos do
+ * mesmo tamanho (pedido do Guilherme, 15/12/2026).
+ */
+function CartaoDaPartida({
+  num,
+  nota,
+  a,
+  b,
+  meio,
+  destaque,
+  tracejado,
+  onClick,
+  children,
+}: {
+  num: number;
+  nota?: ReactNode;
+  a: { name: string; color: TeamColor };
+  b: { name: string; color: TeamColor };
+  meio: string;
+  destaque?: boolean;
+  tracejado?: boolean;
+  onClick?: () => void;
+  children?: ReactNode;
+}) {
+  const nome = (t: { name: string }) => t.name.replace(/^Time /, '');
+  const corpo = (
+    <>
+      <div className="mb-2 flex items-center justify-between text-xs">
+        <span className={cn('font-semibold uppercase tracking-wide', destaque ? 'text-brand-300' : 'text-ink-500')}>
+          {num}ª partida
+        </span>
+        {nota}
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
+          <span className="truncate text-lg font-bold text-ink-50">{nome(a)}</span>
+          <span className={cn('size-3.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
+        </span>
+        <span
+          className={cn(
+            'shrink-0 tabular-nums',
+            meio === '×' ? 'text-base font-semibold text-ink-400' : 'text-xl font-bold text-ink-50',
+          )}
+        >
+          {meio}
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className={cn('size-3.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
+          <span className="truncate text-lg font-bold text-ink-50">{nome(b)}</span>
+        </span>
+      </div>
+      {children}
+    </>
+  );
+  const classe = cn(
+    'w-full rounded-2xl border px-4 py-3 text-left',
+    destaque
+      ? 'border-brand-500/40 bg-brand-500/10'
+      : tracejado
+        ? 'border-dashed border-ink-700'
+        : 'border-ink-800 bg-ink-900',
+  );
+  return onClick ? (
+    <button onClick={onClick} className={classe}>
+      {corpo}
+    </button>
+  ) : (
+    <div className={classe}>{corpo}</div>
   );
 }

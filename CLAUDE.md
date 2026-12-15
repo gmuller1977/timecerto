@@ -660,7 +660,11 @@ times.
 card do jogo"): na página Partida, cada confronto que falta é um cartão com
 "Nª partida · próxima", os times em 18 px com bolinha de 14 px e um botão
 "Começar" na largura toda (cheio no próximo, secundário nos outros); as
-partidas feitas também cresceram.
+partidas feitas também cresceram. Depois (mesmo dia, "os 3 podem ficar do
+mesmo tamanho"): em andamento, finalizada e a fazer usam o mesmo
+`CartaoDaPartida` (fim de `JogoPage`), em ordem: feitas, em andamento,
+próximas; o cartão em andamento leva ao placar (o "Continuar o jogo" segue
+no rodapé).
 **Lista de espera no jogo novo** (bug relatado pelo Guilherme, 14/12/2026): o
 `FormJogo` calculava o padrão da promoção a partir de HOJE, não da data do
 jogo (que nasce uma semana depois do último); caía no passado e o
