@@ -1,3 +1,4 @@
+import { Carregando } from '@/components/ui/ProtecaoDeTela';
 import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
@@ -81,7 +82,7 @@ export function TabLayout() {
   // fora apagaria a barra junto enquanto isso
   return (
     <>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Carregando />}>
         <Outlet />
       </Suspense>
       {show && (

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { recarregarUmaVez } from '@/components/ui/ProtecaoDeTela';
 
 /*
  * Versão nova publicada com o app aberto (14/12/2026: tela em branco depois
@@ -10,11 +11,9 @@ import './index.css';
  * nova; a marca no sessionStorage impede ficar recarregando em loop.
  */
 window.addEventListener('vite:preloadError', (e) => {
-  const ultima = Number(sessionStorage.getItem('timecerto:recarregou') ?? 0);
-  if (Date.now() - ultima < 30_000) return;
-  sessionStorage.setItem('timecerto:recarregou', String(Date.now()));
-  e.preventDefault();
-  window.location.reload();
+  // Já recarregou há menos de 30 s: deixa o erro seguir até a ProtecaoDeTela,
+  // que mostra "Recarregar" em vez da tela em branco
+  if (recarregarUmaVez()) e.preventDefault();
 });
 
 createRoot(document.getElementById('root')!).render(

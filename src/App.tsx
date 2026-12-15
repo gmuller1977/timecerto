@@ -1,64 +1,90 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { unificarElenco } from '@/store/unificarElenco';
-import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
-import { useHydrated } from '@/store/useHydrated';
-import { useJogoStore } from '@/store/useJogoStore';
-import { useAppStore } from '@/store/useAppStore';
-import { useGrupoAtivo } from '@/store/useGrupoAtivo';
-import { HashRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { HomePage } from '@/pages/HomePage';
-import { NovoGrupoPage } from '@/pages/NovoGrupoPage';
-import { AberturaPage } from '@/pages/AberturaPage';
-import { JogosPage } from '@/pages/JogosPage';
-import { JogoPage } from '@/pages/JogoPage';
-import { RosterPage } from '@/pages/RosterPage';
-import { LineupPage } from '@/pages/LineupPage';
-import { ProPlayersPage } from '@/pages/ProPlayersPage';
-import { ProNovoAtletaPage } from '@/pages/ProNovoAtletaPage';
-import { ProAtletaPage } from '@/pages/ProAtletaPage';
-import { ProAvaliarAtletaPage } from '@/pages/ProAvaliarAtletaPage';
-import { CampeonatoPage } from '@/pages/CampeonatoPage';
-import { NovoAtletaPage } from '@/pages/NovoAtletaPage';
-import { DrawPage } from '@/pages/DrawPage';
-import { ResultPage } from '@/pages/ResultPage';
-import { ScoreboardPage } from '@/pages/ScoreboardPage';
-import { QuickMatchPage } from '@/pages/QuickMatchPage';
-import { MatchSummaryPage } from '@/pages/MatchSummaryPage';
-import { HistoryPage } from '@/pages/HistoryPage';
-import { PlayerProfilePage } from '@/pages/PlayerProfilePage';
-import { AjustesPage, SecaoDosAjustesPage } from '@/pages/AjustesPage';
-import { TabLayout } from '@/components/ui/TabLayout';
+import { lazy, Suspense, useEffect, useState } from "react";
+import { unificarElenco } from "@/store/unificarElenco";
+import { hasSavedSession, isCloudAvailable } from "@/lib/sessao";
+import { useHydrated } from "@/store/useHydrated";
+import { useJogoStore } from "@/store/useJogoStore";
+import { useAppStore } from "@/store/useAppStore";
+import { useGrupoAtivo } from "@/store/useGrupoAtivo";
+import {
+  HashRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import { HomePage } from "@/pages/HomePage";
+import { NovoGrupoPage } from "@/pages/NovoGrupoPage";
+import { AberturaPage } from "@/pages/AberturaPage";
+import { JogosPage } from "@/pages/JogosPage";
+import { JogoPage } from "@/pages/JogoPage";
+import { RosterPage } from "@/pages/RosterPage";
+import { LineupPage } from "@/pages/LineupPage";
+import { ProPlayersPage } from "@/pages/ProPlayersPage";
+import { ProNovoAtletaPage } from "@/pages/ProNovoAtletaPage";
+import { ProAtletaPage } from "@/pages/ProAtletaPage";
+import { ProAvaliarAtletaPage } from "@/pages/ProAvaliarAtletaPage";
+import { CampeonatoPage } from "@/pages/CampeonatoPage";
+import { NovoAtletaPage } from "@/pages/NovoAtletaPage";
+import { DrawPage } from "@/pages/DrawPage";
+import { ResultPage } from "@/pages/ResultPage";
+import { ScoreboardPage } from "@/pages/ScoreboardPage";
+import { QuickMatchPage } from "@/pages/QuickMatchPage";
+import { MatchSummaryPage } from "@/pages/MatchSummaryPage";
+import { HistoryPage } from "@/pages/HistoryPage";
+import { PlayerProfilePage } from "@/pages/PlayerProfilePage";
+import { AjustesPage, SecaoDosAjustesPage } from "@/pages/AjustesPage";
+import { TabLayout } from "@/components/ui/TabLayout";
+import { Carregando, ProtecaoDeTela } from "@/components/ui/ProtecaoDeTela";
 
 // Só estas telas falam com o banco. Carregadas sob demanda, o cliente do
 // Supabase fica fora do pacote principal — o placar abre leve no ginásio.
-const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
-const InvitePage = lazy(() => import('@/pages/InvitePage').then((m) => ({ default: m.InvitePage })));
+const LoginPage = lazy(() =>
+  import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const InvitePage = lazy(() =>
+  import("@/pages/InvitePage").then((m) => ({ default: m.InvitePage })),
+);
 const GuestGroupPage = lazy(() =>
-  import('@/pages/GuestGroupPage').then((m) => ({ default: m.GuestGroupPage })),
+  import("@/pages/GuestGroupPage").then((m) => ({ default: m.GuestGroupPage })),
 );
 const GuestRegisterPage = lazy(() =>
-  import('@/pages/GuestRegisterPage').then((m) => ({ default: m.GuestRegisterPage })),
+  import("@/pages/GuestRegisterPage").then((m) => ({
+    default: m.GuestRegisterPage,
+  })),
 );
 const AdminInvitePage = lazy(() =>
-  import('@/pages/AdminInvitePage').then((m) => ({ default: m.AdminInvitePage })),
+  import("@/pages/AdminInvitePage").then((m) => ({
+    default: m.AdminInvitePage,
+  })),
 );
 const FinanceiroPage = lazy(() =>
-  import('@/pages/FinanceiroPage').then((m) => ({ default: m.FinanceiroPage })),
+  import("@/pages/FinanceiroPage").then((m) => ({ default: m.FinanceiroPage })),
 );
 const GuestScoutPage = lazy(() =>
-  import('@/pages/GuestScoutPage').then((m) => ({ default: m.GuestScoutPage })),
+  import("@/pages/GuestScoutPage").then((m) => ({ default: m.GuestScoutPage })),
 );
 const GuestCampeonatoPage = lazy(() =>
-  import('@/pages/GuestCampeonatoPage').then((m) => ({ default: m.GuestCampeonatoPage })),
+  import("@/pages/GuestCampeonatoPage").then((m) => ({
+    default: m.GuestCampeonatoPage,
+  })),
 );
-const PlataformaPage = lazy(() => import('@/pages/PlataformaPage').then((m) => ({ default: m.PlataformaPage })));
+const PlataformaPage = lazy(() =>
+  import("@/pages/PlataformaPage").then((m) => ({ default: m.PlataformaPage })),
+);
 // Apresentação (10/12/2026): quem chega sem conta vê o que o app faz e os planos
 const ApresentacaoPage = lazy(() =>
-  import('@/pages/ApresentacaoPage').then((m) => ({ default: m.ApresentacaoPage })),
+  import("@/pages/ApresentacaoPage").then((m) => ({
+    default: m.ApresentacaoPage,
+  })),
 );
-const AoVivoPage = lazy(() => import('@/pages/AoVivoPage').then((m) => ({ default: m.AoVivoPage })));
+const AoVivoPage = lazy(() =>
+  import("@/pages/AoVivoPage").then((m) => ({ default: m.AoVivoPage })),
+);
 const GuestAthletePage = lazy(() =>
-  import('@/pages/GuestAthletePage').then((m) => ({ default: m.GuestAthletePage })),
+  import("@/pages/GuestAthletePage").then((m) => ({
+    default: m.GuestAthletePage,
+  })),
 );
 
 /**
@@ -87,22 +113,38 @@ function MigracaoPresent() {
  */
 function ElencoDaPelada() {
   const mode = useAppStore((s) => s.mode);
-  return mode === 'profissional' ? <Navigate to="/profissional" replace /> : <RosterPage />;
+  return mode === "profissional" ? (
+    <Navigate to="/profissional" replace />
+  ) : (
+    <RosterPage />
+  );
 }
 
 function ElencoDoTime() {
   const mode = useAppStore((s) => s.mode);
-  return mode === 'amador' ? <Navigate to="/elenco" replace /> : <ProPlayersPage />;
+  return mode === "amador" ? (
+    <Navigate to="/elenco" replace />
+  ) : (
+    <ProPlayersPage />
+  );
 }
 
 function NovoAtletaDaPelada() {
   const mode = useAppStore((s) => s.mode);
-  return mode === 'profissional' ? <Navigate to="/profissional/atletas/novo" replace /> : <NovoAtletaPage />;
+  return mode === "profissional" ? (
+    <Navigate to="/profissional/atletas/novo" replace />
+  ) : (
+    <NovoAtletaPage />
+  );
 }
 
 function NovoAtletaDoTime() {
   const mode = useAppStore((s) => s.mode);
-  return mode === 'amador' ? <Navigate to="/elenco/novo" replace /> : <ProNovoAtletaPage />;
+  return mode === "amador" ? (
+    <Navigate to="/elenco/novo" replace />
+  ) : (
+    <ProNovoAtletaPage />
+  );
 }
 
 function ModoDoGrupo() {
@@ -118,7 +160,7 @@ function ModoDoGrupo() {
 
 // Base única: atletas, jogos, sorteios e respostas iguais em todos os aparelhos
 const SincronizacaoNuvem = lazy(() =>
-  import('@/components/cloud/SincronizacaoNuvem').then((m) => ({
+  import("@/components/cloud/SincronizacaoNuvem").then((m) => ({
     default: m.SincronizacaoNuvem,
   })),
 );
@@ -155,89 +197,111 @@ function ExigeConta() {
     // A porta de entrada de quem chega sem conta é a apresentação (10/12/2026),
     // no próprio endereço principal, sem #/conheca (pedido do Guilherme); o
     // "Testar grátis" de lá leva ao login
-    if (pathname === '/') return <ApresentacaoPage />;
-    return <Navigate to={`/entrar?volta=${encodeURIComponent(pathname + search)}`} replace />;
+    if (pathname === "/") return <ApresentacaoPage />;
+    return (
+      <Navigate
+        to={`/entrar?volta=${encodeURIComponent(pathname + search)}`}
+        replace
+      />
+    );
   }
   return <Outlet />;
 }
 
 export default function App() {
   return (
-    <HashRouter>
-      <MigracaoPresent />
-      <ModoDoGrupo />
-      <Nuvem />
-      <Suspense fallback={null}>
-        <Routes>
-          <Route path="/entrar" element={<LoginPage />} />
-          <Route path="/conheca" element={<ApresentacaoPage />} />
-          <Route element={<ExigeConta />}>
-            {/* Etapa 7: abre direto no tipo do grupo; a escolha é só para
+    <ProtecaoDeTela>
+      <HashRouter>
+        <MigracaoPresent />
+        <ModoDoGrupo />
+        <Nuvem />
+        <Suspense fallback={<Carregando />}>
+          <Routes>
+            <Route path="/entrar" element={<LoginPage />} />
+            <Route path="/conheca" element={<ApresentacaoPage />} />
+            <Route element={<ExigeConta />}>
+              {/* Etapa 7: abre direto no tipo do grupo; a escolha é só para
                 a primeira entrada, ou para trocar, por Ajustes */}
-            <Route path="/" element={<AberturaPage />} />
-            <Route path="/grupos/novo" element={<NovoGrupoPage />} />
-            {/* Foco total, como o sorteio: sem barra de abas */}
-            <Route path="/profissional/escalacao" element={<LineupPage />} />
-            <Route path="/profissional/campeonato/:id" element={<CampeonatoPage />} />
-            {/* Foco total: sem barra de abas */}
-            <Route path="/sortear" element={<DrawPage />} />
-            <Route path="/placar" element={<ScoreboardPage />} />
-            {/* Modo amador, com a barra de abas (docs/telas-amador.md). A aba de
-                cada rota está em components/ui/TabBar.tsx */}
-            <Route element={<TabLayout />}>
-              {/* Início: a lista de grupos, com a barra (14/12/2026) */}
-              <Route path="/modo" element={<HomePage />} />
-              <Route path="/amador" element={<JogosPage />} />
-              {/* Profissional, com as mesmas abas (30/09/2026) */}
-              <Route path="/profissional/jogo" element={<JogosPage />} />
-              <Route path="/profissional" element={<ElencoDoTime />} />
-              <Route path="/profissional/atletas/novo" element={<NovoAtletaDoTime />} />
-              {/* Ficha do atleta: habilidades (avaliação do técnico + scout) e dados (14/12/2026) */}
-              <Route path="/profissional/atletas/:id" element={<ProAtletaPage />} />
-              <Route path="/profissional/atletas/:id/avaliar" element={<ProAvaliarAtletaPage />} />
-              {/* Só o profissional; no amador leva ao Jogo */}
-              <Route path="/convites" element={<InvitePage />} />
-              <Route path="/jogo/:id" element={<JogoPage />} />
-              <Route path="/resultado" element={<ResultPage />} />
-              <Route path="/partida" element={<QuickMatchPage />} />
-              <Route path="/partida/:id" element={<MatchSummaryPage />} />
-              {/* Partida marcada pelo link (041): todos os admins acompanham */}
-              <Route path="/ao-vivo/:id" element={<AoVivoPage />} />
-              <Route path="/historico" element={<HistoryPage />} />
-              {/* Cada modo com a sua tela de atletas: a da pelada nunca abre num time, e vice-versa */}
-              <Route path="/elenco" element={<ElencoDaPelada />} />
-              {/* Novo atleta: cadastro na hora e o link de cadastro (11/12/2026) */}
-              <Route path="/elenco/novo" element={<NovoAtletaDaPelada />} />
-              <Route path="/jogador/:id" element={<PlayerProfilePage />} />
+              <Route path="/" element={<AberturaPage />} />
+              <Route path="/grupos/novo" element={<NovoGrupoPage />} />
+              {/* Foco total, como o sorteio: sem barra de abas */}
+              <Route path="/profissional/escalacao" element={<LineupPage />} />
               <Route
-                path="/financeiro"
-                element={
-                  <Suspense fallback={null}>
-                    <FinanceiroPage />
-                  </Suspense>
-                }
+                path="/profissional/campeonato/:id"
+                element={<CampeonatoPage />}
               />
-              {/* Ajustes em seções (06/10/2026): o menu e uma tela por assunto */}
-              <Route path="/ajustes" element={<AjustesPage />} />
-              <Route path="/ajustes/:secao" element={<SecaoDosAjustesPage />} />
-              {/* Painel da plataforma (046): só o superadmin — o banco confere */}
-              <Route path="/plataforma" element={<PlataformaPage />} />
+              {/* Foco total: sem barra de abas */}
+              <Route path="/sortear" element={<DrawPage />} />
+              <Route path="/placar" element={<ScoreboardPage />} />
+              {/* Modo amador, com a barra de abas (docs/telas-amador.md). A aba de
+                cada rota está em components/ui/TabBar.tsx */}
+              <Route element={<TabLayout />}>
+                {/* Início: a lista de grupos, com a barra (14/12/2026) */}
+                <Route path="/modo" element={<HomePage />} />
+                <Route path="/amador" element={<JogosPage />} />
+                {/* Profissional, com as mesmas abas (30/09/2026) */}
+                <Route path="/profissional/jogo" element={<JogosPage />} />
+                <Route path="/profissional" element={<ElencoDoTime />} />
+                <Route
+                  path="/profissional/atletas/novo"
+                  element={<NovoAtletaDoTime />}
+                />
+                {/* Ficha do atleta: habilidades (avaliação do técnico + scout) e dados (14/12/2026) */}
+                <Route
+                  path="/profissional/atletas/:id"
+                  element={<ProAtletaPage />}
+                />
+                <Route
+                  path="/profissional/atletas/:id/avaliar"
+                  element={<ProAvaliarAtletaPage />}
+                />
+                {/* Só o profissional; no amador leva ao Jogo */}
+                <Route path="/convites" element={<InvitePage />} />
+                <Route path="/jogo/:id" element={<JogoPage />} />
+                <Route path="/resultado" element={<ResultPage />} />
+                <Route path="/partida" element={<QuickMatchPage />} />
+                <Route path="/partida/:id" element={<MatchSummaryPage />} />
+                {/* Partida marcada pelo link (041): todos os admins acompanham */}
+                <Route path="/ao-vivo/:id" element={<AoVivoPage />} />
+                <Route path="/historico" element={<HistoryPage />} />
+                {/* Cada modo com a sua tela de atletas: a da pelada nunca abre num time, e vice-versa */}
+                <Route path="/elenco" element={<ElencoDaPelada />} />
+                {/* Novo atleta: cadastro na hora e o link de cadastro (11/12/2026) */}
+                <Route path="/elenco/novo" element={<NovoAtletaDaPelada />} />
+                <Route path="/jogador/:id" element={<PlayerProfilePage />} />
+                <Route
+                  path="/financeiro"
+                  element={
+                    <Suspense fallback={null}>
+                      <FinanceiroPage />
+                    </Suspense>
+                  }
+                />
+                {/* Ajustes em seções (06/10/2026): o menu e uma tela por assunto */}
+                <Route path="/ajustes" element={<AjustesPage />} />
+                <Route
+                  path="/ajustes/:secao"
+                  element={<SecaoDosAjustesPage />}
+                />
+                {/* Painel da plataforma (046): só o superadmin — o banco confere */}
+                <Route path="/plataforma" element={<PlataformaPage />} />
+              </Route>
             </Route>
-          </Route>
-          {/* Links do WhatsApp — abertos por quem não tem conta */}
-          <Route path="/c/:code" element={<GuestGroupPage />} />
-          <Route path="/v/:code" element={<GuestGroupPage />} />
-          <Route path="/r/:code" element={<GuestRegisterPage />} />
-          <Route path="/a/:token" element={<GuestAthletePage />} />
-          {/* Scout pelo link (041): quem não é admin marca a partida */}
-          <Route path="/s/:token" element={<GuestScoutPage />} />
-          {/* Tabela do campeonato (058): qualquer um consulta e compartilha */}
-          <Route path="/t/:id" element={<GuestCampeonatoPage />} />
-          {/* Convite de administrador — uso único, 48 h (migração 012) */}
-          <Route path="/admin/:token" element={<AdminInvitePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-    </HashRouter>
+            {/* Links do WhatsApp — abertos por quem não tem conta */}
+            <Route path="/c/:code" element={<GuestGroupPage />} />
+            <Route path="/v/:code" element={<GuestGroupPage />} />
+            <Route path="/r/:code" element={<GuestRegisterPage />} />
+            <Route path="/a/:token" element={<GuestAthletePage />} />
+            {/* Scout pelo link (041): quem não é admin marca a partida */}
+            <Route path="/s/:token" element={<GuestScoutPage />} />
+            {/* Tabela do campeonato (058): qualquer um consulta e compartilha */}
+            <Route path="/t/:id" element={<GuestCampeonatoPage />} />
+            {/* Convite de administrador — uso único, 48 h (migração 012) */}
+            <Route path="/admin/:token" element={<AdminInvitePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </HashRouter>
+    </ProtecaoDeTela>
   );
 }

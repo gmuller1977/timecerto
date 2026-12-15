@@ -1531,6 +1531,16 @@ computador seguem no `wa.me`. O app todo abre por ali (`abrirWhatsappComTexto`,
 com telefone quando há): `shareOnWhatsApp`, cobranças, chamar da espera, fim do
 dia. O administrador escolhe em Ajustes › WhatsApp deste celular (só Android).
 
+**Tela em branco** (Guilherme, 14 e 15/12/2026). O app inteiro estava num
+`Suspense` com `fallback={null}` e sem barreira de erro: pedaço (chunk) que
+não chegava depois de um deploy, ou erro ao montar uma tela, deixava só o
+fundo azul. Hoje `ProtecaoDeTela` (`components/ui/ProtecaoDeTela.tsx`) envolve
+o app: erro de carga recarrega uma vez (marca de 30 s, a mesma do
+`vite:preloadError` em `main.tsx`) e, se voltar, mostra "Tem versão nova do
+app" com "Recarregar"; outro erro mostra "Esta tela não abriu", a mensagem e
+"Recarregar"/"Voltar ao início". O `Suspense` de fora e o do `TabLayout`
+mostram `Carregando`, com "Recarregar" depois de 8 s.
+
 **Hidratação.** `localStorage` não é lido instantaneamente. Qualquer página que
 redirecione quando não encontra algo (`<Navigate>`) precisa esperar
 `useHydrated()` antes de decidir. Sem isso o app expulsa o usuário para a home
