@@ -3671,7 +3671,7 @@ function PassoAPasso({
         {novoJogo && (
           <FolhaNovoJogo
             jogo={jogo}
-            numero={partidas.length + 1}
+            numero={partidas.length + (liveDoJogo ? 1 : 0) + faltam.length + 1}
             onFechar={() => setNovoJogo(false)}
             onComecar={(ia, ib) => {
               setNovoJogo(false);
