@@ -2769,8 +2769,13 @@ function FolhaNovoJogo({
 }) {
   const s = jogo.sorteio;
   const times = s && s.teams.length >= 2 ? s.teams : [];
-  const confrontos: [number, number][] = [];
-  for (let i = 0; i < times.length; i++) for (let j = i + 1; j < times.length; j++) confrontos.push([i, j]);
+  // A folha não lista confrontos prontos (Guilherme, 15/12/2026): o administrador
+  // toca nos dois times que vão jogar e começa a partida
+  const [escolhidos, setEscolhidos] = useState<number[]>(() => (times.length === 2 ? [0, 1] : []));
+  const alternar = (i: number) =>
+    setEscolhidos((atual) =>
+      atual.includes(i) ? atual.filter((x) => x !== i) : [...atual, i].slice(-2),
+    );
   const curto = (n: string) => n.replace(/^Time /, '');
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
@@ -2785,23 +2790,44 @@ function FolhaNovoJogo({
         </div>
         <p className="mb-3 text-xs text-ink-400">Quem joga? O placar abre em seguida.</p>
         <div className="-mx-1 flex flex-1 flex-col gap-2 overflow-y-auto px-1">
-          {confrontos.length > 0 && (
-            <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Com os times do sorteio</p>
+          {times.length > 0 && (
+            <>
+              <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">
+                Escolha os 2 times do sorteio
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {times.map((t, i) => {
+                  const marcado = escolhidos.includes(i);
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => alternar(i)}
+                      aria-pressed={marcado}
+                      className={cn(
+                        'flex min-w-0 items-center gap-2 rounded-xl border px-3 py-3 text-left',
+                        marcado ? 'border-brand-400 bg-brand-500/20' : 'border-ink-700 bg-ink-800/60',
+                      )}
+                    >
+                      <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
+                      <span className="truncate text-[15px] font-semibold text-ink-50">{curto(t.name)}</span>
+                      {marcado && <Check size={18} className="ml-auto shrink-0 text-brand-300" />}
+                    </button>
+                  );
+                })}
+              </div>
+              <Button
+                size="lg"
+                className="mt-1 w-full"
+                disabled={escolhidos.length !== 2}
+                onClick={() => onComecar(escolhidos[0], escolhidos[1])}
+              >
+                <PlayCircle size={19} />
+                {escolhidos.length === 2
+                  ? `Começar ${curto(times[escolhidos[0]].name)} × ${curto(times[escolhidos[1]].name)}`
+                  : `Escolha ${2 - escolhidos.length} ${escolhidos.length === 1 ? 'time' : 'times'}`}
+              </Button>
+            </>
           )}
-          {confrontos.map(([i, j]) => (
-            <button
-              key={`${i}-${j}`}
-              onClick={() => onComecar(i, j)}
-              className="flex w-full items-center gap-2 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-3 text-left"
-            >
-              <span className={cn('size-2.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[times[i].color].bg)} />
-              <span className="truncate text-[15px] font-semibold text-ink-50">{curto(times[i].name)}</span>
-              <span className="shrink-0 text-xs text-ink-400">×</span>
-              <span className="truncate text-[15px] font-semibold text-ink-50">{curto(times[j].name)}</span>
-              <span className={cn('size-2.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[times[j].color].bg)} />
-              <PlayCircle size={18} className="ml-auto shrink-0 text-brand-300" />
-            </button>
-          ))}
           <p className="mt-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">Outros times</p>
           {s?.fechadoEm ? (
             <p className="rounded-xl border border-ink-800 px-3 py-2.5 text-sm text-ink-400">
