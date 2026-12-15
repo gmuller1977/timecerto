@@ -1,7 +1,7 @@
 import { iconeDoTipo } from '@/lib/listaDoJogo';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { PartidaExtra, Team, TeamColor } from '@/types';
+import type { DrawResult, PartidaExtra, Team, TeamColor } from '@/types';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -24,6 +24,7 @@ import {
   Pencil,
   PlayCircle,
   Trash2,
+  Trophy,
   Plus,
   Radio,
   RotateCcw,
@@ -64,6 +65,7 @@ import { TEAM_COLOR_CLASSES } from '@/lib/draw';
 import { computeAllStats, formatDate } from '@/lib/stats';
 import { SPORTS, nomeDaPosicao } from '@/lib/sports';
 import { parteDetalhada, setsWonBy } from '@/lib/volleyStats';
+import { LETRAS, classificacao, montarChaves, resultadoDaPartida, situacaoDoTorneio, type JogoDoTorneio } from '@/lib/chaves';
 import { cn, formatBRL, initials } from '@/lib/utils';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { Jogo, Match, Player, SportId } from '@/types';
@@ -2695,8 +2697,8 @@ function FinalizarConvocacaoSheet({
  * Lista de presença (pedido do Guilherme, 13/12/2026). Os times no WhatsApp
  * ficam dentro do Sorteio (mesmo pedido).
  */
-export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'adicionar' | 'confirmacoes' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar' | 'estatistica';
-const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'adicionar', 'confirmacoes', 'sorteio', 'finalizar', 'jogos', 'encerrar', 'estatistica'];
+export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'adicionar' | 'confirmacoes' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar' | 'estatistica' | 'classificacao';
+const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'adicionar', 'confirmacoes', 'sorteio', 'finalizar', 'jogos', 'encerrar', 'estatistica', 'classificacao'];
 export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   editar: 'Editar jogo',
   lista: 'Lista de presença',
@@ -2708,6 +2710,7 @@ export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   jogos: 'Jogos do dia',
   encerrar: 'Encerrar o dia',
   estatistica: 'Estatísticas',
+  classificacao: 'Classificação',
 };
 /*
  * Profissional (pedido do Guilherme, 13/12/2026: "as mesmas mudanças da agenda
@@ -2934,6 +2937,92 @@ function FolhaOutraNoPlacar({
   );
 }
 
+/** Chaves do torneio na etapa Sorteio: troca de times, quantos passam e 3º lugar */
+function EditorDeChaves({
+  teams,
+  chaves,
+  marcado,
+  onMarcar,
+  onMudar,
+}: {
+  teams: Team[];
+  chaves: NonNullable<DrawResult['chaves']>;
+  marcado: string | null;
+  onMarcar: (id: string | null) => void;
+  onMudar: (c: NonNullable<DrawResult['chaves']>) => void;
+}) {
+  const porId = (id: string) => teams.find((t) => t.id === id);
+  function tocar(id: string, chave: number) {
+    if (!marcado || marcado === id) return onMarcar(marcado === id ? null : id);
+    const daMarcada = chaves.grupos.findIndex((g) => g.includes(marcado));
+    if (daMarcada === chave) return onMarcar(id);
+    const grupos = chaves.grupos.map((g) => g.map((x) => (x === marcado ? id : x === id ? marcado : x)));
+    onMudar({ ...chaves, grupos });
+    onMarcar(null);
+  }
+  const opcao = (on: boolean) =>
+    cn(
+      'min-h-11 flex-1 rounded-xl border px-2 text-sm font-semibold',
+      on ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 text-ink-300',
+    );
+  return (
+    <div className="mt-3 flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-2">
+        {chaves.grupos.map((g, i) => (
+          <div key={i} className="rounded-xl border border-ink-700 bg-ink-800/40 p-2">
+            <p className="mb-1.5 text-xs font-semibold tracking-wide text-ink-400 uppercase">Chave {LETRAS[i]}</p>
+            <div className="flex flex-col gap-1.5">
+              {g.map((id) => {
+                const t = porId(id);
+                if (!t) return null;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => tocar(id, i)}
+                    aria-pressed={marcado === id}
+                    className={cn(
+                      'flex min-h-11 min-w-0 items-center gap-2 rounded-lg border px-2 text-left',
+                      marcado === id ? 'border-brand-400 bg-brand-500/20' : 'border-ink-700 bg-ink-900',
+                    )}
+                  >
+                    <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
+                    <span className="truncate text-sm font-semibold text-ink-50">{t.name.replace(/^Time /, '')}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs leading-relaxed text-ink-400">
+        {marcado ? 'Agora toque num time da outra chave para trocar os dois.' : 'As chaves saem equilibradas pelo nível. Para trocar, toque num time e depois num da outra chave.'}
+      </p>
+      <div>
+        <p className="mb-1.5 text-sm text-ink-200">Quantos passam de cada chave</p>
+        <div className="flex gap-2">
+          <button className={opcao(chaves.passam === 1)} onClick={() => onMudar({ ...chaves, passam: 1, terceiro: false })}>
+            1 · final direto
+          </button>
+          <button className={opcao(chaves.passam === 2)} onClick={() => onMudar({ ...chaves, passam: 2 })}>
+            2 · semifinais
+          </button>
+        </div>
+      </div>
+      {chaves.passam === 2 && (
+        <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-ink-700 px-3">
+          <span className="text-sm text-ink-200">Disputa de 3º lugar</span>
+          <input
+            type="checkbox"
+            className="size-5 accent-[var(--color-brand-500)]"
+            checked={chaves.terceiro}
+            onChange={(e) => onMudar({ ...chaves, terceiro: e.target.checked })}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
 /** Partida da fila tocada fora da vez: começar agora (ou tirar da fila, se é a mais) */
 function FolhaComecarDaFila({
   numero,
@@ -3141,6 +3230,8 @@ function PassoAPasso({
   // Partida da fila tocada: começar fora da ordem (Guilherme, 15/12/2026: "o
   // começar é uma sugestão, não uma obrigação")
   const [filaTocada, setFilaTocada] = useState<{ chave: string; num: number } | null>(null);
+  // Troca de time entre as chaves: o primeiro toque marca, o segundo (na outra chave) troca
+  const [timeMarcado, setTimeMarcado] = useState<string | null>(null);
   // Jogos do sorteio que faltam na rodada (o que está em andamento conta como jogado)
   const { faltam, rodadaNova } = useMemo((): { faltam: Confronto[]; rodadaNova: boolean } => {
     if (!s || s.teams.length < 2) return { faltam: [], rodadaNova: false };
@@ -3189,7 +3280,7 @@ function PassoAPasso({
   }, [s, partidas, liveDoJogo]);
   // A fila da página Partida: confrontos do sorteio e partidas a mais (15/12/2026)
   const extras = s?.extras ?? [];
-  type ItemDaFila = { chave: string; a: Team; b: Team; comecar: () => void; tirar?: () => void };
+  type ItemDaFila = { chave: string; a: Team; b: Team; comecar: () => void; tirar?: () => void; rotulo?: string };
   const doSorteio: ItemDaFila[] = faltam.map(([ia, ib]) => ({
     chave: `${ia}-${ib}`,
     a: s!.teams[ia],
@@ -3203,7 +3294,39 @@ function PassoAPasso({
     comecar: () => comecarExtra(e),
     tirar: () => tirarExtra(e),
   }));
-  const fila = rodadaNova ? [...aMais, ...doSorteio] : [...doSorteio, ...aMais];
+  // Torneio com chaves (15/12/2026): a fila sai das chaves e do mata-mata
+  const torneio = useMemo(() => {
+    if (!s || s.formato !== 'chaves' || !s.chaves) return null;
+    const resultados = partidas.flatMap((m) => resultadoDaPartida(m) ?? []);
+    const andando =
+      liveDoJogo?.drawId && /^(chave|mata):/.test(liveDoJogo.drawId)
+        ? [{ marca: liveDoJogo.drawId, a: liveDoJogo.teams[0].id, b: liveDoJogo.teams[1].id }]
+        : [];
+    return { ...situacaoDoTorneio(s.chaves, resultados, andando), resultados };
+  }, [s, partidas, liveDoJogo]);
+  const timePorId = (id: string) => s?.teams.find((t) => t.id === id);
+  const doTorneio: ItemDaFila[] = (torneio?.faltam ?? []).flatMap((j) => {
+    const a = timePorId(j.a);
+    const b = timePorId(j.b);
+    return a && b ? [{ chave: `${j.marca}-${j.a}-${j.b}`, a, b, rotulo: j.rotulo, comecar: () => comecarTorneio(j) }] : [];
+  });
+  function comecarTorneio(j: JogoDoTorneio) {
+    const a = timePorId(j.a);
+    const b = timePorId(j.b);
+    if (!s || !a || !b) return;
+    useMatchStore.getState().startMatch({
+      sport: s.sport,
+      jogoId: jogo.id,
+      teams: [
+        { id: a.id, name: a.name, color: a.color, playerIds: a.players.map((p) => p.id) },
+        { id: b.id, name: b.name, color: b.color, playerIds: b.players.map((p) => p.id) },
+      ],
+    });
+    const live = useMatchStore.getState().live;
+    if (live) useMatchStore.setState({ live: { ...live, drawId: j.marca } });
+    navigate('/placar');
+  }
+  const fila = torneio ? [...doTorneio, ...aMais] : rodadaNova ? [...aMais, ...doSorteio] : [...doSorteio, ...aMais];
   function comecarExtra(e: PartidaExtra) {
     if (!s) return;
     const [a, b] = e.teams;
@@ -3493,6 +3616,8 @@ function PassoAPasso({
                     [
                       ['todos', 'Todos contra todos'],
                       ['ganhaFica', 'Quem ganha fica'],
+                      // Torneio com chaves (15/12/2026): com 4 times ou mais
+                      ...(s.teams.length >= 4 ? ([['chaves', 'Chaves e mata-mata']] as const) : []),
                     ] as const
                   ).map(([v, rotulo]) => {
                     const on = (s.formato ?? 'todos') === v;
@@ -3501,7 +3626,16 @@ function PassoAPasso({
                         key={v}
                         role="radio"
                         aria-checked={on}
-                        onClick={() => !on && useJogoStore.getState().guardarSorteio(jogo.id, { ...s, formato: v })}
+                        onClick={() =>
+                          !on &&
+                          useJogoStore.getState().guardarSorteio(jogo.id, {
+                            ...s,
+                            formato: v,
+                            ...(v === 'chaves' && !s.chaves
+                              ? { chaves: { grupos: montarChaves(s.teams, 2), passam: 2 as const, terceiro: false } }
+                              : {}),
+                          })
+                        }
                         className={cn(
                           'min-h-11 rounded-xl border px-2 text-sm font-semibold',
                           on ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 text-ink-300',
@@ -3512,8 +3646,19 @@ function PassoAPasso({
                     );
                   })}
                 </div>
+                {s.formato === 'chaves' && s.chaves && (
+                  <EditorDeChaves
+                    teams={s.teams}
+                    chaves={s.chaves}
+                    marcado={timeMarcado}
+                    onMarcar={setTimeMarcado}
+                    onMudar={(chaves) => useJogoStore.getState().guardarSorteio(jogo.id, { ...s, chaves })}
+                  />
+                )}
                 <p className="mt-2 text-xs leading-relaxed text-ink-400">
-                  {(s.formato ?? 'todos') === 'ganhaFica'
+                  {s.formato === 'chaves'
+                    ? 'Os times jogam todos contra todos dentro da chave; os melhores vão para o mata-mata. A tabela fica em Partida › Classificação.'
+                    : (s.formato ?? 'todos') === 'ganhaFica'
                     ? 'Quem ganha continua em quadra; quem perde vai para o fim da fila e o próximo time entra. Empate: sai quem já estava em quadra.'
                     : 'Cada time enfrenta todos os outros, numa ordem sorteada; terminada a rodada, começa outra.'}
                 </p>
@@ -3613,9 +3758,114 @@ function PassoAPasso({
       </div>
     );
 
+  if (etapa === 'classificacao' && torneio && s?.chaves)
+    return (
+      <div className="mt-2 flex flex-col gap-3">
+        {torneio.campeao && (
+          <div className="rounded-2xl border border-brand-500/40 bg-brand-500/10 px-4 py-3">
+            {(
+              [
+                ['🏆 Campeão', torneio.campeao],
+                ['🥈 Vice', torneio.vice],
+                ['🥉 3º lugar', torneio.terceiro],
+              ] as const
+            ).map(([r, id]) =>
+              id ? (
+                <p key={r} className="flex items-center gap-2 py-0.5 text-[15px] text-ink-50">
+                  <span className="w-24 shrink-0 text-sm text-ink-300">{r}</span>
+                  <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[timePorId(id)?.color ?? 'azul'].bg)} />
+                  <span className="truncate font-semibold">{timePorId(id)?.name.replace(/^Time /, '')}</span>
+                </p>
+              ) : null,
+            )}
+          </div>
+        )}
+        {s.chaves.grupos.map((g, i) => {
+          const linhas = classificacao(g, torneio.resultados, LETRAS[i]);
+          return (
+            <div key={i} className="overflow-hidden rounded-2xl border border-ink-800 bg-ink-900">
+              <div className="flex items-center justify-between border-b border-ink-800 px-3 py-2">
+                <p className="text-sm font-semibold text-ink-50">Chave {LETRAS[i]}</p>
+                <p className="text-[11px] tracking-wide text-ink-500 uppercase">J · V · sets · pontos</p>
+              </div>
+              <ol>
+                {linhas.map((l, k) => {
+                  const t = timePorId(l.id);
+                  const passa = k < s.chaves!.passam;
+                  const saldo = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+                  return (
+                    <li key={l.id} className="flex items-center gap-2 border-b border-ink-800/60 px-3 py-2.5 last:border-0">
+                      <span className={cn('w-5 shrink-0 text-sm font-bold', passa ? 'text-brand-300' : 'text-ink-500')}>{k + 1}º</span>
+                      <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t?.color ?? 'azul'].bg)} />
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink-50">{t?.name.replace(/^Time /, '')}</span>
+                      <span className="shrink-0 text-right text-sm tabular-nums text-ink-300">
+                        {l.jogos} · <span className="font-semibold text-ink-50">{l.vitorias}</span> · {saldo(l.setsPro - l.setsContra)} ·{' '}
+                        {saldo(l.pontosPro - l.pontosContra)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          );
+        })}
+        <p className="text-xs leading-relaxed text-ink-400">
+          Passa{s.chaves.passam === 2 ? 'm os 2 primeiros' : ' o 1º'} de cada chave (em laranja). Desempate: vitórias, saldo de sets, saldo
+          de pontos e confronto direto.
+        </p>
+        {torneio.chavesFeitas && (
+          <div className="rounded-2xl border border-ink-800 bg-ink-900 px-3 py-2">
+            <p className="py-1 text-sm font-semibold text-ink-50">Mata-mata</p>
+            {(['mata:semi1', 'mata:semi2', 'mata:terceiro', 'mata:final'] as const).map((marca) => {
+              const r = torneio.resultados.find((x) => x.marca === marca);
+              const f = torneio.faltam.find((x) => x.marca === marca);
+              const par = r ?? f;
+              if (!par) return null;
+              const rot = marca === 'mata:final' ? 'Final' : marca === 'mata:terceiro' ? '3º lugar' : 'Semifinal';
+              return (
+                <p key={marca} className="flex items-center gap-2 border-t border-ink-800/60 py-2 text-sm text-ink-200">
+                  <span className="w-20 shrink-0 text-xs text-ink-400">{rot}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {timePorId(par.a)?.name.replace(/^Time /, '')} {r ? `${r.setsA !== r.setsB ? `${r.setsA} × ${r.setsB}` : `${r.pontosA} × ${r.pontosB}`}` : '×'}{' '}
+                    {timePorId(par.b)?.name.replace(/^Time /, '')}
+                  </span>
+                  {!r && <span className="shrink-0 text-xs text-ink-500">a jogar</span>}
+                </p>
+              );
+            })}
+          </div>
+        )}
+        <Button variant="secondary" className="w-full" onClick={() => onAbrir('jogos')}>
+          <PlayCircle size={17} />
+          Ir para as partidas
+        </Button>
+      </div>
+    );
+
   if (etapa === 'jogos')
     return (
       <div className="mt-2 flex flex-col gap-2">
+        {torneio && (
+          <button
+            onClick={() => onAbrir('classificacao')}
+            className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 px-4 py-3 text-left"
+          >
+            <Trophy size={19} className="shrink-0 text-brand-300" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-ink-50">
+                {torneio.campeao ? `Campeão: ${timePorId(torneio.campeao)?.name.replace(/^Time /, '') ?? ''}` : 'Classificação'}
+              </span>
+              <span className="block text-xs text-ink-400">
+                {torneio.campeao
+                  ? 'Ver a tabela das chaves e o mata-mata'
+                  : torneio.chavesFeitas
+                    ? 'Chaves encerradas · mata-mata'
+                    : `Fase de chaves · ${s!.chaves!.grupos.length} chaves`}
+              </span>
+            </span>
+            <ChevronRight size={17} className="shrink-0 text-ink-500" />
+          </button>
+        )}
         {!liveDoJogo && partidas.length === 0 && !comTimes && (
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
             {pro
@@ -3666,7 +3916,7 @@ function PassoAPasso({
             apareceu o jogo já sorteado"; com mais de 2 times, todos contra todos numa ordem
             sorteada — ordemDosConfrontos). O primeiro que falta é o próximo. */}
         {comTimes &&
-          fila.map(({ chave, a, b, comecar }, k) => {
+          fila.map(({ chave, a, b, comecar, rotulo }, k) => {
             const proximo = k === 0 && !liveDoJogo;
             const num = partidas.length + (liveDoJogo ? 2 : 1) + k;
             const cartao = (botao?: ReactNode) => (
@@ -3678,9 +3928,12 @@ function PassoAPasso({
                 onClick={!proximo && !liveDoJogo ? () => setFilaTocada({ chave, num }) : undefined}
                 nota={
                   proximo ? (
-                    <span className="font-semibold text-brand-300">próxima</span>
+                    <span className="font-semibold text-brand-300">{rotulo ? `${rotulo} · próxima` : 'próxima'}</span>
                   ) : (
-                    <span className="text-ink-500">{liveDoJogo ? 'a seguir' : 'a seguir · tocar para começar'}</span>
+                    <span className="text-ink-500">
+                      {rotulo ? `${rotulo} · ` : ''}
+                      {liveDoJogo ? 'a seguir' : 'a seguir · tocar para começar'}
+                    </span>
                   )
                 }
                 a={a}

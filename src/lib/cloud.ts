@@ -1336,7 +1336,9 @@ interface SorteioNuvem {
   /** "Fechar times" (13/12/2026): sem isto a marca se perdia na volta da nuvem */
   fechadoEm?: string | null;
   /** Todos contra todos ou quem ganha fica (14/12/2026) */
-  formato?: 'todos' | 'ganhaFica';
+  formato?: 'todos' | 'ganhaFica' | 'chaves';
+  /** Torneio com chaves (15/12/2026): ids dos times do próprio sorteio */
+  chaves?: DrawResult['chaves'];
   /** Partidas a mais na fila (15/12/2026) */
   extras?: { id: string; teams: SorteioNuvem['teams'] }[];
 }
@@ -1362,6 +1364,7 @@ function sorteioParaNuvem(s: DrawResult | undefined): SorteioNuvem | null {
     bench: ids(s.bench),
     fechadoEm: s.fechadoEm ?? null,
     ...(s.formato ? { formato: s.formato } : {}),
+    ...(s.chaves ? { chaves: s.chaves } : {}),
     ...(s.extras?.length ? { extras: s.extras.map((e) => ({ id: e.id, teams: e.teams.map(time) })) } : {}),
   };
 }
@@ -1386,6 +1389,7 @@ function sorteioDaNuvem(s: SorteioNuvem | null, jogoId: string, eventId: string)
     bench: locais(s.bench),
     fechadoEm: s.fechadoEm ?? null,
     ...(s.formato ? { formato: s.formato } : {}),
+    ...(s.chaves ? { chaves: s.chaves } : {}),
     ...(s.extras?.length
       ? {
           extras: s.extras.map((e) => ({

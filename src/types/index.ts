@@ -308,7 +308,9 @@ export interface DrawResult {
    * Com 3+ times (14/12/2026): 'todos' = todos contra todos (padrão);
    * 'ganhaFica' = quem ganha fica, quem perde vai para o fim da fila
    */
-  formato?: 'todos' | 'ganhaFica';
+  formato?: 'todos' | 'ganhaFica' | 'chaves';
+  /** Torneio com chaves (15/12/2026): ver lib/chaves.ts */
+  chaves?: { grupos: string[][]; passam: 1 | 2; terceiro: boolean };
   /**
    * Partidas a mais na fila do jogo ("+ Nova partida" › Salvar, 15/12/2026):
    * dois times escolhidos, do sorteio ou de um sorteio só para elas. Entram no

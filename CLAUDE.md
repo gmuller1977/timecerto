@@ -690,6 +690,19 @@ resultado lista todos os confrontos marcados ("Quais partidas criar?") e
 próximo é só sugestão: tocar em qualquer partida "a seguir" abre
 `FolhaComecarDaFila` ("Começar esta partida"; nas partidas a mais, também
 "Tirar da fila"). Com partida em andamento, nada começa.
+**Torneio com chaves** (pedido do Guilherme, 15/12/2026: "6 times e quero
+fazer 2 chaves"): com 4+ times, "Como os times se enfrentam" tem "Chaves e
+mata-mata" (`DrawResult.formato = 'chaves'` e `DrawResult.chaves` com os ids dos
+times de cada chave, quantos passam e 3º lugar; viaja em `events.sorteio`, sem
+migração). Regras em `lib/chaves.ts`: duas chaves montadas em serpentina pelo
+nível (`montarChaves`, troca à mão no `EditorDeChaves`), todos contra todos
+dentro da chave, fila intercalando A e B; classificação por vitórias, saldo de
+sets, saldo de pontos e confronto direto; passam 2 = semifinais cruzadas
+(1º A × 2º B, 1º B × 2º A), 3º lugar opcional e final; passa 1 = final direto.
+Cada partida leva a marca em `drawId` (`chave:A`, `mata:semi1`, `mata:final`…),
+e é dela que a tabela sai. Página `?etapa=classificacao` (botão no alto da
+Partida) com as chaves, o mata-mata e o pódio. No profissional (a fazer): só
+amistoso e campeonato PRÓPRIO; campeonato externo não depende do técnico.
 **Depois de finalizar a partida** (bug do Guilherme, 15/12/2026: "voltou
 para o menu"): o placar e o resumo levam à página Partida (`?etapa=jogos`);
 o resumo troca "Novo jogo? Mesmos times" por "Ir para a próxima partida"
