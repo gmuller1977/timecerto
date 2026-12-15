@@ -742,7 +742,9 @@ function Pagina({
           soConsulta={soConsulta}
           onEscalar={escalar}
           onFinalizar={() => setFinalizando(true)}
-          onAbrir={abrirEtapa}
+          // Amador sem sorteio: o cartão Sorteio vai direto ao sorteio, como o botão
+          // do rodapé (pedido do Guilherme, 15/12/2026: "essa tela não faz sentido")
+          onAbrir={(e) => (e === 'sorteio' && !pro && !jogo.sorteio ? void sortear() : abrirEtapa(e))}
           jogo={jogo}
           proximo={proximo}
           players={players}
@@ -952,7 +954,9 @@ function Pagina({
           soConsulta={soConsulta}
           onEscalar={escalar}
           onFinalizar={() => setFinalizando(true)}
-          onAbrir={abrirEtapa}
+          // Amador sem sorteio: o cartão Sorteio vai direto ao sorteio, como o botão
+          // do rodapé (pedido do Guilherme, 15/12/2026: "essa tela não faz sentido")
+          onAbrir={(e) => (e === 'sorteio' && !pro && !jogo.sorteio ? void sortear() : abrirEtapa(e))}
           jogo={jogo}
           proximo={proximo}
           players={players}

@@ -653,6 +653,9 @@ atleta" e "Fechar a lista"/"Reabrir a lista" (`FecharALista`, grava
 **Sem mínimo para sortear** (pedido do Guilherme, 15/12/2026: "o
 administrador define quantas pessoas tem"): o "Sortear" e o cartão Sorteio
 aparecem com 1 confirmado ou com a lista fechada; o mínimo de 4 saiu.
+Sem sorteio, tocar no cartão Sorteio vai direto a "Configurar sorteio"
+(`/sortear`), como o botão do rodapé; a página `?etapa=sorteio` só abre com
+times.
 **Lista de espera no jogo novo** (bug relatado pelo Guilherme, 14/12/2026): o
 `FormJogo` calculava o padrão da promoção a partir de HOJE, não da data do
 jogo (que nasce uma semana depois do último); caía no passado e o
