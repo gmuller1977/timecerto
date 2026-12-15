@@ -298,7 +298,7 @@ function Pagina({
     }
     const pergunta = pro
       ? 'Reabrir este jogo? Ele volta para os próximos jogos.'
-      : 'Reabrir o dia? Ele volta para os próximos.';
+      : 'Reabrir o jogo? Ele volta para os próximos.';
     if (!window.confirm(pergunta)) return;
     editarJogo(jogo.id, { status, motivoCancelamento: null });
     setEditando(false);
@@ -910,19 +910,21 @@ function Pagina({
         </p>
       )}
       {jogo.status !== 'aberto' && (
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          <button onClick={() => mudarStatus('aberto')} className="text-xs text-brand-400 underline">
-            {pro ? 'Reabrir este jogo' : 'Reabrir o dia'}
-          </button>
+        /* Botões de verdade, com 44 px (mapa de fluxos, 15/12/2026): eram links de 16 px */
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" className="min-h-11" onClick={() => mudarStatus('aberto')}>
+            <LockOpen size={15} />
+            {pro ? 'Reabrir este jogo' : 'Reabrir o jogo'}
+          </Button>
           {jogo.status === 'encerrado' && jogo.remoteId && comSessao && jogo.cobraDiaria !== false && !diarias && (
-            <button onClick={() => setDiarias(true)} className="text-xs text-brand-400 underline">
+            <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setDiarias(true)}>
               Lançar a diária dos convidados
-            </button>
+            </Button>
           )}
           {jogo.status === 'encerrado' && jogo.remoteId && comSessao && jogo.cobraDiaria !== false && !cobrando && (
-            <button onClick={() => setCobrando(true)} className="text-xs text-brand-400 underline">
+            <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setCobrando(true)}>
               Cobrar as diárias
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -3500,7 +3502,17 @@ function PassoAPasso({
             </div>
             <Button
               className="w-full"
-              onClick={() => useJogoStore.getState().guardarSorteio(jogo.id, { ...s, fechadoEm: new Date().toISOString() })}
+              onClick={() => {
+                useJogoStore.getState().guardarSorteio(jogo.id, { ...s, fechadoEm: new Date().toISOString() });
+                // Times fechados fecham a lista do link junto (mapa de fluxos, 15/12/2026): antes o
+                // selo seguia "Recebendo inscrições" e quem chegasse depois não estava nos times
+                const remoteId = jogo.remoteId;
+                if (!remoteId || jogo.listaFechada || jogo.status !== 'aberto' || !hasSavedSession() || !isCloudAvailable) return;
+                void import('@/lib/cloud')
+                  .then(({ setListClosed }) => setListClosed(remoteId, true))
+                  .then(() => useJogoStore.getState().atualizarJogo(jogo.id, { listaFechada: true }))
+                  .catch(() => window.alert('Times fechados. A lista dos links continua aberta: sem internet agora. Feche em Confirmação quando tiver sinal.'));
+              }}
             >
               <Lock size={16} />
               Fechar times
@@ -3754,6 +3766,7 @@ function PassoAPasso({
       </div>
     );
 
+  // A própria página é a confirmação: sem a janela do navegador em cima (mapa de fluxos, 15/12/2026)
   if (etapa === 'encerrar')
     return (
       <div className="mt-2 flex flex-col gap-3">
@@ -3766,18 +3779,18 @@ function PassoAPasso({
           {jogando && (pro ? ' Há uma partida em andamento: encerre a partida antes.' : ' Há uma partida em andamento: finalize o placar antes.')}
         </p>
         {jogo.cobraDiaria === false ? (
-          <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false)}>
+          <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false, true)}>
             <Flag size={17} />
             {pro ? 'Encerrar o jogo' : 'Finalizar o jogo'}
           </Button>
         ) : (
           /* Cobrar ou não (pedido do Guilherme, 13/12/2026): a escolha é na hora de encerrar */
           <>
-            <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(true)}>
+            <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(true, true)}>
               <Flag size={17} />
               {pro ? 'Encerrar e cobrar a diária' : 'Finalizar e cobrar a diária'}
             </Button>
-            <Button variant="secondary" className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false)}>
+            <Button variant="secondary" className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false, true)}>
               {pro ? 'Encerrar sem cobrar' : 'Finalizar sem cobrar'}
             </Button>
             <p className="text-xs leading-relaxed text-ink-500">

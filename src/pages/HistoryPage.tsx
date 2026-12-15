@@ -126,7 +126,7 @@ export function HistoryPage() {
               className="flex items-center gap-2 rounded-2xl border border-ink-800 bg-ink-900 px-3 py-3"
             >
               <button
-                onClick={() => navigate(`/partida/${m.id}`)}
+                onClick={() => navigate(`/partida/${m.id}`, { state: { doHistorico: true } })}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left"
               >
                 <span className="shrink-0 text-xl">{SPORTS[m.sport].emoji}</span>

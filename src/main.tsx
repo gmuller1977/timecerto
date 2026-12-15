@@ -10,7 +10,20 @@ import { recarregarUmaVez } from '@/components/ui/ProtecaoDeTela';
  * serve, o import falha e nada aparece. Recarrega uma vez para pegar a versão
  * nova; a marca no sessionStorage impede ficar recarregando em loop.
  */
+/*
+ * O Vite 8 embrulha a corrente inteira `import(...).then(...)`: um erro de
+ * rede da nuvem (sem internet, "Failed to fetch" do Supabase) também chega
+ * aqui. Recarregar nesse caso fazia o "Novo jogo" recarregar o app offline
+ * (15/12/2026). Só o pedaço que não carregou recarrega; o resto segue para o
+ * .catch de quem chamou.
+ */
+const PEDACO_QUE_NAO_CARREGOU =
+  /dynamically imported module|Importing a module script failed|error loading dynamically|Unable to preload CSS|Loading chunk|ChunkLoadError/i;
+
 window.addEventListener('vite:preloadError', (e) => {
+  const erro = (e as Event & { payload?: unknown }).payload;
+  const msg = erro instanceof Error ? erro.message : String(erro ?? '');
+  if (!PEDACO_QUE_NAO_CARREGOU.test(msg)) return;
   // Já recarregou há menos de 30 s: deixa o erro seguir até a ProtecaoDeTela,
   // que mostra "Recarregar" em vez da tela em branco
   if (recarregarUmaVez()) e.preventDefault();

@@ -1,4 +1,4 @@
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, PlayCircle, Share2, Shuffle, Trophy } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useJogoStore } from '@/store/useJogoStore';
@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 
 export function MatchSummaryPage() {
   const navigate = useNavigate();
+  const doHistorico = Boolean((useLocation().state as { doHistorico?: boolean } | null)?.doHistorico);
   const { id } = useParams();
   const matches = useMatchStore((s) => s.matches);
   const hydrated = useHydrated();
@@ -46,7 +47,9 @@ export function MatchSummaryPage() {
   );
   const ajuste = perguntaNovoJogo && dia ? planoDeAjuste(dia, elenco.filter((p) => !p.pending)) : null;
   // A página Partida do jogo, onde se começa a próxima (Guilherme, 15/12/2026)
-  const voltar = dia ? `/jogo/${dia.id}?etapa=jogos` : '/';
+  // Aberto pelo Histórico, volta ao Histórico; sem jogo, à Agenda do modo, não ao
+  // Início (mapa de fluxos, 15/12/2026)
+  const voltar = dia ? `/jogo/${dia.id}?etapa=jogos` : match.mode === 'profissional' ? '/profissional/jogo' : '/amador';
 
   const [teamA, teamB] = match.teams;
   const winner = matchWinner(match);
@@ -60,7 +63,7 @@ export function MatchSummaryPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
-        <button onClick={() => navigate(voltar)} className="p-1 text-ink-400">
+        <button onClick={() => (doHistorico ? navigate(-1) : navigate(voltar))} className="p-1 text-ink-400">
           <ArrowLeft size={22} />
         </button>
         <div className="min-w-0 flex-1">

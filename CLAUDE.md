@@ -1555,6 +1555,22 @@ app" com "Recarregar"; outro erro mostra "Esta tela não abriu", a mensagem e
 "Recarregar"/"Voltar ao início". O `Suspense` de fora e o do `TabLayout`
 mostram `Carregando`, com "Recarregar" depois de 8 s.
 
+**Recarga só em pedaço que não carregou** (15/12/2026, mapa de fluxos). O Vite 8
+embrulha a corrente `import('@/lib/cloud').then(...)` inteira, então um erro de
+rede da nuvem também dispara `vite:preloadError`. Recarregar em qualquer erro
+fazia o "Novo jogo" recarregar o app sem internet. `main.tsx` só recarrega
+quando a mensagem é de módulo/CSS que não carregou; o resto segue para o
+`.catch` de quem chamou.
+
+**Mapa de fluxos, lote 1** (15/12/2026, aprovado pelo Guilherme): "Fechar
+times" fecha também a lista dos links (jogo aberto, com nuvem); a seta da
+Partida rápida volta ao jogo ou à Agenda, e o resumo sem jogo e o placar
+descartado voltam à Agenda do modo, não ao Início; resumo aberto pelo
+Histórico volta ao Histórico (`state.doHistorico`); a página Finalizar o jogo
+não abre mais a janela de confirmação do navegador (a página é a
+confirmação); no jogo finalizado, "Reabrir o jogo", "Lançar a diária" e
+"Cobrar as diárias" são botões de 44 px.
+
 **Hidratação.** `localStorage` não é lido instantaneamente. Qualquer página que
 redirecione quando não encontra algo (`<Navigate>`) precisa esperar
 `useHydrated()` antes de decidir. Sem isso o app expulsa o usuário para a home

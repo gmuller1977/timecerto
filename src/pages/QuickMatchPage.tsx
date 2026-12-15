@@ -126,7 +126,8 @@ export function QuickMatchPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-32">
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
-        <button onClick={() => navigate('/')} className="p-1 text-ink-400">
+        {/* Volta ao jogo de onde veio, ou à Agenda; não ao Início (mapa de fluxos, 15/12/2026) */}
+        <button onClick={() => navigate(jogoId ? `/jogo/${jogoId}` : '/amador')} className="p-1 text-ink-400">
           <ArrowLeft size={22} />
         </button>
         <div>

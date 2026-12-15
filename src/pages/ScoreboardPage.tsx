@@ -126,7 +126,7 @@ export function ScoreboardPage() {
     finishMatch();
     // Sem ponto nenhum não há resumo: volta ao dia, se o jogo era de um
     // Volta à página Partida do jogo, para começar a próxima (Guilherme, 15/12/2026)
-    navigate(played ? `/partida/${matchId}` : dia ? `/jogo/${dia}?etapa=jogos` : '/', { replace: true });
+    navigate(played ? `/partida/${matchId}` : dia ? `/jogo/${dia}?etapa=jogos` : ehPro ? '/profissional/jogo' : '/amador', { replace: true });
   }
 
   return (
@@ -193,7 +193,7 @@ export function ScoreboardPage() {
             onClick={() => {
               if (confirm2('Descartar esta partida? Os pontos serão perdidos.')) {
                 discardMatch();
-                navigate('/');
+                navigate(ehPro ? '/profissional/jogo' : '/amador');
               }
             }}
             className="p-1.5 text-ink-500"
