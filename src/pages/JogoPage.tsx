@@ -14,6 +14,7 @@ import {
   Check,
   UserCheck,
   UserPlus,
+  Minus,
   ChevronRight,
   Flag,
   Lock,
@@ -4045,14 +4046,24 @@ function CartaoDaPartida({
 function AumentarVagas({ jogo, dist }: { jogo: Jogo; dist: ReturnType<typeof vagasDoJogo> }) {
   const editarJogo = useJogoStore((s) => s.editarJogo);
   const responder = useJogoStore((s) => s.responder);
+  // Quantas vagas a mais: o administrador escolhe no − e + (Guilherme, 15/12/2026:
+  // "não pode ser a quantidade que estão na lista de espera")
+  const [mais, setMais] = useState(1);
   if (jogo.vagas == null || jogo.status !== 'aberto') return null;
-  const fora = [...dist.situacao].filter(([, x]) => x.tipo === 'fila' || x.tipo === 'espera').map(([id]) => id);
+  const ordem = (x: Situacao | undefined) => (x && (x.tipo === 'fila' || x.tipo === 'espera') ? x.posicao : 0);
+  const fora = [...dist.situacao]
+    .filter(([, x]) => x.tipo === 'fila' || x.tipo === 'espera')
+    .sort(([, x], [, y]) => ordem(x) - ordem(y))
+    .map(([id]) => id);
   if (fora.length === 0) return null;
-  const novas = jogo.vagas + fora.length;
+  const novas = jogo.vagas + mais;
+  const entram = Math.min(mais, fora.length);
   const aumentar = () => {
     editarJogo(jogo.id, { vagas: novas });
+    // Lista fechada: os primeiros da espera, até as vagas novas, são confirmados
     if (jogo.listaFechada)
-      for (const id of fora) if (dist.situacao.get(id)?.tipo === 'espera') responder(jogo.id, id, 'confirmado');
+      for (const id of fora.slice(0, mais)) if (dist.situacao.get(id)?.tipo === 'espera') responder(jogo.id, id, 'confirmado');
+    setMais(1);
   };
   return (
     <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-3">
@@ -4060,12 +4071,33 @@ function AumentarVagas({ jogo, dist }: { jogo: Jogo; dist: ReturnType<typeof vag
         {fora.length} {fora.length === 1 ? 'atleta ficou' : 'atletas ficaram'} fora por falta de vaga
       </p>
       <p className="mt-0.5 text-xs leading-relaxed text-ink-300">
-        O jogo tem {jogo.vagas} vagas. Aumentando para {novas}, {fora.length === 1 ? 'ele entra' : 'todos entram'} na
-        lista e no sorteio.
+        O jogo tem {jogo.vagas} vagas. Quantas vagas a mais?
       </p>
+      <div className="mt-2 flex items-center gap-2">
+        <button
+          onClick={() => setMais((m) => Math.max(1, m - 1))}
+          disabled={mais <= 1}
+          aria-label="Menos uma vaga"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-ink-700 bg-ink-900 text-ink-100 disabled:opacity-40"
+        >
+          <Minus size={20} />
+        </button>
+        <span className="flex h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-xl border border-ink-700 bg-ink-900">
+          <span className="text-xl font-bold tabular-nums leading-none text-ink-50">+{mais}</span>
+          <span className="mt-0.5 text-[11px] text-ink-400">
+            {entram} {entram === 1 ? 'entra' : 'entram'}
+          </span>
+        </span>
+        <button
+          onClick={() => setMais((m) => m + 1)}
+          aria-label="Mais uma vaga"
+          className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-ink-700 bg-ink-900 text-ink-100"
+        >
+          <Plus size={20} />
+        </button>
+      </div>
       <Button size="md" className="mt-2 w-full" onClick={aumentar}>
-        <Plus size={17} strokeWidth={2.5} />
-        Aumentar para {novas} vagas
+        Passar para {novas} vagas
       </Button>
     </div>
   );
