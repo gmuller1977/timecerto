@@ -23,6 +23,7 @@ import {
   MessageCircle,
   Pencil,
   PlayCircle,
+  Trash2,
   Plus,
   Radio,
   RotateCcw,
@@ -2933,6 +2934,56 @@ function FolhaOutraNoPlacar({
   );
 }
 
+/** Partida da fila tocada fora da vez: começar agora (ou tirar da fila, se é a mais) */
+function FolhaComecarDaFila({
+  numero,
+  a,
+  b,
+  onComecar,
+  onTirar,
+  onFechar,
+}: {
+  numero: number;
+  a: Team;
+  b: Team;
+  onComecar: () => void;
+  onTirar?: () => void;
+  onFechar: () => void;
+}) {
+  const nome = (t: Team) => t.name.replace(/^Time /, '');
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/70" onClick={onFechar} />
+      <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-5 pb-6 md:w-full md:max-w-md md:rounded-3xl md:border md:px-5">
+        <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">{numero}ª partida · a seguir</p>
+        <p className="mt-1 flex items-center gap-2 text-[17px] font-semibold text-ink-50">
+          <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
+          {nome(a)} × {nome(b)}
+          <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-400">
+          A ordem da lista é só uma sugestão. Começando esta agora, a que era a próxima continua na fila.
+        </p>
+        <div className="mt-5 flex flex-col gap-2">
+          <Button size="lg" className="w-full" onClick={onComecar}>
+            <PlayCircle size={19} />
+            Começar esta partida
+          </Button>
+          {onTirar && (
+            <Button size="lg" variant="secondary" className="w-full" onClick={onTirar}>
+              <Trash2 size={18} />
+              Tirar da fila
+            </Button>
+          )}
+          <Button size="lg" variant="ghost" className="w-full" onClick={onFechar}>
+            Fechar
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function FolhaPartidaFinalizada({
   partida,
   numero,
@@ -3087,6 +3138,9 @@ function PassoAPasso({
   const [novoJogo, setNovoJogo] = useState(false);
   // Toque num jogo finalizado: ver o resumo ou reabrir (pedido do Guilherme, 13/12/2026)
   const [partidaTocada, setPartidaTocada] = useState<{ m: Match; n: number } | null>(null);
+  // Partida da fila tocada: começar fora da ordem (Guilherme, 15/12/2026: "o
+  // começar é uma sugestão, não uma obrigação")
+  const [filaTocada, setFilaTocada] = useState<{ chave: string; num: number } | null>(null);
   // Jogos do sorteio que faltam na rodada (o que está em andamento conta como jogado)
   const { faltam, rodadaNova } = useMemo((): { faltam: Confronto[]; rodadaNova: boolean } => {
     if (!s || s.teams.length < 2) return { faltam: [], rodadaNova: false };
@@ -3135,7 +3189,7 @@ function PassoAPasso({
   }, [s, partidas, liveDoJogo]);
   // A fila da página Partida: confrontos do sorteio e partidas a mais (15/12/2026)
   const extras = s?.extras ?? [];
-  type ItemDaFila = { chave: string; a: Team; b: Team; comecar: () => void };
+  type ItemDaFila = { chave: string; a: Team; b: Team; comecar: () => void; tirar?: () => void };
   const doSorteio: ItemDaFila[] = faltam.map(([ia, ib]) => ({
     chave: `${ia}-${ib}`,
     a: s!.teams[ia],
@@ -3147,6 +3201,7 @@ function PassoAPasso({
     a: e.teams[0],
     b: e.teams[1],
     comecar: () => comecarExtra(e),
+    tirar: () => tirarExtra(e),
   }));
   const fila = rodadaNova ? [...aMais, ...doSorteio] : [...doSorteio, ...aMais];
   function comecarExtra(e: PartidaExtra) {
@@ -3164,6 +3219,10 @@ function PassoAPasso({
     if (live) useMatchStore.setState({ live: { ...live, drawId: `extra:${e.id}` } });
     useJogoStore.getState().guardarSorteio(jogo.id, { ...s, extras: extras.filter((x) => x.id !== e.id) });
     navigate('/placar');
+  }
+  function tirarExtra(e: PartidaExtra) {
+    if (!s) return;
+    useJogoStore.getState().guardarSorteio(jogo.id, { ...s, extras: extras.filter((x) => x.id !== e.id) });
   }
   function salvarExtra(a: Team, b: Team) {
     if (!s) return;
@@ -3614,11 +3673,14 @@ function PassoAPasso({
               <CartaoDaPartida
                 key={chave}
                 num={num}
+                // As que esperam a vez também começam, pelo toque (o "Começar" do
+                // próximo é só a sugestão)
+                onClick={!proximo && !liveDoJogo ? () => setFilaTocada({ chave, num }) : undefined}
                 nota={
                   proximo ? (
                     <span className="font-semibold text-brand-300">próxima</span>
                   ) : (
-                    <span className="text-ink-500">a seguir</span>
+                    <span className="text-ink-500">{liveDoJogo ? 'a seguir' : 'a seguir · tocar para começar'}</span>
                   )
                 }
                 a={a}
@@ -3712,6 +3774,31 @@ function PassoAPasso({
               Finalizar o jogo
             </Button>
           ))}
+        {filaTocada &&
+          (() => {
+            const item = fila.find((f) => f.chave === filaTocada.chave);
+            if (!item || liveDoJogo) return null;
+            return (
+              <FolhaComecarDaFila
+                numero={filaTocada.num}
+                a={item.a}
+                b={item.b}
+                onComecar={() => {
+                  setFilaTocada(null);
+                  item.comecar();
+                }}
+                onTirar={
+                  item.tirar
+                    ? () => {
+                        setFilaTocada(null);
+                        item.tirar!();
+                      }
+                    : undefined
+                }
+                onFechar={() => setFilaTocada(null)}
+              />
+            );
+          })()}
         {partidaTocada && (
           <FolhaPartidaFinalizada
             partida={partidaTocada.m}

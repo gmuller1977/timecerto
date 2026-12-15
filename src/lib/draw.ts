@@ -43,8 +43,12 @@ function isKeeper(player: Player, sport: SportId): boolean {
   return player.isKeeper === true || player.positions[sport] === keeperPos;
 }
 
-function makeTeams(count: number): Team[] {
-  const colors = shuffle(TEAM_COLORS).slice(0, count);
+function makeTeams(count: number, evitar: TeamColor[] = []): Team[] {
+  // Cores já usadas no jogo ficam para o fim (sorteio de uma partida nova,
+  // Guilherme, 15/12/2026: "novas cores para mostrar que são times diferentes")
+  const livres = shuffle(TEAM_COLORS.filter((c) => !evitar.includes(c.color)));
+  const usadas = shuffle(TEAM_COLORS.filter((c) => evitar.includes(c.color)));
+  const colors = [...livres, ...usadas].slice(0, count);
   return colors.map((c, i) => ({
     id: uid(),
     name: `Time ${c.name}`,
@@ -74,9 +78,13 @@ export function balanceScore(teams: Team[]): number {
  * 3. Aloca sempre no time com menor soma de habilidade e vaga disponível
  * 4. Respeita posições ideais quando balanceByPosition está ligado
  */
-function buildDraw(players: Player[], settings: DrawSettings): { teams: Team[]; bench: Player[] } {
+function buildDraw(
+  players: Player[],
+  settings: DrawSettings,
+  evitarCores: TeamColor[] = [],
+): { teams: Team[]; bench: Player[] } {
   const { sport, teamSize, numberOfTeams } = settings;
-  const teams = makeTeams(numberOfTeams);
+  const teams = makeTeams(numberOfTeams, evitarCores);
   const capacity = teamSize;
 
   // `players` já é quem joga (usePresentes): a presença não mora mais no jogador
@@ -198,12 +206,13 @@ export function drawTeams(
   players: Player[],
   settings: DrawSettings,
   attempts = 40,
+  evitarCores: TeamColor[] = [],
 ): DrawResult {
   let best: { teams: Team[]; bench: Player[] } | null = null;
   let bestScore = Infinity;
 
   for (let i = 0; i < attempts; i++) {
-    const result = buildDraw(players, settings);
+    const result = buildDraw(players, settings, evitarCores);
     const score = balanceScore(result.teams);
     if (score < bestScore) {
       bestScore = score;
@@ -222,6 +231,12 @@ export function drawTeams(
     settings,
     balanceScore: bestScore,
   };
+}
+
+/** Cores dos times já usados no jogo: os do sorteio e os das partidas a mais */
+export function coresDoJogo(sorteio?: DrawResult | null): TeamColor[] {
+  if (!sorteio) return [];
+  return [...sorteio.teams, ...(sorteio.extras ?? []).flatMap((e) => e.teams)].map((t) => t.color);
 }
 
 /** Quantos times cabem com os presentes */

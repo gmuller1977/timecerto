@@ -1,8 +1,8 @@
-import { podeSortear } from '@/lib/diaDeJogo';
+import { ordemDosConfrontos, podeSortear } from '@/lib/diaDeJogo';
 import { nomeDeExibicao } from '@/lib/nome';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { DrawResult } from '@/types';
+import type { DrawResult, Team } from '@/types';
 import { ArrowLeft, Check, Copy, Link2, PlayCircle, RotateCcw, Share2 } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { Button } from '@/components/ui/Button';
@@ -10,7 +10,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useJogo, useJogoStore, useProximoJogo, usePresentes } from '@/store/useJogoStore';
 import { useHydrated } from '@/store/useHydrated';
 import { SPORTS, getPositionLabel } from '@/lib/sports';
-import { TEAM_COLOR_CLASSES, drawTeams, skillOf, trocarJogadores } from '@/lib/draw';
+import { TEAM_COLOR_CLASSES, coresDoJogo, drawTeams, skillOf, trocarJogadores } from '@/lib/draw';
 import { copyToClipboard, formatResultText, shareOnWhatsApp } from '@/lib/share';
 import { cn } from '@/lib/utils';
 
@@ -40,7 +40,9 @@ export function ResultPage() {
    * montados"): nunca troca Jogo.sorteio. O resultado começa a partida direto.
    */
   const paraPartida = Boolean(alterado && (location.state as { paraPartida?: boolean } | null)?.paraPartida);
-  const [escolhidos, setEscolhidos] = useState<number[]>([0, 1]);
+  // Com 3+ times, quais confrontos viram partida (Guilherme, 15/12/2026: "criou apenas
+  // 1 jogo adicional e não 3"): todos marcados; o administrador desmarca o que não quer
+  const [desmarcados, setDesmarcados] = useState<string[]>([]);
   const presentes = usePresentes(jogo?.id);
   const guardarSorteio = useJogoStore((s) => s.guardarSorteio);
   const atualizarJogo = useJogoStore((s) => s.atualizarJogo);
@@ -66,6 +68,9 @@ export function ResultPage() {
   const eventId = jogo && jogo.id === proximo?.id ? jogo.remoteId : undefined;
 
   const cfg = SPORTS[result.sport];
+  const pares = paraPartida ? ordemDosConfrontos(result.id, result.teams.length) : [];
+  const chaveDoPar = ([ia, ib]: [number, number]) => `${ia}-${ib}`;
+  const paresMarcados = pares.filter((c) => !desmarcados.includes(chaveDoPar(c)));
   const text = formatResultText(result, { showStars });
   // Depois do primeiro jogo do dia, ou com o dia encerrado, não se sorteia de novo
   // Sorteio novo pedido pelo administrador ("Sortear outros times", 15/12/2026) é
@@ -82,7 +87,7 @@ export function ResultPage() {
 
   function handleRedraw() {
     // Times já no link: refazer muda o que a turma viu (onda 3 da navegação, 11/12/2026)
-    const next = drawTeams(presentes, settings);
+    const next = drawTeams(presentes, settings, 40, paraPartida ? coresDoJogo(jogo?.sorteio) : []);
     if (jogo) setRascunho({ ...next, jogoId: jogo.id, eventId: jogo.remoteId });
     else setResult(next);
   }
@@ -115,11 +120,11 @@ export function ResultPage() {
   function salvarNaFila() {
     if (!jogo || !result) return;
     if (!jogo.sorteio) return salvar();
-    const [a, b] = escolhidos.map((i) => result.teams[i]);
-    guardarSorteio(jogo.id, {
-      ...jogo.sorteio,
-      extras: [...(jogo.sorteio.extras ?? []), { id: crypto.randomUUID(), teams: [a, b] }],
-    });
+    const novas = paresMarcados.map(([ia, ib]) => ({
+      id: crypto.randomUUID(),
+      teams: [result.teams[ia], result.teams[ib]] as [Team, Team],
+    }));
+    guardarSorteio(jogo.id, { ...jogo.sorteio, extras: [...(jogo.sorteio.extras ?? []), ...novas] });
     navigate(`/jogo/${jogo.id}?etapa=jogos`, { replace: true });
   }
 
@@ -282,31 +287,45 @@ export function ResultPage() {
       {paraPartida ? (
         <div className="mt-4">
           <p className="rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2.5 text-sm leading-relaxed text-ink-100">
-            Estes times valem só para esta partida nova. "Salvar" põe a partida no fim da fila; os times do jogo e as partidas já feitas não mudam.
+            Estes times valem só para esta partida nova. "Salvar" põe as partidas no fim da fila; os times do jogo e as partidas já feitas não mudam.
           </p>
-          {result.teams.length > 2 && (
+          {pares.length > 1 && (
             <>
-              <p className="mt-3 text-xs font-semibold tracking-wide text-ink-400 uppercase">Quem joga esta partida?</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {result.teams.map((t, i) => {
-                  const marcadoTime = escolhidos.includes(i);
+              <p className="mt-3 text-xs font-semibold tracking-wide text-ink-400 uppercase">
+                Quais partidas criar? {paresMarcados.length} de {pares.length}
+              </p>
+              <div className="mt-2 flex flex-col gap-2">
+                {pares.map((c) => {
+                  const chave = chaveDoPar(c);
+                  const marcadoPar = !desmarcados.includes(chave);
+                  const [ta, tb] = [result.teams[c[0]], result.teams[c[1]]];
                   return (
                     <button
-                      key={t.id}
+                      key={chave}
                       onClick={() =>
-                        setEscolhidos((atual) =>
-                          atual.includes(i) ? atual.filter((x) => x !== i) : [...atual, i].slice(-2),
+                        setDesmarcados((atual) =>
+                          atual.includes(chave) ? atual.filter((x) => x !== chave) : [...atual, chave],
                         )
                       }
-                      aria-pressed={marcadoTime}
+                      aria-pressed={marcadoPar}
                       className={cn(
                         'flex min-w-0 items-center gap-2 rounded-xl border px-3 py-3 text-left',
-                        marcadoTime ? 'border-brand-400 bg-brand-500/20' : 'border-ink-700 bg-ink-800/60',
+                        marcadoPar ? 'border-brand-400 bg-brand-500/20' : 'border-ink-700 bg-ink-800/60',
                       )}
                     >
-                      <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
-                      <span className="truncate text-[15px] font-semibold text-ink-50">{t.name.replace(/^Time /, '')}</span>
-                      {marcadoTime && <Check size={18} className="ml-auto shrink-0 text-brand-300" />}
+                      <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[ta.color].bg)} />
+                      <span className="truncate text-[15px] font-semibold text-ink-50">{ta.name.replace(/^Time /, '')}</span>
+                      <span className="shrink-0 text-sm text-ink-400">×</span>
+                      <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[tb.color].bg)} />
+                      <span className="truncate text-[15px] font-semibold text-ink-50">{tb.name.replace(/^Time /, '')}</span>
+                      <span
+                        className={cn(
+                          'ml-auto flex size-6 shrink-0 items-center justify-center rounded-md border',
+                          marcadoPar ? 'border-brand-400 bg-brand-500 text-white' : 'border-ink-600',
+                        )}
+                      >
+                        {marcadoPar && <Check size={16} />}
+                      </span>
                     </button>
                   );
                 })}
@@ -376,9 +395,13 @@ export function ResultPage() {
                 <ArrowLeft size={19} />
                 Voltar
               </Button>
-              <Button size="lg" className="flex-1 md:max-w-sm" disabled={escolhidos.length !== 2} onClick={salvarNaFila}>
+              <Button size="lg" className="flex-1 md:max-w-sm" disabled={paresMarcados.length === 0} onClick={salvarNaFila}>
                 <Check size={19} />
-                {escolhidos.length === 2 ? 'Salvar' : 'Escolha 2 times'}
+                {paresMarcados.length === 0
+                  ? 'Marque uma partida'
+                  : paresMarcados.length === 1
+                    ? 'Salvar a partida'
+                    : `Salvar ${paresMarcados.length} partidas`}
               </Button>
             </>
           ) : alterado ? (

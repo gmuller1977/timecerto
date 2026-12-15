@@ -682,6 +682,14 @@ fim da fila da página Partida, depois dos confrontos que faltam na rodada (se
 a rodada acabou de virar, antes da nova). O "Começar" só aparece na vez dela;
 ao começar sai de `extras` e a partida leva `drawId: "extra:<id>"`, que a
 deixa fora da contagem dos confrontos do sorteio e do quem ganha fica.
+**Sorteio da nova partida e começar fora da ordem** (Guilherme, 15/12/2026):
+o "Sortear outros times" evita as cores já usadas no jogo (`coresDoJogo`,
+4º parâmetro de `drawTeams`; só repete cor quando as 8 acabam). Com 3+ times o
+resultado lista todos os confrontos marcados ("Quais partidas criar?") e
+"Salvar N partidas" põe cada um na fila. Na página Partida o "Começar" do
+próximo é só sugestão: tocar em qualquer partida "a seguir" abre
+`FolhaComecarDaFila` ("Começar esta partida"; nas partidas a mais, também
+"Tirar da fila"). Com partida em andamento, nada começa.
 **Depois de finalizar a partida** (bug do Guilherme, 15/12/2026: "voltou
 para o menu"): o placar e o resumo levam à página Partida (`?etapa=jogos`);
 o resumo troca "Novo jogo? Mesmos times" por "Ir para a próxima partida"

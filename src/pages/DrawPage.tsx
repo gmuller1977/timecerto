@@ -10,7 +10,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useJogo, useProximoJogo, usePresentes } from '@/store/useJogoStore';
 import { SPORTS, KEEPER_POSITION } from '@/lib/sports';
 import { ROTATIONS, ROTATION_LIST, rotationFits, settersNeeded } from '@/lib/rotation';
-import { drawTeams } from '@/lib/draw';
+import { coresDoJogo, drawTeams } from '@/lib/draw';
 import { cn } from '@/lib/utils';
 
 /** Jogadores por time: de 1 a 10, pedido do Guilherme em 24/09/2026 */
@@ -176,7 +176,12 @@ export function DrawPage() {
   function handleDraw() {
     setDrawing(true);
     setTimeout(() => {
-      const result = drawTeams(present, { ...settings, sport });
+      const result = drawTeams(
+        present,
+        { ...settings, sport },
+        40,
+        estado?.paraPartida ? coresDoJogo(jogo?.sorteio) : [],
+      );
       // O sorteio mora no jogo — e vai para a nuvem com ele (migração 013)
       const doJogo = jogo ? { ...result, jogoId: jogo.id, eventId: jogo.remoteId } : result;
       setDrawing(false);
