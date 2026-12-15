@@ -3525,7 +3525,8 @@ function PassoAPasso({
             apareceu o jogo já sorteado"; com mais de 2 times, todos contra todos numa ordem
             sorteada — ordemDosConfrontos). O primeiro que falta é o próximo. */}
         {comTimes &&
-          faltam.map(([ia, ib], k) => {
+          // Só o próximo confronto (Guilherme, 15/12/2026: "o terceiro jogo não deve aparecer")
+          faltam.slice(0, 1).map(([ia, ib], k) => {
             const a = s!.teams[ia];
             const b = s!.teams[ib];
             const proximo = k === 0 && !liveDoJogo;
