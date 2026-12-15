@@ -827,6 +827,39 @@ campeonato, treino e convocação, relatório em
   `maps.google.com/?q=lat,lon` no mesmo campo. Créditos "© OpenStreetMap" na
   lista.
 
+### Ficha de habilidades do atleta (14/12/2026) — profissional
+
+Pedido do Guilherme (por voz), aprovado com prints ("Pode publicar"). Exceção
+ao congelamento do vôlei pedida por ele. Regras em `lib/habilidades.ts`.
+
+- Em Atletas, tocar no atleta abre `/profissional/atletas/:id`
+  (`ProAtletaPage`) com as abas **Habilidades** e **Dados** (`?aba=dados`, o
+  `ProPlayerSheet` com `embutido`). A folha de editar sobre o elenco saiu. O
+  elenco mostra a nota geral no lugar da categoria (sem nota, a categoria).
+- **Duas fontes**: as avaliações do técnico pelos treinos (nota 1 a 5 por
+  fundamento: saque, recepção, levantamento, ataque, bloqueio, defesa,
+  controle de erros), guardadas com a data em `Player.avaliacoes`
+  (`players.avaliacoes`, migração 061, sem tabela nova); e o scout dos jogos
+  do time, convertido para 1 a 5 por set em quadra. Avaliar/reavaliar em
+  `/profissional/atletas/:id/avaliar` (`ProAvaliarAtletaPage`), que abre com
+  as notas da última. Lembrete de reavaliar com 30 dias.
+- **O scout só registra o lance que terminou o ponto**: saque, ataque e
+  bloqueio têm acerto e erro; recepção, defesa e levantamento só o erro, e a
+  tela diz isso ("erros por set"). Só conta set com autor nos pontos (detalhe
+  "atleta"); mínimo de 3 sets. As réguas (`notasDoScout`) são ponto de
+  partida, a calibrar com jogos reais.
+- Nota atual = (técnico × 6 + scout × sets) ÷ (6 + sets). Nota geral =
+  média pesada pela posição principal (`PESOS`); o líbero não tem saque,
+  ataque nem bloqueio.
+- **Evolução** (`EvolucaoDoAtleta`): técnico por avaliação (tracejado azul)
+  e scout em média dos últimos 3 jogos (laranja), geral ou por fundamento,
+  com a leitura em palavras.
+- **Escalação**: a folha de escolher o jogador da posição mostra a nota e o
+  fundamento-chave da função (`FUNDAMENTO_CHAVE`) e ordena pela nota dentro
+  de cada grupo. Não escala sozinha.
+- Sem a 061 no banco, as avaliações ficam só no aparelho (a leitura cai para
+  as colunas sem ela em 42703; nenhuma função `guest_*` devolve a coluna).
+
 ### Campeonato como cadastro próprio (13/12/2026) — profissional
 
 Pedido do Guilherme: "quando criar uma agenda de campeonato, os campos são
