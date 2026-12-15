@@ -665,6 +665,12 @@ mesmo tamanho"): em andamento, finalizada e a fazer usam o mesmo
 `CartaoDaPartida` (fim de `JogoPage`), em ordem: feitas, em andamento,
 próximas; o cartão em andamento leva ao placar (o "Continuar o jogo" segue
 no rodapé).
+**Aumentar vagas na hora** (pedido do Guilherme, 15/12/2026: "não precisa
+voltar e editar a agenda"): no Convite e na Confirmação, com convidados na
+fila ou na espera por falta de vaga, o cartão âmbar `AumentarVagas` diz
+quantos ficaram fora e "Aumentar para N vagas" (vagas + fora). Lista aberta:
+a fila entra sozinha; fechada: quem estava na espera é confirmado pelo
+administrador (`responder` 'confirmado'), sem esperar o chamado.
 **Lista de espera no jogo novo** (bug relatado pelo Guilherme, 14/12/2026): o
 `FormJogo` calculava o padrão da promoção a partir de HOJE, não da data do
 jogo (que nasce uma semana depois do último); caía no passado e o

@@ -3116,6 +3116,7 @@ function PassoAPasso({
     return (
       <div className="mt-2 flex flex-col gap-2">
         <p className="text-sm text-ink-300">{resumo1}</p>
+        <AumentarVagas jogo={jogo} dist={dist} />
         {comSessao ? (
           <Suspense fallback={null}>
             <LinksDoJogo jogo={jogo} proximo={proximo} />
@@ -3214,6 +3215,9 @@ function PassoAPasso({
         <p className="mt-1 text-sm leading-relaxed text-ink-400">
           Toque no nome para tirar da lista.
         </p>
+        <div className="mt-2">
+          <AumentarVagas jogo={jogo} dist={dist} />
+        </div>
         {hasSavedSession() && isCloudAvailable && (
           <Suspense fallback={null}>
             <CompartilharALista jogo={jogo} />
@@ -4025,5 +4029,40 @@ function CartaoDaPartida({
     </button>
   ) : (
     <div className={classe}>{corpo}</div>
+  );
+}
+
+/**
+ * Quem ficou fora por falta de vaga, com o botão de aumentar as vagas ali mesmo
+ * (pedido do Guilherme, 15/12/2026: "não precisa voltar e editar a agenda").
+ * Lista aberta: a fila entra sozinha com as vagas novas. Lista fechada: quem
+ * estava na espera é confirmado pelo administrador, como no toque do nome.
+ */
+function AumentarVagas({ jogo, dist }: { jogo: Jogo; dist: ReturnType<typeof vagasDoJogo> }) {
+  const editarJogo = useJogoStore((s) => s.editarJogo);
+  const responder = useJogoStore((s) => s.responder);
+  if (jogo.vagas == null || jogo.status !== 'aberto') return null;
+  const fora = [...dist.situacao].filter(([, x]) => x.tipo === 'fila' || x.tipo === 'espera').map(([id]) => id);
+  if (fora.length === 0) return null;
+  const novas = jogo.vagas + fora.length;
+  const aumentar = () => {
+    editarJogo(jogo.id, { vagas: novas });
+    if (jogo.listaFechada)
+      for (const id of fora) if (dist.situacao.get(id)?.tipo === 'espera') responder(jogo.id, id, 'confirmado');
+  };
+  return (
+    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-3">
+      <p className="text-sm font-semibold text-amber-200">
+        {fora.length} {fora.length === 1 ? 'atleta ficou' : 'atletas ficaram'} fora por falta de vaga
+      </p>
+      <p className="mt-0.5 text-xs leading-relaxed text-ink-300">
+        O jogo tem {jogo.vagas} vagas. Aumentando para {novas}, {fora.length === 1 ? 'ele entra' : 'todos entram'} na
+        lista e no sorteio.
+      </p>
+      <Button size="md" className="mt-2 w-full" onClick={aumentar}>
+        <Plus size={17} strokeWidth={2.5} />
+        Aumentar para {novas} vagas
+      </Button>
+    </div>
   );
 }
