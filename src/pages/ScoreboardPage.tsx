@@ -125,7 +125,8 @@ export function ScoreboardPage() {
     const dia = live!.jogoId;
     finishMatch();
     // Sem ponto nenhum não há resumo: volta ao dia, se o jogo era de um
-    navigate(played ? `/partida/${matchId}` : dia ? `/jogo/${dia}` : '/', { replace: true });
+    // Volta à página Partida do jogo, para começar a próxima (Guilherme, 15/12/2026)
+    navigate(played ? `/partida/${matchId}` : dia ? `/jogo/${dia}?etapa=jogos` : '/', { replace: true });
   }
 
   return (
@@ -535,7 +536,7 @@ export function ScoreboardPage() {
                 setConfirmandoFim(false);
                 setLeaving(true);
                 discardMatch();
-                navigate(dia ? `/jogo/${dia}` : ehPro ? '/profissional/jogo' : '/amador', { replace: true });
+                navigate(dia ? `/jogo/${dia}?etapa=jogos` : ehPro ? '/profissional/jogo' : '/amador', { replace: true });
               }}
               className="mt-4 flex min-h-11 w-full items-center justify-center text-sm text-red-400"
             >

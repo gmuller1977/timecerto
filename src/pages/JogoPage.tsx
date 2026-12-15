@@ -464,6 +464,10 @@ function Pagina({
               : { etapas: jogo.convocados != null ? ['confirmar', 'confirmacoes'] : ['lista', 'confirmar', 'confirmacoes'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) && !liveVazia }
       : liveDoJogo
         ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
+      : // No passo a passo a próxima partida começa pelo cartão da página Partida
+        // (com 3+ times "mesmos times" era o confronto errado) — Guilherme, 15/12/2026
+        !sortearOk && passoAPasso
+        ? null
       : !sortearOk
         ? {
             etapas: ['jogos', 'sorteio'],
