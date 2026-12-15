@@ -61,7 +61,9 @@ export function ResultPage() {
   const cfg = SPORTS[result.sport];
   const text = formatResultText(result, { showStars });
   // Depois do primeiro jogo do dia, ou com o dia encerrado, não se sorteia de novo
-  const refazerOk = !jogo || podeSortear(jogo, matches);
+  // Sorteio novo pedido pelo administrador ("Sortear outros times", 15/12/2026) é
+  // rascunho: pode refazer e trocar até salvar, mesmo com o dia já tendo jogo
+  const refazerOk = !jogo || podeSortear(jogo, matches, alterado);
 
   async function handleCopy() {
     const ok = await copyToClipboard(text);

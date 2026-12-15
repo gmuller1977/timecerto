@@ -673,7 +673,11 @@ finalizada. Com partida em andamento, nenhum tem botão.
 mostrar os jogos criados"): a `FolhaNovoJogo` não lista confrontos; mostra os
 times do sorteio para tocar (dois no máximo; o terceiro toque troca o mais
 antigo; com 2 times já vêm marcados) e "Começar A × B". Embaixo seguem
-"Sortear outros times" e "Montar os times à mão".
+"Sortear outros times" e "Montar os times à mão". O "Sortear outros times" vai ao
+`/sortear` com `pelaLista: true`: sorteia de novo mesmo com o dia já tendo
+partida (antes caía em "Este dia já teve jogo"); o resultado é rascunho, com
+"Refazer" e troca liberados até o "Salvar" (`podeSortear(..., alterado)` em
+`ResultPage`).
 **Depois de finalizar a partida** (bug do Guilherme, 15/12/2026: "voltou
 para o menu"): o placar e o resumo levam à página Partida (`?etapa=jogos`);
 o resumo troca "Novo jogo? Mesmos times" por "Ir para a próxima partida"
