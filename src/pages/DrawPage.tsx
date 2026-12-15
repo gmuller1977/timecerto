@@ -117,7 +117,7 @@ function Levantadores({ presentes, aberto }: { presentes: Player[]; aberto: bool
 export function DrawPage() {
   const navigate = useNavigate();
   // O sorteio é de um jogo: o que a página do jogo mandou, ou o próximo
-  const estado = useLocation().state as { jogoId?: string; pelaLista?: boolean } | null;
+  const estado = useLocation().state as { jogoId?: string; pelaLista?: boolean; paraPartida?: boolean } | null;
   const jogoId = estado?.jogoId;
   const matches = useMatchStore((s) => s.matches);
   const sport = useAppStore((s) => s.sport);
@@ -182,7 +182,10 @@ export function DrawPage() {
       setDrawing(false);
       // Com jogo, o sorteio novo é RASCUNHO até o "Salvar" do resultado (pedido do
       // Guilherme, 13/12/2026): "Voltar sem salvar" mantém os times de antes
-      if (jogo) return navigate(`/resultado?jogo=${jogo.id}`, { state: { rascunho: doJogo } });
+      if (jogo)
+        return navigate(`/resultado?jogo=${jogo.id}`, {
+          state: { rascunho: doJogo, paraPartida: Boolean(estado?.paraPartida) },
+        });
       setResult(doJogo);
       navigate('/resultado');
     }, 450);
@@ -190,7 +193,7 @@ export function DrawPage() {
 
   // O sorteio só vale antes do primeiro jogo do dia; depois, só pelo cartão
   // "A lista mudou". Dia encerrado ou cancelado não sorteia (05/10/2026)
-  if (jogo && !podeSortear(jogo, matches, Boolean(estado?.pelaLista))) {
+  if (jogo && !podeSortear(jogo, matches, Boolean(estado?.pelaLista || estado?.paraPartida))) {
     return (
       <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
         <p className="mt-16 rounded-2xl border border-ink-800 bg-ink-900 p-4 text-sm leading-relaxed text-ink-300">

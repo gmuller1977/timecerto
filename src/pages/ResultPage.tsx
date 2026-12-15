@@ -34,6 +34,13 @@ export function ResultPage() {
   );
   const result = jogoId ? (rascunho ?? jogo?.sorteio ?? null) : lastResult;
   const alterado = Boolean(jogoId && rascunho);
+  /*
+   * Sorteio só para uma partida nova ("+ Nova partida" › "Sortear outros times",
+   * Guilherme, 15/12/2026: "só vale para um novo jogo, e não para os times já
+   * montados"): nunca troca Jogo.sorteio. O resultado começa a partida direto.
+   */
+  const paraPartida = Boolean(alterado && (location.state as { paraPartida?: boolean } | null)?.paraPartida);
+  const [escolhidos, setEscolhidos] = useState<number[]>([0, 1]);
   const presentes = usePresentes(jogo?.id);
   const guardarSorteio = useJogoStore((s) => s.guardarSorteio);
   const atualizarJogo = useJogoStore((s) => s.atualizarJogo);
@@ -116,7 +123,7 @@ export function ResultPage() {
 
   function comecarPlacar() {
     if (!result) return;
-    const [a, b] = result.teams;
+    const [a, b] = paraPartida ? escolhidos.map((i) => result.teams[i]) : result.teams;
     startMatch({
       sport: result.sport,
       jogoId: jogo?.id,
@@ -169,7 +176,7 @@ export function ResultPage() {
             <ArrowLeft size={22} />
           </button>
           <div>
-            <h1 className="text-xl font-bold">{alterado ? 'Times (não salvos)' : 'Times sorteados'}</h1>
+            <h1 className="text-xl font-bold">{paraPartida ? 'Times da nova partida' : alterado ? 'Times (não salvos)' : 'Times sorteados'}</h1>
             <p className="text-xs text-ink-400">
               {cfg.emoji} {cfg.name} · equilíbrio{' '}
               {result.balanceScore === 0
@@ -260,7 +267,42 @@ export function ResultPage() {
         mandar no grupo"; publicado (ou sem link), o principal passa a ser
         "Começar o placar", no rodapé, que antes ficava cinza e atrás dele.
       */}
-      {alterado ? (
+      {paraPartida ? (
+        <div className="mt-4">
+          <p className="rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2.5 text-sm leading-relaxed text-ink-100">
+            Estes times valem só para esta partida nova. Os times do jogo e as partidas já feitas não mudam.
+          </p>
+          {result.teams.length > 2 && (
+            <>
+              <p className="mt-3 text-xs font-semibold tracking-wide text-ink-400 uppercase">Quem joga esta partida?</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {result.teams.map((t, i) => {
+                  const marcadoTime = escolhidos.includes(i);
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() =>
+                        setEscolhidos((atual) =>
+                          atual.includes(i) ? atual.filter((x) => x !== i) : [...atual, i].slice(-2),
+                        )
+                      }
+                      aria-pressed={marcadoTime}
+                      className={cn(
+                        'flex min-w-0 items-center gap-2 rounded-xl border px-3 py-3 text-left',
+                        marcadoTime ? 'border-brand-400 bg-brand-500/20' : 'border-ink-700 bg-ink-800/60',
+                      )}
+                    >
+                      <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
+                      <span className="truncate text-[15px] font-semibold text-ink-50">{t.name.replace(/^Time /, '')}</span>
+                      {marcadoTime && <Check size={18} className="ml-auto shrink-0 text-brand-300" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      ) : alterado ? (
         <p className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm leading-relaxed text-amber-100">
           {jogo?.sorteio
             ? 'Estes times ainda não foram salvos. "Salvar" troca os times do dia; "Voltar sem salvar" mantém os de antes.'
@@ -316,7 +358,18 @@ export function ResultPage() {
 
       <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur md:px-8">
         <div className="mx-auto flex max-w-lg gap-2 md:max-w-3xl md:justify-end xl:max-w-5xl">
-          {alterado ? (
+          {paraPartida ? (
+            <>
+              <Button size="lg" variant="secondary" className="shrink-0 px-4" onClick={() => navigate(-1)}>
+                <ArrowLeft size={19} />
+                Voltar
+              </Button>
+              <Button size="lg" className="flex-1 md:max-w-sm" disabled={escolhidos.length !== 2} onClick={comecarPlacar}>
+                <PlayCircle size={19} />
+                {escolhidos.length === 2 ? 'Começar a partida' : 'Escolha 2 times'}
+              </Button>
+            </>
+          ) : alterado ? (
             <>
               <Button size="lg" variant="secondary" className="shrink-0 px-4" onClick={voltarSemSalvar}>
                 <ArrowLeft size={19} />

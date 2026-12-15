@@ -674,10 +674,12 @@ mostrar os jogos criados"): a `FolhaNovoJogo` não lista confrontos; mostra os
 times do sorteio para tocar (dois no máximo; o terceiro toque troca o mais
 antigo; com 2 times já vêm marcados) e "Começar A × B". Embaixo seguem
 "Sortear outros times" e "Montar os times à mão". O "Sortear outros times" vai ao
-`/sortear` com `pelaLista: true`: sorteia de novo mesmo com o dia já tendo
-partida (antes caía em "Este dia já teve jogo"); o resultado é rascunho, com
-"Refazer" e troca liberados até o "Salvar" (`podeSortear(..., alterado)` em
-`ResultPage`).
+`/sortear` com `paraPartida: true` (sorteia mesmo com o dia já tendo partida)
+e o resultado vale **só para a partida nova** (Guilherme, 15/12/2026: "não
+para os times já montados e com partidas já existentes"): "Times da nova
+partida", Refazer e troca liberados, escolha dos 2 times com 3+, e "Começar a
+partida"; nunca troca `Jogo.sorteio`, então as partidas feitas e a fila do
+sorteio do jogo continuam iguais.
 **Depois de finalizar a partida** (bug do Guilherme, 15/12/2026: "voltou
 para o menu"): o placar e o resumo levam à página Partida (`?etapa=jogos`);
 o resumo troca "Novo jogo? Mesmos times" por "Ir para a próxima partida"

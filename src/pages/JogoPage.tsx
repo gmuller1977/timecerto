@@ -2835,7 +2835,7 @@ function FolhaNovoJogo({
             </p>
           ) : (
             <button
-              onClick={() => navigate('/sortear', { state: { jogoId: jogo.id, pelaLista: true } })}
+              onClick={() => navigate('/sortear', { state: { jogoId: jogo.id, paraPartida: true } })}
               className="flex w-full items-center gap-2 rounded-xl border border-ink-700 bg-ink-800/60 px-3 py-3 text-left text-[15px] text-ink-100"
             >
               <Shuffle size={17} className="shrink-0 text-brand-400" />
