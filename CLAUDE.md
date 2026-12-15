@@ -665,9 +665,10 @@ mesmo tamanho"): em andamento, finalizada e a fazer usam o mesmo
 `CartaoDaPartida` (fim de `JogoPage`), em ordem: feitas, em andamento,
 próximas; o cartão em andamento leva ao placar (o "Continuar o jogo" segue
 no rodapé).
-Depois (mesmo dia, "o terceiro jogo não deve aparecer"): só o PRÓXIMO
-confronto aparece, com o "Começar"; os outros do sorteio ficam pelo
-"+ Nova partida".
+Depois (mesmo dia, "era para tirar apenas o botão começar"): todos os
+confrontos que faltam aparecem, mas só o PRÓXIMO tem "Começar"; os outros
+ficam como "a seguir", sem botão, e ganham o "Começar" quando a anterior é
+finalizada. Com partida em andamento, nenhum tem botão.
 **Depois de finalizar a partida** (bug do Guilherme, 15/12/2026: "voltou
 para o menu"): o placar e o resumo levam à página Partida (`?etapa=jogos`);
 o resumo troca "Novo jogo? Mesmos times" por "Ir para a próxima partida"

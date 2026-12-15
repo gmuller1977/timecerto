@@ -3526,7 +3526,7 @@ function PassoAPasso({
             sorteada — ordemDosConfrontos). O primeiro que falta é o próximo. */}
         {comTimes &&
           // Só o próximo confronto (Guilherme, 15/12/2026: "o terceiro jogo não deve aparecer")
-          faltam.slice(0, 1).map(([ia, ib], k) => {
+          faltam.map(([ia, ib], k) => {
             const a = s!.teams[ia];
             const b = s!.teams[ib];
             const proximo = k === 0 && !liveDoJogo;
@@ -3538,9 +3538,9 @@ function PassoAPasso({
                 nota={
                   proximo ? (
                     <span className="font-semibold text-brand-300">próxima</span>
-                  ) : liveDoJogo ? (
+                  ) : (
                     <span className="text-ink-500">a seguir</span>
-                  ) : null
+                  )
                 }
                 a={a}
                 b={b}
@@ -3551,11 +3551,13 @@ function PassoAPasso({
                 {botao}
               </CartaoDaPartida>
             );
-            if (liveDoJogo) return cartao();
+            // Só a da vez tem "Começar" (Guilherme, 15/12/2026): as outras aparecem e
+            // ganham o botão quando a anterior for finalizada
+            if (!proximo) return cartao();
             return cartao(
               <Button
                 size="lg"
-                variant={proximo ? 'primary' : 'secondary'}
+                variant="primary"
                 className="mt-3 w-full"
                 onClick={() => onComecar(ia, ib)}
               >
