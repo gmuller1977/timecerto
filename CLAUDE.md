@@ -643,6 +643,13 @@ Guilherme): o topo mostra "Time A × Time B · até 25 · HH:MM" no lugar de
 "Nº jogo do dia", e o voltar diz "← Jogo". O cabeçalho do amador é maior
 (set 20 px, times e hora 15 px) e o botão de baixo é "Fim da partida", com
 a folha "Encerrar a partida agora?" e "Descartar esta partida", como no pro.
+**Confirmação do amador** (pedidos do Guilherme, 14/12/2026): a página
+mostra só quem está na lista (`Confirmados` com `secao="lista"`), com
+"Compartilhar a lista" (`CompartilharALista` em `LinksDoJogo`), "Adicionar
+atleta" e "Fechar a lista"/"Reabrir a lista" (`FecharALista`, grava
+`list_closed` na hora). "Adicionar atleta" abre `?etapa=adicionar`
+(`secao="ausentes"`: busca, ausentes com filtro e "Adicionar avulso"). O
+"Fechar a lista sem sortear" saiu do Convite.
 **Lista de espera no jogo novo** (bug relatado pelo Guilherme, 14/12/2026): o
 `FormJogo` calculava o padrão da promoção a partir de HOJE, não da data do
 jogo (que nasce uma semana depois do último); caía no passado e o

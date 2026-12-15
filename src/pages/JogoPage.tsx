@@ -12,6 +12,7 @@ import {
   BellRing,
   Check,
   UserCheck,
+  UserPlus,
   ChevronRight,
   Flag,
   Lock,
@@ -1122,9 +1123,13 @@ function Confirmados({
   envio,
   resumo = false,
   parte,
+  secao,
   onSalvo,
 }: {
   jogo: Jogo;
+  /** Confirmação do amador (pedido do Guilherme, 14/12/2026): 'lista' mostra só
+   *  quem está na lista; 'ausentes' é a página "Adicionar atleta" */
+  secao?: 'lista' | 'ausentes';
   players: Player[];
   dist: ReturnType<typeof vagasDoJogo>;
   /** Convocação do pro (14/12/2026): a página Convocação ('convocar') e a
@@ -1405,7 +1410,7 @@ function Confirmados({
             Confirma o atleta pelo link ou o administrador, um a um */}
       </div>
 
-      {!resumo && players.length > 6 && (
+      {!resumo && secao !== 'lista' && players.length > 6 && (
         <div className="mt-3 flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2">
           <Search size={15} className="text-ink-500" />
           <input
@@ -1441,7 +1446,7 @@ function Confirmados({
             />
           )}
         </>
-      ) : (
+      ) : secao === 'ausentes' ? null : (
         <>
           <Grupo sport={jogo.sport} titulo="Confirmados" players={grupos.vao} sit={sit} onToggle={onToggle} dividas={dividas} />
           <Grupo sport={jogo.sport} titulo="Fila" players={grupos.fila} sit={sit} onToggle={onToggle} dividas={dividas} />
@@ -1454,7 +1459,12 @@ function Confirmados({
           {convocacao ? 'Ninguém confirmou ainda. Envie a convocação ou toque na bolinha para confirmar.' : 'Ninguém confirmou ainda. Mande o link no grupo ou confirme manualmente.'}
         </p>
       )}
-      {!resumo && grupos.ausentes.length > 0 && (
+      {!resumo && secao === 'lista' && grupos.vao.length + grupos.fila.length + grupos.chamados.length + grupos.espera.length === 0 && (
+        <p className="mt-3 rounded-xl border border-dashed border-ink-800 px-3 py-3 text-sm text-ink-400">
+          Ninguém na lista ainda. Toque em "Adicionar atleta" para confirmar alguém.
+        </p>
+      )}
+      {!resumo && secao !== 'lista' && grupos.ausentes.length > 0 && (
         <Grupo
           sport={jogo.sport}
           titulo={pro ? 'Não confirmados' : 'Ausentes'}
@@ -1489,7 +1499,7 @@ function Confirmados({
         />
       )}
 
-      {editavel && (!resumo || convocacao) && avulsoForm}
+      {editavel && (!resumo || convocacao) && secao !== 'lista' && avulsoForm}
     </>
   );
 }
@@ -2672,12 +2682,13 @@ function FinalizarConvocacaoSheet({
  * Lista de presença (pedido do Guilherme, 13/12/2026). Os times no WhatsApp
  * ficam dentro do Sorteio (mesmo pedido).
  */
-export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'confirmacoes' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar' | 'estatistica';
-const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'confirmacoes', 'sorteio', 'finalizar', 'jogos', 'encerrar', 'estatistica'];
+export type EtapaDoDia = 'editar' | 'lista' | 'confirmar' | 'adicionar' | 'confirmacoes' | 'sorteio' | 'finalizar' | 'jogos' | 'encerrar' | 'estatistica';
+const ETAPAS: EtapaDoDia[] = ['editar', 'lista', 'confirmar', 'adicionar', 'confirmacoes', 'sorteio', 'finalizar', 'jogos', 'encerrar', 'estatistica'];
 export const TITULO_DA_ETAPA: Record<EtapaDoDia, string> = {
   editar: 'Editar jogo',
   lista: 'Lista de presença',
   confirmar: 'Confirmar manualmente',
+  adicionar: 'Adicionar atleta',
   confirmacoes: 'Confirmações',
   sorteio: 'Sorteio dos times',
   finalizar: 'Finalizar convocação',
@@ -3194,14 +3205,35 @@ function PassoAPasso({
       <div className="mt-1 flex flex-col">
         <p className="text-sm text-ink-300">{resumo1}</p>
         <p className="mt-1 text-sm leading-relaxed text-ink-400">
-          Toque no nome para confirmar ou tirar da lista. Quem chegou sem cadastro entra em "Adicionar avulso".
+          Toque no nome para tirar da lista.
         </p>
         {hasSavedSession() && isCloudAvailable && (
           <Suspense fallback={null}>
             <CompartilharALista jogo={jogo} />
           </Suspense>
         )}
-        <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} />
+        {/* Pedido do Guilherme (14/12/2026): os ausentes têm página própria e a
+            lista fecha daqui, sem sortear */}
+        <div className="mt-2 flex gap-2">
+          {jogo.status === 'aberto' && (
+            <Button variant="secondary" className="min-w-0 flex-1" onClick={() => onAbrir('adicionar')}>
+              <UserPlus size={17} />
+              Adicionar atleta
+            </Button>
+          )}
+          <FecharALista jogo={jogo} />
+        </div>
+        <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} secao="lista" />
+      </div>
+    );
+
+  if (etapa === 'adicionar')
+    return (
+      <div className="mt-1 flex flex-col">
+        <p className="text-sm leading-relaxed text-ink-400">
+          Toque no nome para confirmar. Quem chegou sem cadastro entra em "Adicionar avulso".
+        </p>
+        <Confirmados jogo={jogo} players={players} dist={dist} dividas={dividas} secao="ausentes" />
       </div>
     );
 
@@ -3884,5 +3916,41 @@ function PassoAPasso({
         onAbrir={() => onAbrir('estatistica')}
       />
     </div>
+  );
+}
+
+/**
+ * "Fechar a lista" na Confirmação do amador (pedido do Guilherme, 14/12/2026):
+ * fecha sem sortear; quem chegar pelo link entra na espera. Fechada, vira
+ * "Reabrir a lista". Grava na hora em events.list_closed, como o sorteio faz.
+ */
+function FecharALista({ jogo }: { jogo: Jogo }) {
+  const atualizarJogo = useJogoStore((s) => s.atualizarJogo);
+  const [busy, setBusy] = useState(false);
+  if (!jogo.remoteId || jogo.status !== 'aberto' || !hasSavedSession() || !isCloudAvailable) return null;
+  const remoteId = jogo.remoteId;
+  async function trocar() {
+    const fechar = !jogo.listaFechada;
+    const pergunta = fechar
+      ? 'Fechar a lista? Quem tem vaga continua; quem chegar pelos links entra na fila de espera e é chamado se abrir vaga.'
+      : jogo.timesPublicados
+        ? 'Reabrir a lista? Quem estava na fila de espera volta para a fila normal, e os times publicados saem do link.'
+        : 'Reabrir a lista? Quem estava na fila de espera volta para a fila normal.';
+    if (!window.confirm(pergunta)) return;
+    setBusy(true);
+    try {
+      const { setListClosed } = await import('@/lib/cloud');
+      await setListClosed(remoteId, fechar);
+      atualizarJogo(jogo.id, { listaFechada: fechar, ...(fechar ? {} : { timesPublicados: false }) });
+    } catch {
+      window.alert('Sem internet agora. Tente de novo com sinal.');
+    }
+    setBusy(false);
+  }
+  return (
+    <Button variant="secondary" className="min-w-0 flex-1" onClick={trocar} disabled={busy}>
+      {jogo.listaFechada ? <LockOpen size={17} /> : <Lock size={17} />}
+      {jogo.listaFechada ? 'Reabrir a lista' : 'Fechar a lista'}
+    </Button>
   );
 }
