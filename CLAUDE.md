@@ -656,6 +656,11 @@ aparecem com 1 confirmado ou com a lista fechada; o mínimo de 4 saiu.
 Sem sorteio, tocar no cartão Sorteio vai direto a "Configurar sorteio"
 (`/sortear`), como o botão do rodapé; a página `?etapa=sorteio` só abre com
 times.
+**Cartão da partida** (pedido do Guilherme, 15/12/2026: "poderia ser maior o
+card do jogo"): na página Partida, cada confronto que falta é um cartão com
+"Nª partida · próxima", os times em 18 px com bolinha de 14 px e um botão
+"Começar" na largura toda (cheio no próximo, secundário nos outros); as
+partidas feitas também cresceram.
 **Lista de espera no jogo novo** (bug relatado pelo Guilherme, 14/12/2026): o
 `FormJogo` calculava o padrão da promoção a partir de HOJE, não da data do
 jogo (que nasce uma semana depois do último); caía no passado e o

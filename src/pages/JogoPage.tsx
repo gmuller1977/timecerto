@@ -3492,16 +3492,16 @@ function PassoAPasso({
               key={m.id}
               // Nos dois modos: ver o resumo ou reabrir (profissional desde 13/12/2026)
               onClick={() => setPartidaTocada({ m, n: i + 1 })}
-              className="flex items-center gap-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5 text-left"
+              className="flex items-center gap-2 rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3.5 text-left"
             >
-              <span className="w-5 shrink-0 text-xs text-ink-500">{i + 1}º</span>
-              <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
-              <span className="truncate text-sm text-ink-100">{a.name.replace(/^Time /, '')}</span>
-              <span className="shrink-0 text-sm font-bold tabular-nums text-ink-50">
+              <span className="w-6 shrink-0 text-xs text-ink-500">{i + 1}ª</span>
+              <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
+              <span className="truncate text-base font-semibold text-ink-100">{a.name.replace(/^Time /, '')}</span>
+              <span className="shrink-0 text-lg font-bold tabular-nums text-ink-50">
                 {pa} × {pb}
               </span>
-              <span className="truncate text-sm text-ink-100">{b.name.replace(/^Time /, '')}</span>
-              <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
+              <span className="truncate text-base font-semibold text-ink-100">{b.name.replace(/^Time /, '')}</span>
+              <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
               <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500">
                 <Check size={13} />
                 Finalizado
@@ -3517,49 +3517,60 @@ function PassoAPasso({
             const a = s!.teams[ia];
             const b = s!.teams[ib];
             const proximo = k === 0 && !liveDoJogo;
-            const conteudo = (
-              <>
-                <span className={cn('w-5 shrink-0 text-xs', proximo ? 'text-brand-300' : 'text-ink-500')}>
-                  {partidas.length + (liveDoJogo ? 2 : 1) + k}º
+            const num = partidas.length + (liveDoJogo ? 2 : 1) + k;
+            // Cartão maior (pedido do Guilherme, 15/12/2026: "poderia ser maior o card do jogo")
+            const times = (
+              <div className="flex items-center gap-3">
+                <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                  <span className={cn('truncate text-lg font-bold', proximo ? 'text-ink-50' : 'text-ink-200')}>
+                    {a.name.replace(/^Time /, '')}
+                  </span>
+                  <span className={cn('size-3.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
                 </span>
-                <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[a.color].bg)} />
-                <span className={cn('truncate text-sm', proximo ? 'font-semibold text-ink-50' : 'text-ink-200')}>
-                  {a.name.replace(/^Time /, '')}
+                <span className="shrink-0 text-base font-semibold text-ink-400">×</span>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className={cn('size-3.5 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
+                  <span className={cn('truncate text-lg font-bold', proximo ? 'text-ink-50' : 'text-ink-200')}>
+                    {b.name.replace(/^Time /, '')}
+                  </span>
                 </span>
-                <span className="shrink-0 text-xs text-ink-400">×</span>
-                <span className={cn('truncate text-sm', proximo ? 'font-semibold text-ink-50' : 'text-ink-200')}>
-                  {b.name.replace(/^Time /, '')}
+              </div>
+            );
+            const rotulo = (txt: string) => (
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className={cn('font-semibold uppercase tracking-wide', proximo ? 'text-brand-300' : 'text-ink-500')}>
+                  {num}ª partida{proximo ? ' · próxima' : ''}
                 </span>
-                <span className={cn('size-2 shrink-0 rounded-full', TEAM_COLOR_CLASSES[b.color].bg)} />
-              </>
+                <span className="text-ink-500">{txt}</span>
+              </div>
             );
             if (liveDoJogo)
               return (
-                <div key={`${ia}-${ib}`} className="flex items-center gap-2 rounded-xl border border-dashed border-ink-800 px-3 py-2.5">
-                  {conteudo}
-                  <span className="ml-auto shrink-0 text-xs text-ink-500">a seguir</span>
+                <div key={`${ia}-${ib}`} className="rounded-2xl border border-dashed border-ink-800 px-4 py-3">
+                  {rotulo('a seguir')}
+                  {times}
                 </div>
               );
             return (
-              <button
+              <div
                 key={`${ia}-${ib}`}
-                onClick={() => onComecar(ia, ib)}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-xl border px-3 text-left',
-                  proximo ? 'border-brand-500/40 bg-brand-500/10 py-3' : 'border-dashed border-ink-700 py-2.5',
+                  'rounded-2xl border px-4 py-3',
+                  proximo ? 'border-brand-500/40 bg-brand-500/10' : 'border-dashed border-ink-700',
                 )}
               >
-                {conteudo}
-                <span
-                  className={cn(
-                    'ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold',
-                    proximo ? 'text-brand-300' : 'text-ink-400',
-                  )}
+                {rotulo('')}
+                {times}
+                <Button
+                  size={proximo ? 'lg' : 'md'}
+                  variant={proximo ? 'primary' : 'secondary'}
+                  className="mt-3 w-full"
+                  onClick={() => onComecar(ia, ib)}
                 >
-                  <PlayCircle size={15} />
+                  <PlayCircle size={proximo ? 19 : 17} />
                   Começar
-                </span>
-              </button>
+                </Button>
+              </div>
             );
           })}
         {/* "+ Novo jogo" (pedido do Guilherme, 13/12/2026: "não tem onde criar um novo jogo
