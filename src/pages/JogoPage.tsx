@@ -484,9 +484,9 @@ function Pagina({
             segundo: { texto: 'Placar', acao: () => comecarPartida(), icone: <PlayCircle size={17} />, antes: true },
           }
       : (passoAPasso ? !jogo.sorteio : aba === 'confirmados' || !jogo.sorteio)
-        ? // Com menos de 4 confirmados não há botão (pedido do Guilherme, 13/12/2026):
-          // antes aparecia "Mínimo de 4 confirmados" desabilitado
-          jogam < 4
+        ? // Sem mínimo de confirmados (pedido do Guilherme, 15/12/2026: "o administrador
+          // define quantas pessoas tem"); só some sem ninguém confirmado
+          jogam < 1
           ? null
           : {
             etapas: ['lista', 'confirmar', 'sorteio'],
@@ -3092,7 +3092,7 @@ function PassoAPasso({
   const e1: EstadoDaEtapa = comTimes ? 'feito' : 'agora';
   // Lista fechada ou gente suficiente: o Sorteio abre (pedido do Guilherme,
   // 15/12/2026: "fechei a lista pelo botão mas não habilitou o sortear")
-  const e2: EstadoDaEtapa = comTimes ? 'feito' : jogo.listaFechada || jogam >= 4 ? 'agora' : 'depois';
+  const e2: EstadoDaEtapa = comTimes ? 'feito' : jogo.listaFechada || jogam >= 1 ? 'agora' : 'depois';
   const e4: EstadoDaEtapa = !comTimes ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
   // Sempre à mão (pedido do Guilherme, 13/12/2026): só fica apagada com um jogo em andamento
 
@@ -3292,8 +3292,8 @@ function PassoAPasso({
       <div className="mt-2 flex flex-col gap-2">
         {!s ? (
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
-            {jogam < 4
-              ? `Para sortear são precisos pelo menos 4 confirmados (agora ${jogam}). Confirme mais gente em Confirmação › Adicionar atleta.`
+            {jogam < 1
+              ? 'Ninguém confirmado ainda. Confirme quem vai jogar em Confirmação › Adicionar atleta.'
               : `Ainda sem sorteio. O botão lá embaixo ${jogo.listaFechada ? 'sorteia' : 'fecha a lista e sorteia'} só quem tem vaga; você confere os times e salva antes de valer.`}
           </p>
         ) : (
