@@ -27,6 +27,8 @@ export interface LiveMatch {
   finished: boolean;
   /** Modo profissional: o time da casa entrou com escalação */
   pro?: ProSetup;
+  /** "extra:<id>" = partida a mais da fila do jogo; não conta nos confrontos do sorteio */
+  drawId?: string;
   /** Jogo (id LOCAL) a que a partida pertence */
   jogoId?: string;
   /** Profissional: amistoso ou campeonato */
@@ -159,6 +161,7 @@ export function partidaEncerrada(live: LiveMatch, opcoes?: { guardarSemPontos?: 
     attendance: live.teams.flatMap((t) => t.playerIds),
     mode: live.pro ? 'profissional' : 'amador',
     ...(live.jogoId ? { jogoId: live.jogoId } : {}),
+    ...(live.drawId ? { drawId: live.drawId } : {}),
     ...(live.competicao ? { competicao: live.competicao } : {}),
     ...(live.pro?.numeros ? { camisas: live.pro.numeros } : {}),
     ...(live.pro
@@ -418,6 +421,7 @@ const criador = (set: Set, get: Get): MatchState => ({
       live: {
         id: m.id,
         ...(m.jogoId ? { jogoId: m.jogoId } : {}),
+        ...(m.drawId ? { drawId: m.drawId } : {}),
         ...(m.competicao ? { competicao: m.competicao } : {}),
         sport: m.sport,
         date: m.date,

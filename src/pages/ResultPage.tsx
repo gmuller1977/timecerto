@@ -111,6 +111,18 @@ export function ResultPage() {
     setMarcado(null);
   }
 
+  // Partida a mais: entra no fim da fila do jogo; os times do jogo não mudam
+  function salvarNaFila() {
+    if (!jogo || !result) return;
+    if (!jogo.sorteio) return salvar();
+    const [a, b] = escolhidos.map((i) => result.teams[i]);
+    guardarSorteio(jogo.id, {
+      ...jogo.sorteio,
+      extras: [...(jogo.sorteio.extras ?? []), { id: crypto.randomUUID(), teams: [a, b] }],
+    });
+    navigate(`/jogo/${jogo.id}?etapa=jogos`, { replace: true });
+  }
+
   function voltarSemSalvar() {
     if (!jogo) return;
     navigate(jogo.sorteio ? voltar : `/jogo/${jogo.id}`, { replace: true });
@@ -123,7 +135,7 @@ export function ResultPage() {
 
   function comecarPlacar() {
     if (!result) return;
-    const [a, b] = paraPartida ? escolhidos.map((i) => result.teams[i]) : result.teams;
+    const [a, b] = result.teams;
     startMatch({
       sport: result.sport,
       jogoId: jogo?.id,
@@ -270,7 +282,7 @@ export function ResultPage() {
       {paraPartida ? (
         <div className="mt-4">
           <p className="rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2.5 text-sm leading-relaxed text-ink-100">
-            Estes times valem só para esta partida nova. Os times do jogo e as partidas já feitas não mudam.
+            Estes times valem só para esta partida nova. "Salvar" põe a partida no fim da fila; os times do jogo e as partidas já feitas não mudam.
           </p>
           {result.teams.length > 2 && (
             <>
@@ -364,9 +376,9 @@ export function ResultPage() {
                 <ArrowLeft size={19} />
                 Voltar
               </Button>
-              <Button size="lg" className="flex-1 md:max-w-sm" disabled={escolhidos.length !== 2} onClick={comecarPlacar}>
-                <PlayCircle size={19} />
-                {escolhidos.length === 2 ? 'Começar a partida' : 'Escolha 2 times'}
+              <Button size="lg" className="flex-1 md:max-w-sm" disabled={escolhidos.length !== 2} onClick={salvarNaFila}>
+                <Check size={19} />
+                {escolhidos.length === 2 ? 'Salvar' : 'Escolha 2 times'}
               </Button>
             </>
           ) : alterado ? (

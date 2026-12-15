@@ -1,7 +1,7 @@
 import { iconeDoTipo } from '@/lib/listaDoJogo';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { TeamColor } from '@/types';
+import type { PartidaExtra, Team, TeamColor } from '@/types';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -2758,13 +2758,13 @@ function FolhaNovoJogo({
   jogo,
   numero,
   onFechar,
-  onComecar,
+  onSalvar,
   navigate,
 }: {
   jogo: Jogo;
   numero: number;
   onFechar: () => void;
-  onComecar: (ia: number, ib: number) => void;
+  onSalvar: (ia: number, ib: number) => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const s = jogo.sorteio;
@@ -2788,7 +2788,7 @@ function FolhaNovoJogo({
             <X size={20} />
           </button>
         </div>
-        <p className="mb-3 text-xs text-ink-400">Quem joga? O placar abre em seguida.</p>
+        <p className="mb-3 text-xs text-ink-400">Quem joga? A partida entra no fim da fila.</p>
         <div className="-mx-1 flex flex-1 flex-col gap-2 overflow-y-auto px-1">
           {times.length > 0 && (
             <>
@@ -2819,11 +2819,11 @@ function FolhaNovoJogo({
                 size="lg"
                 className="mt-1 w-full"
                 disabled={escolhidos.length !== 2}
-                onClick={() => onComecar(escolhidos[0], escolhidos[1])}
+                onClick={() => onSalvar(escolhidos[0], escolhidos[1])}
               >
-                <PlayCircle size={19} />
+                <Check size={19} />
                 {escolhidos.length === 2
-                  ? `Começar ${curto(times[escolhidos[0]].name)} × ${curto(times[escolhidos[1]].name)}`
+                  ? `Salvar ${curto(times[escolhidos[0]].name)} × ${curto(times[escolhidos[1]].name)}`
                   : `Escolha ${2 - escolhidos.length} ${escolhidos.length === 1 ? 'time' : 'times'}`}
               </Button>
             </>
@@ -3086,10 +3086,12 @@ function PassoAPasso({
   // Toque num jogo finalizado: ver o resumo ou reabrir (pedido do Guilherme, 13/12/2026)
   const [partidaTocada, setPartidaTocada] = useState<{ m: Match; n: number } | null>(null);
   // Jogos do sorteio que faltam na rodada (o que está em andamento conta como jogado)
-  const faltam = useMemo(() => {
-    if (!s || s.teams.length < 2) return [];
+  const { faltam, rodadaNova } = useMemo((): { faltam: Confronto[]; rodadaNova: boolean } => {
+    if (!s || s.teams.length < 2) return { faltam: [], rodadaNova: false };
     const ordem = ordemDosConfrontos(s.id, s.teams.length);
-    const doConfronto = (m: { teams: { id: string; name: string }[] }, [ia, ib]: Confronto) => {
+    // Partida a mais da fila (drawId "extra:…") não conta nos confrontos do sorteio
+    const doConfronto = (m: { teams: { id: string; name: string }[]; drawId?: string }, [ia, ib]: Confronto) => {
+      if (m.drawId?.startsWith('extra:')) return false;
       const ids = m.teams.map((t) => t.id);
       const nomes = m.teams.map((t) => t.name);
       const [a, b] = [s.teams[ia], s.teams[ib]];
@@ -3101,7 +3103,7 @@ function PassoAPasso({
     // Quem ganha fica (14/12/2026): um jogo só, o próximo; com partida em andamento,
     // o próximo depende do resultado dela
     if (s.formato === 'ganhaFica' && s.teams.length >= 3) {
-      if (liveDoJogo) return [];
+      if (liveDoJogo) return { faltam: [], rodadaNova: false };
       const indice = (m: Match): Confronto | null => {
         const ids = m.teams.map((t) => t.id);
         const nomes = m.teams.map((t) => t.name);
@@ -3111,7 +3113,8 @@ function PassoAPasso({
         const b = achar(1);
         return a >= 0 && b >= 0 ? [a, b] : null;
       };
-      const jogadas = [...partidas]
+      const jogadas = partidas
+        .filter((m) => !m.drawId?.startsWith('extra:'))
         .sort((x, y) => x.date.localeCompare(y.date))
         .flatMap((m) => {
           const par = indice(m);
@@ -3120,10 +3123,51 @@ function PassoAPasso({
           return [{ times: par, vencedor: pa > pb ? par[0] : pb > pa ? par[1] : null }];
         });
       const prox = proximoQuemGanhaFica(s.id, s.teams.length, jogadas);
-      return prox ? [prox] : [];
+      return { faltam: prox ? [prox] : [], rodadaNova: false };
     }
-    return jogosQueFaltam(ordem, (c) => todas.filter((m) => doConfronto(m, c)).length);
+    const jogados = (c: Confronto) => todas.filter((m) => doConfronto(m, c)).length;
+    const lista = jogosQueFaltam(ordem, jogados);
+    // Rodada inteira pela frente depois de pelo menos uma jogada: as partidas a
+    // mais, salvas durante a rodada anterior, vêm antes dela
+    return { faltam: lista, rodadaNova: lista.length === ordem.length && ordem.some((c) => jogados(c) > 0) };
   }, [s, partidas, liveDoJogo]);
+  // A fila da página Partida: confrontos do sorteio e partidas a mais (15/12/2026)
+  const extras = s?.extras ?? [];
+  type ItemDaFila = { chave: string; a: Team; b: Team; comecar: () => void };
+  const doSorteio: ItemDaFila[] = faltam.map(([ia, ib]) => ({
+    chave: `${ia}-${ib}`,
+    a: s!.teams[ia],
+    b: s!.teams[ib],
+    comecar: () => onComecar(ia, ib),
+  }));
+  const aMais: ItemDaFila[] = extras.map((e) => ({
+    chave: e.id,
+    a: e.teams[0],
+    b: e.teams[1],
+    comecar: () => comecarExtra(e),
+  }));
+  const fila = rodadaNova ? [...aMais, ...doSorteio] : [...doSorteio, ...aMais];
+  function comecarExtra(e: PartidaExtra) {
+    if (!s) return;
+    const [a, b] = e.teams;
+    useMatchStore.getState().startMatch({
+      sport: s.sport,
+      jogoId: jogo.id,
+      teams: [
+        { id: a.id, name: a.name, color: a.color, playerIds: a.players.map((p) => p.id) },
+        { id: b.id, name: b.name, color: b.color, playerIds: b.players.map((p) => p.id) },
+      ],
+    });
+    const live = useMatchStore.getState().live;
+    if (live) useMatchStore.setState({ live: { ...live, drawId: `extra:${e.id}` } });
+    useJogoStore.getState().guardarSorteio(jogo.id, { ...s, extras: extras.filter((x) => x.id !== e.id) });
+    navigate('/placar');
+  }
+  function salvarExtra(a: Team, b: Team) {
+    if (!s) return;
+    const nova: PartidaExtra = { id: crypto.randomUUID(), teams: [a, b] };
+    useJogoStore.getState().guardarSorteio(jogo.id, { ...s, extras: [...extras, nova] });
+  }
 
   const e1: EstadoDaEtapa = comTimes ? 'feito' : 'agora';
   // Lista fechada ou gente suficiente: o Sorteio abre (pedido do Guilherme,
@@ -3551,15 +3595,12 @@ function PassoAPasso({
             apareceu o jogo já sorteado"; com mais de 2 times, todos contra todos numa ordem
             sorteada — ordemDosConfrontos). O primeiro que falta é o próximo. */}
         {comTimes &&
-          // Só o próximo confronto (Guilherme, 15/12/2026: "o terceiro jogo não deve aparecer")
-          faltam.map(([ia, ib], k) => {
-            const a = s!.teams[ia];
-            const b = s!.teams[ib];
+          fila.map(({ chave, a, b, comecar }, k) => {
             const proximo = k === 0 && !liveDoJogo;
             const num = partidas.length + (liveDoJogo ? 2 : 1) + k;
             const cartao = (botao?: ReactNode) => (
               <CartaoDaPartida
-                key={`${ia}-${ib}`}
+                key={chave}
                 num={num}
                 nota={
                   proximo ? (
@@ -3585,7 +3626,7 @@ function PassoAPasso({
                 size="lg"
                 variant="primary"
                 className="mt-3 w-full"
-                onClick={() => onComecar(ia, ib)}
+                onClick={comecar}
               >
                 <PlayCircle size={19} />
                 Começar
@@ -3671,11 +3712,11 @@ function PassoAPasso({
         {novoJogo && (
           <FolhaNovoJogo
             jogo={jogo}
-            numero={partidas.length + (liveDoJogo ? 1 : 0) + faltam.length + 1}
+            numero={partidas.length + (liveDoJogo ? 1 : 0) + fila.length + 1}
             onFechar={() => setNovoJogo(false)}
-            onComecar={(ia, ib) => {
+            onSalvar={(ia, ib) => {
               setNovoJogo(false);
-              onComecar(ia, ib);
+              salvarExtra(s!.teams[ia], s!.teams[ib]);
             }}
             navigate={navigate}
           />

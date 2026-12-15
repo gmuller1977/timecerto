@@ -669,17 +669,19 @@ Depois (mesmo dia, "era para tirar apenas o botão começar"): todos os
 confrontos que faltam aparecem, mas só o PRÓXIMO tem "Começar"; os outros
 ficam como "a seguir", sem botão, e ganham o "Começar" quando a anterior é
 finalizada. Com partida em andamento, nenhum tem botão.
-**"+ Nova partida" escolhe os times** (Guilherme, 15/12/2026: "não deve
-mostrar os jogos criados"): a `FolhaNovoJogo` não lista confrontos; mostra os
-times do sorteio para tocar (dois no máximo; o terceiro toque troca o mais
-antigo; com 2 times já vêm marcados) e "Começar A × B". Embaixo seguem
-"Sortear outros times" e "Montar os times à mão". O "Sortear outros times" vai ao
-`/sortear` com `paraPartida: true` (sorteia mesmo com o dia já tendo partida)
-e o resultado vale **só para a partida nova** (Guilherme, 15/12/2026: "não
-para os times já montados e com partidas já existentes"): "Times da nova
-partida", Refazer e troca liberados, escolha dos 2 times com 3+, e "Começar a
-partida"; nunca troca `Jogo.sorteio`, então as partidas feitas e a fila do
-sorteio do jogo continuam iguais.
+**"+ Nova partida" põe uma partida na fila** (Guilherme, 15/12/2026: "não
+deve mostrar os jogos criados"; "deveria ter salvar, para colocar a nova
+partida na lista"): a `FolhaNovoJogo` mostra os times do sorteio para tocar
+(dois no máximo; com 2 times já vêm marcados) e "Salvar A × B"; embaixo,
+"Sortear outros times" e "Montar os times à mão". O "Sortear outros times" vai
+ao `/sortear` com `paraPartida: true` (sorteia mesmo com partida feita) e o
+resultado ("Times da nova partida", Refazer e troca liberados, escolha dos 2
+com 3+) tem "Salvar", que NÃO troca os times do jogo. Nos dois casos a partida
+vira `DrawResult.extras` (viaja em `events.sorteio`, sem migração) e entra no
+fim da fila da página Partida, depois dos confrontos que faltam na rodada (se
+a rodada acabou de virar, antes da nova). O "Começar" só aparece na vez dela;
+ao começar sai de `extras` e a partida leva `drawId: "extra:<id>"`, que a
+deixa fora da contagem dos confrontos do sorteio e do quem ganha fica.
 **Depois de finalizar a partida** (bug do Guilherme, 15/12/2026: "voltou
 para o menu"): o placar e o resumo levam à página Partida (`?etapa=jogos`);
 o resumo troca "Novo jogo? Mesmos times" por "Ir para a próxima partida"

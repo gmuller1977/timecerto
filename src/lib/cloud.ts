@@ -1337,28 +1337,32 @@ interface SorteioNuvem {
   fechadoEm?: string | null;
   /** Todos contra todos ou quem ganha fica (14/12/2026) */
   formato?: 'todos' | 'ganhaFica';
+  /** Partidas a mais na fila (15/12/2026) */
+  extras?: { id: string; teams: SorteioNuvem['teams'] }[];
 }
 
 function sorteioParaNuvem(s: DrawResult | undefined): SorteioNuvem | null {
   if (!s) return null;
   const ids = (list: Player[]) => list.flatMap((p) => (p.remoteId ? [p.remoteId] : []));
+  const time = (t: DrawResult['teams'][number]) => ({
+    id: t.id,
+    name: t.name,
+    color: t.color,
+    totalSkill: t.totalSkill,
+    avgSkill: t.avgSkill,
+    players: ids(t.players),
+  });
   return {
     id: s.id,
     createdAt: s.createdAt,
     sport: s.sport,
     settings: s.settings,
     balanceScore: s.balanceScore,
-    teams: s.teams.map((t) => ({
-      id: t.id,
-      name: t.name,
-      color: t.color,
-      totalSkill: t.totalSkill,
-      avgSkill: t.avgSkill,
-      players: ids(t.players),
-    })),
+    teams: s.teams.map(time),
     bench: ids(s.bench),
     fechadoEm: s.fechadoEm ?? null,
     ...(s.formato ? { formato: s.formato } : {}),
+    ...(s.extras?.length ? { extras: s.extras.map((e) => ({ id: e.id, teams: e.teams.map(time) })) } : {}),
   };
 }
 
@@ -1382,6 +1386,17 @@ function sorteioDaNuvem(s: SorteioNuvem | null, jogoId: string, eventId: string)
     bench: locais(s.bench),
     fechadoEm: s.fechadoEm ?? null,
     ...(s.formato ? { formato: s.formato } : {}),
+    ...(s.extras?.length
+      ? {
+          extras: s.extras.map((e) => ({
+            id: e.id,
+            teams: [
+              { ...e.teams[0], players: locais(e.teams[0].players) },
+              { ...e.teams[1], players: locais(e.teams[1].players) },
+            ] as [DrawResult['teams'][number], DrawResult['teams'][number]],
+          })),
+        }
+      : {}),
     jogoId,
     eventId,
   };

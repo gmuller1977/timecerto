@@ -281,6 +281,12 @@ export interface DrawSettings {
   avoidRepeat: boolean;
 }
 
+/** Partida a mais na fila do jogo (fora dos confrontos do sorteio) */
+export interface PartidaExtra {
+  id: string;
+  teams: [Team, Team];
+}
+
 export interface DrawResult {
   id: string;
   createdAt: string;
@@ -303,6 +309,12 @@ export interface DrawResult {
    * 'ganhaFica' = quem ganha fica, quem perde vai para o fim da fila
    */
   formato?: 'todos' | 'ganhaFica';
+  /**
+   * Partidas a mais na fila do jogo ("+ Nova partida" › Salvar, 15/12/2026):
+   * dois times escolhidos, do sorteio ou de um sorteio só para elas. Entram no
+   * fim da fila e saem daqui quando começam.
+   */
+  extras?: PartidaExtra[];
   /** Jogo (id LOCAL) a que o sorteio pertence */
   jogoId?: string;
 }
