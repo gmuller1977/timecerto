@@ -804,6 +804,7 @@ function Pagina({
                   status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })}
                   convocacao={jogo.convocados != null}
                   finalizada={Boolean(jogo.convocacaoFinal)}
+                  fase={fase}
                 />
               </span>
             </div>

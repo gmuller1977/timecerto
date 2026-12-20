@@ -515,13 +515,19 @@ function CartaoJogo({
           <span className="mt-0.5 block truncate text-xs text-ink-400">{jogo.descricao}</span>
         )}
         {/* Inscrição em duas fases (migração 028): em que fase o jogo está */}
-        {textoDaFase(faseNaTela(jogo)) && (
+        {/* "Aberto para todos" já está no selo de status */}
+        {faseNaTela(jogo).tipo === 'mensalistas' && textoDaFase(faseNaTela(jogo)) && (
           <span className="mt-1 block truncate text-xs font-medium text-amber-200">
             {textoDaFase(faseNaTela(jogo))}
           </span>
         )}
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-400">
-          <SeloStatus status={status} convocacao={jogo.convocados != null} finalizada={Boolean(jogo.convocacaoFinal)} />
+          <SeloStatus
+            status={status}
+            convocacao={jogo.convocados != null}
+            finalizada={Boolean(jogo.convocacaoFinal)}
+            fase={faseNaTela(jogo)}
+          />
           <span>
             <strong className="text-ink-200">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
             {jogo.vagas != null && ` de ${jogo.vagas}`}

@@ -1,4 +1,5 @@
 import { ROTULO_STATUS, type StatusDoJogo } from '@/lib/jogo';
+import type { Fase } from '@/lib/promocao';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -18,10 +19,13 @@ export function SeloStatus({
   status,
   convocacao,
   finalizada,
+  fase,
 }: {
   status: StatusDoJogo;
   convocacao?: boolean;
   finalizada?: boolean;
+  /** Amador: a fase da inscrição (`faseNaTela`), que dá nome ao "recebendo" */
+  fase?: Fase;
 }) {
   // Profissional (11/12/2026): na convocação o técnico escolhe; ninguém se inscreve
   const pro = useAppStore((s) => s.mode) === 'profissional';
@@ -40,7 +44,12 @@ export function SeloStatus({
         ? finalizada
           ? 'Convocação finalizada'
           : 'Convocação aberta'
-        : ROTULO_STATUS[status]}
+        : !pro && status === 'recebendo' && fase
+          ? // Dois status da lista aberta (pedido do Guilherme, 20/12/2026)
+            fase.tipo === 'mensalistas'
+            ? 'Lista aberta mensalistas'
+            : 'Lista aberta para todos'
+          : ROTULO_STATUS[status]}
     </span>
   );
 }
