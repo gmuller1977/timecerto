@@ -728,6 +728,17 @@ O cartão Sorteio e o rodapé "Sortear" só liberam com a lista FECHADA (o
 O cartão "Finalizar o jogo" (e os botões da página `?etapa=encerrar`) só
 libera com uma partida finalizada e nenhuma em andamento (Guilherme,
 20/12/2026); o "Encerrar" do dia esquecido na Agenda (`?encerrar=1`) segue livre.
+**Semanal ou avulso, valor e lista no Novo jogo** (pedido do Guilherme,
+20/12/2026, migração 064): no amador o formulário tem "Tipo do jogo"
+(Semanal/Avulso, `Jogo.avulso`), o valor do jogo (`Jogo.valorCents`,
+`events.valor_cents`; nasce com a diária de Ajustes; em branco = não cobra,
+substitui o interruptor "Cobrar diária") e "Lista" (Lista de espera = 
+`promoverEm` com a data "Convidados entram em", sem padrão do grupo = hora do
+jogo; Aberta = `promoverEm` nulo). Semanal: o valor é só dos convidados.
+Avulso: cobrado de TODOS os confirmados ao finalizar (`LancarDiarias` e
+`CobrarODia` incluem mensalistas), nunca antecipado (`sincronizar_diarias` e
+`guest_group` ignoram o avulso; a antecipada usa o valor do jogo). Sem a 064,
+tipo e valor ficam só no aparelho.
 **Aumentar vagas na hora** (pedido do Guilherme, 15/12/2026: "não precisa
 voltar e editar a agenda"): no Convite e na Confirmação, com convidados na
 fila ou na espera por falta de vaga, o cartão âmbar `AumentarVagas` diz

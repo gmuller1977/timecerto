@@ -34,6 +34,8 @@ type EdicaoDoJogo = Partial<
     | 'campeonato'
     | 'adversario'
     | 'descricao'
+    | 'avulso'
+    | 'valorCents'
     | 'convocacaoFinal'
     | 'pedirConfirmacao'
     | 'promoverEm'
@@ -67,6 +69,8 @@ interface JogoState {
     campeonato?: string | null;
     adversario?: string | null;
     descricao?: string | null;
+    avulso?: boolean;
+    valorCents?: number | null;
     promoverEm?: string | null;
     preferenciaPermanente?: boolean;
   }) => Jogo;

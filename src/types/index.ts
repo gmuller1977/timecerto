@@ -182,6 +182,17 @@ export interface Jogo {
    * letras. Na nuvem em events.descricao (migração 062); sem ela, só no aparelho
    */
   descricao?: string | null;
+  /**
+   * Amador (migração 064, pedido do Guilherme em 20/12/2026): jogo AVULSO,
+   * fora da rotina — o valor é cobrado de todos os confirmados, mensalista
+   * também, ao finalizar. Ausente/falso = SEMANAL: só o convidado paga.
+   */
+  avulso?: boolean;
+  /**
+   * Valor deste jogo em centavos (064): no semanal, o dos convidados; no
+   * avulso, o de todos. Nulo/ausente = o valor da diária de Ajustes.
+   */
+  valorCents?: number | null;
   /** Convocação pede confirmação dos atletas (migração 060); nulo = deduzir */
   pedirConfirmacao?: boolean | null;
   /**

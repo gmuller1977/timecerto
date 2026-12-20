@@ -928,7 +928,7 @@ function Pagina({
           </Button>
           {jogo.status === 'encerrado' && jogo.remoteId && comSessao && jogo.cobraDiaria !== false && !diarias && (
             <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setDiarias(true)}>
-              Lançar a diária dos convidados
+              {jogo.avulso ? 'Lançar o valor avulso' : 'Lançar a diária dos convidados'}
             </Button>
           )}
           {jogo.status === 'encerrado' && jogo.remoteId && comSessao && jogo.cobraDiaria !== false && !cobrando && (
@@ -4128,6 +4128,8 @@ function PassoAPasso({
             ? 'Encerrar tira o jogo dos links e guarda as partidas em Anteriores.'
             : jogo.cobraDiaria === false
             ? 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores.'
+            : jogo.avulso
+            ? 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores. Escolha se cobra o valor avulso de todos os confirmados.'
             : 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'}
           {jogando && (pro ? ' Há uma partida em andamento: encerre a partida antes.' : ' Há uma partida em andamento: finalize o placar antes.')}
           {semPartida && !jogando && ' Libera depois que a primeira partida for finalizada em Partida.'}
@@ -4142,7 +4144,7 @@ function PassoAPasso({
           <>
             <Button className="w-full" size="lg" disabled={travado} onClick={() => onEncerrar(true, true)}>
               <Flag size={17} />
-              {pro ? 'Encerrar e cobrar a diária' : 'Finalizar e cobrar a diária'}
+              {pro ? 'Encerrar e cobrar a diária' : jogo.avulso ? 'Finalizar e cobrar o valor avulso' : 'Finalizar e cobrar a diária'}
             </Button>
             <Button variant="secondary" className="w-full" size="lg" disabled={travado} onClick={() => onEncerrar(false, true)}>
               {pro ? 'Encerrar sem cobrar' : 'Finalizar sem cobrar'}
@@ -4345,7 +4347,9 @@ function PassoAPasso({
               ? 'Depois da primeira partida finalizada'
             : jogo.cobraDiaria === false
               ? 'Tira o jogo dos links e guarda as partidas'
-              : 'Com ou sem cobrar a diária dos convidados'
+              : jogo.avulso
+                ? 'Com ou sem cobrar o valor avulso de todos'
+                : 'Com ou sem cobrar a diária dos convidados'
         }
         // Só com partida finalizada e nenhuma em andamento (Guilherme, 20/12/2026:
         // "habilitado somente depois que o jogo foi encerrado em partida")

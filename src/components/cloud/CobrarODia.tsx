@@ -67,10 +67,13 @@ export function CobrarODia({ jogo, players, onFechar }: { jogo: Jogo; players: P
   const convidados = useMemo(() => {
     const dist = vagasDoJogo(jogo, players);
     return players
-      .filter((p) => p.kind === 'convidado' && joga(dist.situacao.get(p.id)))
+      // Jogo avulso (064): todos os confirmados pagam
+      .filter((p) => (jogo.avulso || p.kind === 'convidado') && joga(dist.situacao.get(p.id)))
       .map(nomeDeExibicao)
       .sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }, [jogo, players]);
+  // O valor do próprio jogo (064) vem antes do de Ajustes
+  const valorDoJogo = jogo.valorCents ?? dados?.config.diariaCents ?? null;
 
   return (
     <section className="mt-3 rounded-2xl border border-brand-500/40 bg-ink-900 p-4">
@@ -88,13 +91,13 @@ export function CobrarODia({ jogo, players, onFechar }: { jogo: Jogo; players: P
       ) : !dados || !grupo ? (
         <p className="mt-2 text-sm text-ink-500">Carregando…</p>
       ) : devedores.length === 0 ? (
-        dados.config.diariaCents && convidados.length > 0 ? (
+        valorDoJogo && convidados.length > 0 ? (
           <SemDiariaLancada
             texto={mensagemDoDia({
               grupo: grupo.name,
               data: jogo.date,
               pixChave: dados.config.pixChave,
-              lista: convidados.map((n) => ({ nome: n, valorCents: dados.config.diariaCents! })),
+              lista: convidados.map((n) => ({ nome: n, valorCents: valorDoJogo })),
               link: grupo.guestCode ? `${guestLink(grupo.guestCode)}?aba=pagamento` : null,
               bloqueio: dados.bloqueio && { prazoDias: dados.bloqueio.prazoDiaria, bloquear: dados.bloqueio.bloquear },
             })}

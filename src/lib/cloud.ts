@@ -1441,6 +1441,9 @@ interface LinhaJogo {
   pedir_confirmacao?: boolean | null;
   /** Migração 062 */
   descricao?: string | null;
+  /** Migração 064 */
+  avulso?: boolean | null;
+  valor_cents?: number | null;
   updated_at: string;
   synced_at: string;
   created_at: string;
@@ -1458,9 +1461,19 @@ let semColunaCampeonato = false;
 let semColunaPedir = false;
 /* descricao nasce na 062 */
 let semColunaDescricao = false;
+/* avulso e valor_cents nascem na 064 */
+let semColunaAvulso = false;
 async function lerEventos<T>(
   consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
 ): Promise<T | null> {
+  if (!semColunaConvocados && !semColunaCampeonato && !semColunaPedir && !semColunaDescricao && !semColunaAvulso) {
+    const r = await consulta(
+      `${EVENT_SYNC_COLS}, convocados, motivo_cancelamento, convocacao_final, campeonato, adversario, pedir_confirmacao, descricao, avulso, valor_cents`,
+    );
+    if (!r.error) return r.data;
+    if (r.error.code !== '42703') throw r.error;
+    semColunaAvulso = true;
+  }
   if (!semColunaConvocados && !semColunaCampeonato && !semColunaPedir && !semColunaDescricao) {
     const r = await consulta(
       `${EVENT_SYNC_COLS}, convocados, motivo_cancelamento, convocacao_final, campeonato, adversario, pedir_confirmacao, descricao`,
@@ -1555,6 +1568,7 @@ function doEvento(r: LinhaJogo, jogoId: string) {
     ...(r.adversario !== undefined ? { adversario: r.adversario } : {}),
     ...(r.pedir_confirmacao !== undefined ? { pedirConfirmacao: r.pedir_confirmacao } : {}),
     ...(r.descricao !== undefined ? { descricao: r.descricao } : {}),
+    ...(r.avulso !== undefined ? { avulso: Boolean(r.avulso), valorCents: r.valor_cents ?? null } : {}),
     promoverEm: r.promover_em,
     promovidoEm: r.promovido_em,
     preferenciaPermanente: Boolean(r.preferencia_permanente),
@@ -1830,6 +1844,8 @@ async function enviarJogos(groupId: string) {
     adversario: j.adversario ?? null,
     pedir_confirmacao: j.pedirConfirmacao ?? null,
     descricao: j.descricao ?? null,
+    avulso: Boolean(j.avulso),
+    valor_cents: j.valorCents ?? null,
     promover_em: j.promoverEm ?? null,
     promovido_em: j.promovidoEm ?? null,
     preferencia_permanente: Boolean(j.preferenciaPermanente),

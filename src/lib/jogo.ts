@@ -24,6 +24,8 @@ export function novoJogo(input: {
   campeonato?: string | null;
   adversario?: string | null;
   descricao?: string | null;
+  avulso?: boolean;
+  valorCents?: number | null;
   promoverEm?: string | null;
   preferenciaPermanente?: boolean;
   remoteId?: string;

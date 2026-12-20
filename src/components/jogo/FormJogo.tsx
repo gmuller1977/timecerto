@@ -1,4 +1,4 @@
-import { somarDias } from '@/lib/financeiro';
+import { centavosParaCampo, reaisParaCentavos, somarDias } from '@/lib/financeiro';
 import { CampoData, CampoDataHora, CampoHorario } from '@/components/ui/Seletores';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -101,7 +101,20 @@ export function FormJogo({
         : String(settings.teamSize * settings.numberOfTeams),
   );
   // Migração 019: amistoso e treino saem sem cobrança de diária
-  const [cobraDiaria, setCobraDiaria] = useState(jogo ? jogo.cobraDiaria !== false : true);
+  const [cobraDiaria] = useState(jogo ? jogo.cobraDiaria !== false : true);
+  /*
+   * Amador (pedido do Guilherme, 20/12/2026, migração 064): jogo SEMANAL (o
+   * valor é dos convidados) ou AVULSO (o valor é cobrado de todos os
+   * confirmados). O valor nasce com o da diária de Ajustes; em branco, o jogo
+   * não cobra.
+   */
+  const [avulso, setAvulso] = useState(Boolean(jogo?.avulso));
+  const [valor, setValor] = useState(() =>
+    jogo?.valorCents != null ? centavosParaCampo(jogo.valorCents) : '',
+  );
+  // O valor de Ajustes: undefined = ainda não se sabe (sem rede ou sem conta)
+  const [valorDeAjustes, setValorDeAjustes] = useState<number | null | undefined>(undefined);
+  const [valorTocado, setValorTocado] = useState(false);
   /*
    * Inscrição em duas fases (migração 028): o jogo nasce com o padrão do
    * grupo — tantos dias antes, a tal hora — e pode ajustar. Grupo que não
@@ -116,8 +129,12 @@ export function FormJogo({
     let vivo = true;
     import('@/lib/cloud')
       .then((m) => m.findActiveGroup())
-      .then((g) => {
-        if (vivo && g) setDaNuvem(g.promocao);
+      .then(async (g) => {
+        if (!vivo || !g) return;
+        setDaNuvem(g.promocao);
+        const m = await import('@/lib/cloud');
+        const c = await m.lerConfigFinanceiro(g.id);
+        if (vivo) setValorDeAjustes(c.diariaCents ?? null);
       })
       .catch(() => {
         /* sem rede ou sem conta: fica o que a sincronização souber */
@@ -127,7 +144,16 @@ export function FormJogo({
     };
   }, [pro]);
   const promoGrupo = daNuvem ?? doPlano;
-  const comPromocao = !pro && (Boolean(jogo?.promoverEm) || usaPromocao(promoGrupo));
+  /*
+   * "Lista de espera" ou "Aberta" (pedido do Guilherme, 20/12/2026): com
+   * espera, só mensalista tem vaga até a data em que os convidados entram
+   * (promoverEm, migração 028); aberta, ordem de chegada para todos.
+   */
+  const [comEspera, setComEspera] = useState(() =>
+    jogo ? Boolean(jogo.promoverEm) : usaPromocao(promoGrupo),
+  );
+  const [esperaTocada, setEsperaTocada] = useState(false);
+  const comPromocao = !pro && comEspera;
   const paraCampo = (iso: string) => {
     const d = new Date(iso);
     const p2 = (n: number) => String(n).padStart(2, '0');
@@ -151,6 +177,7 @@ export function FormJogo({
   const horaDoGrupo = promoGrupo?.hora ?? null;
   useEffect(() => {
     if (promoTocada || jogo?.promoverEm || !usaPromocao(promoGrupo)) return;
+    if (!jogo && !esperaTocada) setComEspera(true);
     setPromoverEm((atual) => atual || paraCampo(promoverEmPadrao(date, promoGrupo)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diasDoGrupo, horaDoGrupo]);
@@ -158,6 +185,43 @@ export function FormJogo({
     jogo?.preferenciaPermanente ?? promoGrupo?.preferenciaPermanente ?? false,
   );
   const [error, setError] = useState<string | null>(null);
+  // O valor de Ajustes chega da nuvem: preenche o campo se ninguém mexeu e o
+  // jogo não tem valor próprio (jogo de antes da 064 que cobrava, ou novo)
+  useEffect(() => {
+    if (valorTocado || valorDeAjustes == null || jogo?.valorCents != null) return;
+    if (jogo && jogo.cobraDiaria === false) return;
+    setValor((atual) => atual || centavosParaCampo(valorDeAjustes));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [valorDeAjustes]);
+
+  /** Lista de espera: sem data do grupo, os convidados entram na hora do jogo */
+  function escolherEspera(sim: boolean) {
+    setComEspera(sim);
+    setEsperaTocada(true);
+    if (sim && !promoverEm) {
+      setPromoverEm(
+        usaPromocao(promoGrupo) ? paraCampo(promoverEmPadrao(date, promoGrupo)) : `${date}T${time}`,
+      );
+    }
+  }
+
+  /** Tipo, valor e cobrança (amador). Valor em branco = não cobra */
+  function cobrancaDoForm(): { ok: true; campos: Record<string, unknown> } | { ok: false } {
+    if (pro) return { ok: true, campos: { cobraDiaria: false } };
+    const texto = valor.trim();
+    // Sem saber o valor de Ajustes e sem digitar nada: segue como antes
+    if (!texto && !valorTocado && valorDeAjustes === undefined && !jogo?.valorCents) {
+      return { ok: true, campos: { avulso, cobraDiaria, valorCents: jogo?.valorCents ?? null } };
+    }
+    if (!texto) return { ok: true, campos: { avulso, cobraDiaria: false, valorCents: null } };
+    const cents = reaisParaCentavos(texto);
+    if (cents == null || cents > 10000000) {
+      setError('Valor: use reais, como 25 ou 25,50. Em branco, o jogo não cobra.');
+      return { ok: false };
+    }
+    if (cents === 0) return { ok: true, campos: { avulso, cobraDiaria: false, valorCents: null } };
+    return { ok: true, campos: { avulso, cobraDiaria: true, valorCents: cents } };
+  }
   const travado = Boolean(jogo?.sorteio);
 
   // Num jogo novo, trocar o esporte refaz as vagas — se ninguém mexeu nelas
@@ -170,7 +234,8 @@ export function FormJogo({
 
   // Os campos da promoção, quando o jogo usa (vazio = sem promoção)
   function promocaoDoForm() {
-    if (!comPromocao) return {};
+    if (pro) return {};
+    if (!comPromocao) return { promoverEm: null };
     return {
       promoverEm: promoverEm ? new Date(promoverEm).toISOString() : null,
       preferenciaPermanente,
@@ -190,6 +255,8 @@ export function FormJogo({
       setError('Falta a data ou o horário.');
       return;
     }
+    const cobranca = cobrancaDoForm();
+    if (!cobranca.ok) return;
     if (
       jogo?.convocacaoFinal &&
       entrada === 'convite' &&
@@ -203,7 +270,7 @@ export function FormJogo({
         time,
         place: place.trim(),
         vagas: n,
-        cobraDiaria: pro ? false : cobraDiaria,
+        ...cobranca.campos,
         ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
         ...descricaoDoForm(),
         ...promocaoDoForm(),
@@ -218,7 +285,8 @@ export function FormJogo({
           time,
           place: place.trim(),
           vagas: n,
-          cobraDiaria: pro ? false : cobraDiaria,
+          cobraDiaria,
+          ...cobranca.campos,
           ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
           ...descricaoDoForm(),
           ...promocaoDoForm(),
@@ -389,6 +457,55 @@ export function FormJogo({
           className={`${input} mt-1`}
         />
       </label>
+      {!pro && (
+        <>
+          <div>
+            <span className="text-xs font-medium text-ink-400">Tipo do jogo</span>
+            <Escolha
+              rotulo="Tipo do jogo"
+              opcoes={[
+                ['Semanal', !avulso, () => setAvulso(false)],
+                ['Avulso', avulso, () => setAvulso(true)],
+              ]}
+            />
+          </div>
+          <label>
+            <span className="text-xs font-medium text-ink-400">
+              {avulso ? 'Valor avulso (R$)' : 'Valor dos convidados (R$)'}
+            </span>
+            <input
+              value={valor}
+              onChange={(e) => {
+                setValor(e.target.value);
+                setValorTocado(true);
+              }}
+              inputMode="decimal"
+              placeholder="Em branco, sem cobrança"
+              className={`${input} mt-1`}
+            />
+            <span className="mt-1 block text-[11px] text-ink-500">
+              {avulso
+                ? 'Cobrado de todos os confirmados, mensalistas também, ao finalizar o jogo.'
+                : 'Cobrado só dos convidados. Mensalista não paga a mais.'}
+            </span>
+          </label>
+          <div>
+            <span className="text-xs font-medium text-ink-400">Lista</span>
+            <Escolha
+              rotulo="Lista"
+              opcoes={[
+                ['Lista de espera', comEspera, () => escolherEspera(true)],
+                ['Aberta', !comEspera, () => escolherEspera(false)],
+              ]}
+            />
+            <span className="mt-1 block text-[11px] text-ink-500">
+              {comEspera
+                ? 'Mensalista confirma primeiro; convidado entra na espera até a data abaixo.'
+                : 'Todos entram pela ordem de inscrição.'}
+            </span>
+          </div>
+        </>
+      )}
       {comPromocao && (
         <div className="mt-1 rounded-xl bg-ink-800 px-3 py-3">
           <div className="block">
@@ -421,20 +538,6 @@ export function FormJogo({
             />
           </label>
         </div>
-      )}
-      {!pro && (
-        <label className="mt-1 flex items-center justify-between gap-3 rounded-xl bg-ink-800 px-3 py-3">
-          <span>
-            <span className="block text-[15px] text-ink-50">Cobrar diária dos convidados</span>
-            <span className="block text-[11px] text-ink-500">Desligue para amistoso ou treino</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={cobraDiaria}
-            onChange={(e) => setCobraDiaria(e.target.checked)}
-            className="size-5 shrink-0 accent-brand-500"
-          />
-        </label>
       )}
       {error && <p className="text-sm text-red-300">{error}</p>}
       <div className="mt-1 flex gap-2">
@@ -624,5 +727,28 @@ function NovoCampeonato({
         </div>
       )}
     </form>
+  );
+}
+
+/** Dois (ou mais) botões lado a lado, um aceso: tipo do jogo e lista */
+function Escolha({ rotulo, opcoes }: { rotulo: string; opcoes: [string, boolean, () => void][] }) {
+  return (
+    <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label={rotulo}>
+      {opcoes.map(([nome, ativo, escolher]) => (
+        <button
+          key={nome}
+          type="button"
+          role="radio"
+          aria-checked={ativo}
+          onClick={escolher}
+          className={cn(
+            'rounded-xl border px-3 py-3 text-[15px] font-semibold',
+            ativo ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 bg-ink-800 text-ink-300',
+          )}
+        >
+          {nome}
+        </button>
+      ))}
+    </div>
   );
 }

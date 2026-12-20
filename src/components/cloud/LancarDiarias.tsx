@@ -31,7 +31,10 @@ export function LancarDiarias({
 }) {
   const convidados = useMemo(() => {
     const dist = vagasDoJogo(jogo, players);
-    return players.filter((p) => p.kind === 'convidado' && joga(dist.situacao.get(p.id)) && p.remoteId);
+    // Jogo avulso (064): todos os confirmados pagam, mensalista também
+    return players.filter(
+      (p) => (jogo.avulso || p.kind === 'convidado') && joga(dist.situacao.get(p.id)) && p.remoteId,
+    );
   }, [jogo, players]);
   const [valor, setValor] = useState('');
   const [marcados, setMarcados] = useState<Set<string>>(() => new Set(convidados.map((p) => p.id)));
@@ -51,15 +54,17 @@ export function LancarDiarias({
         if (g) {
           const c = await lerConfigFinanceiro(g.id);
           if (!vivo) return;
-          setValor(centavosParaCampo(c.diariaCents));
-          setAntecipada(c.diariaAntecipada);
+          // O valor do próprio jogo (064) vem antes do de Ajustes
+          setValor(centavosParaCampo(jogo.valorCents ?? c.diariaCents));
+          // O avulso nunca é antecipado: lança-se aqui, para todos
+          setAntecipada(c.diariaAntecipada && !jogo.avulso);
         }
       })
       .catch((e) => vivo && setErro(explain(e)));
     return () => {
       vivo = false;
     };
-  }, [jogo.remoteId]);
+  }, [jogo.remoteId, jogo.valorCents, jogo.avulso]);
 
   const pendentes = convidados.filter((p) => marcados.has(p.id) && !lancadas?.has(p.remoteId!));
   const cents = reaisParaCentavos(valor);
@@ -84,7 +89,7 @@ export function LancarDiarias({
     <section className="mt-3 rounded-2xl border border-brand-500/40 bg-ink-900 p-4">
       <p className="flex items-center gap-2 text-[15px] font-semibold text-ink-50">
         <Wallet size={17} className="text-brand-400" />
-        Diária dos convidados
+        {jogo.avulso ? 'Valor avulso do jogo' : 'Diária dos convidados'}
       </p>
       {antecipada ? (
         <p className="mt-2 text-sm leading-relaxed text-ink-400">
@@ -92,7 +97,9 @@ export function LancarDiarias({
           teve a cobrança cancelada sozinha. Em "Cobrar agora", quem deste dia ainda deve.
         </p>
       ) : convidados.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-400">Nenhum convidado jogou neste dia.</p>
+        <p className="mt-2 text-sm text-ink-400">
+          {jogo.avulso ? 'Ninguém confirmado neste jogo.' : 'Nenhum convidado jogou neste dia.'}
+        </p>
       ) : lancadas === null && !erro ? (
         <p className="mt-2 text-sm text-ink-500">Carregando…</p>
       ) : (
@@ -135,7 +142,7 @@ export function LancarDiarias({
             })}
           </ul>
           <label className="mt-3 block">
-            <span className="text-xs text-ink-400">Diária (R$)</span>
+            <span className="text-xs text-ink-400">{jogo.avulso ? 'Valor avulso (R$)' : 'Diária (R$)'}</span>
             <input
               value={valor}
               onChange={(e) => setValor(e.target.value)}
