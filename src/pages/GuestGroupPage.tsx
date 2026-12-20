@@ -738,6 +738,12 @@ export function GuestGroupPage() {
             </p>
           )}
           {event.location && <BotaoLocalizacao place={event.location} />}
+          {/* Descrição do jogo (migração 062, pedido do Guilherme em 20/12/2026) */}
+          {event.descricao && (
+            <p className="mt-2 whitespace-pre-line break-words border-l-2 border-brand-500/60 pl-3 text-sm leading-relaxed text-ink-200">
+              {event.descricao}
+            </p>
+          )}
           <p className="mt-1 text-sm text-ink-400">
             {event.slots
               ? `${dist.mensalistasConfirmados + dist.convidadosComVaga} de ${event.slots} vagas preenchidas${dist.naFila ? ` · ${dist.naFila} na fila` : ''}${dist.naEspera ? ` · ${dist.naEspera} na fila de espera` : ''}`

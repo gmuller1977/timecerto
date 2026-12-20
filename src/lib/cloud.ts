@@ -69,6 +69,8 @@ export interface CloudEvent {
   /** Vagas do jogo; null = sem limite */
   slots: number | null;
   location: string | null;
+  /** Descrição do jogo amador (migração 062). Ausente = função de antes */
+  descricao?: string | null;
   /** Lista fechada: o link não aceita mais resposta, mas o jogo continua nele */
   listClosed: boolean;
   /** Sorteio publicado no link; null = ainda não publicado */

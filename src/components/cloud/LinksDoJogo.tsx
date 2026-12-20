@@ -272,7 +272,13 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   // Profissional: todo jogo aberto tem o próprio link (059), não só o próximo
   const ehProximo = proximo?.id === jogo.id || (pro && jogo.status === 'aberto');
   const link = linkDoJogo(jogo, group ?? ({ code: '' } as CloudGroup), pro);
-  const detalhes = [...(pro ? linhaDoTipo(jogo) : []), `📅 ${fmtData(jogo)}`, ...linhasDoLocal(jogo.place)].join('\n');
+  // Amador: a descrição do jogo vai no convite (pedido do Guilherme, 20/12/2026)
+  const detalhes = [
+    ...(pro ? linhaDoTipo(jogo) : []),
+    `📅 ${fmtData(jogo)}`,
+    ...linhasDoLocal(jogo.place),
+    ...(!pro && jogo.descricao ? [`ℹ️ ${jogo.descricao}`] : []),
+  ].join('\n');
 
   return (
     <div className="mt-3 border-t border-ink-800 pt-3">

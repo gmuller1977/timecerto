@@ -719,7 +719,9 @@ Convite › Confirmação › Sorteio › Partida › Finalizar o jogo. O pro n�
 **Descrição do jogo e sorteio só com a lista fechada** (pedidos do Guilherme,
 20/12/2026): o Novo jogo/Editar do amador tem "Descrição" (opcional, até 200
 letras; `Jogo.descricao`, `events.descricao` na migração 062 — sem ela fica só
-no aparelho), mostrada no cabeçalho do jogo e numa linha do cartão da Agenda.
+no aparelho), mostrada no cabeçalho do jogo, numa linha do cartão da Agenda,
+no link do atleta (`guest_group` devolve `descricao`, migração 063) e no
+convite do WhatsApp ("ℹ️ texto" abaixo do local).
 O cartão Sorteio e o rodapé "Sortear" só liberam com a lista FECHADA (o
 "Fechar a lista e sortear" saiu do passo a passo); fecha em Confirmação ›
 "Fechar a lista", que sem nuvem fecha só no aparelho.
