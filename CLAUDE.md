@@ -739,6 +739,7 @@ Avulso: cobrado de TODOS os confirmados ao finalizar (`LancarDiarias` e
 `CobrarODia` incluem mensalistas), nunca antecipado (`sincronizar_diarias` e
 `guest_group` ignoram o avulso; a antecipada usa o valor do jogo). Sem a 064,
 tipo e valor ficam só no aparelho.
+O convite do WhatsApp leva "🏐 Jogo semanal/avulso", "💰 valor" e "📋 Lista de espera: convidados entram…/Lista aberta" (`linhasDasOpcoes` em `lib/tipoDoJogo.ts`); o link do atleta mostra tipo e valor abaixo da descrição (`guest_group` da 064 devolve `avulso`, `cobraDiaria`, `valorCents`), e a lista já aparece nos cartões de fase.
 **Aumentar vagas na hora** (pedido do Guilherme, 15/12/2026: "não precisa
 voltar e editar a agenda"): no Convite e na Confirmação, com convidados na
 fila ou na espera por falta de vaga, o cartão âmbar `AumentarVagas` diz

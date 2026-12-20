@@ -27,6 +27,7 @@ import {
 import { explain } from '@/components/cloud/partes';
 import { NOME_DA_COMPETICAO, type Jogo, type Player } from '@/types';
 import { linhasDoLocal } from '@/lib/mapa';
+import { linhasDasOpcoes } from '@/lib/tipoDoJogo';
 
 const fmtData = (jogo: Jogo) =>
   new Date(`${jogo.date}T${jogo.time}`).toLocaleString('pt-BR', {
@@ -278,6 +279,8 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
     `📅 ${fmtData(jogo)}`,
     ...linhasDoLocal(jogo.place),
     ...(!pro && jogo.descricao ? [`ℹ️ ${jogo.descricao}`] : []),
+    // Tipo, valor e lista do jogo (064, pedido do Guilherme em 20/12/2026)
+    ...(!pro ? linhasDasOpcoes(jogo) : []),
   ].join('\n');
 
   return (

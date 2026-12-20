@@ -115,7 +115,7 @@ end;
 $$;
 revoke execute on function public.sincronizar_diarias(uuid) from public, anon, authenticated;
 
--- Igual à da 063, com o valor do jogo e sem antecipada no jogo avulso.
+-- Igual à da 063, com tipo e valor do jogo no evento e sem antecipada no avulso.
 create or replace function public.guest_group(code text, p_event uuid default null)
 returns jsonb language plpgsql security definer stable set search_path = public as $$
 declare r record; g public.groups; ev public.events; v_sport text; antecipada boolean;
@@ -149,7 +149,10 @@ begin
       'listClosed', ev.list_closed, 'teams', ev.teams,
       'promoverEm', ev.promover_em, 'promovidoEm', ev.promovido_em,
       'preferenciaPermanente', ev.preferencia_permanente,
+      -- Tipo e valor do jogo no link do atleta (Guilherme, 20/12/2026)
       'avulso', ev.avulso,
+      'cobraDiaria', ev.cobra_diaria,
+      'valorCents', case when ev.cobra_diaria then coalesce(ev.valor_cents, g.diaria_cents) end,
       'convocacao', ev.convocados is not null,
       'cobrancaAntecipada', case when antecipada then jsonb_build_object(
         'diariaCents', coalesce(ev.valor_cents, g.diaria_cents),

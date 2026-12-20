@@ -1,3 +1,4 @@
+import { tipoDoJogo, valorDoJogo } from '@/lib/tipoDoJogo';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AlertCircle, BellRing, Check, Hourglass, Lock, MapPin, MessageCircle, UserPlus, X } from 'lucide-react';
@@ -750,6 +751,13 @@ export function GuestGroupPage() {
           {event.descricao && (
             <p className="mt-2 whitespace-pre-line break-words border-l-2 border-brand-500/60 pl-3 text-sm leading-relaxed text-ink-200">
               {event.descricao}
+            </p>
+          )}
+          {/* Tipo e valor do jogo (migração 064, pedido do Guilherme em 20/12/2026) */}
+          {!convocacao && data.group.mode !== 'profissional' && event.avulso !== undefined && (
+            <p className="mt-2 text-sm text-ink-200">
+              🏐 {tipoDoJogo(event)}
+              {valorDoJogo(event) && <> · 💰 {valorDoJogo(event)}</>}
             </p>
           )}
           <p className="mt-1 text-sm text-ink-400">

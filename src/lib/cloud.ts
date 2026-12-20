@@ -85,6 +85,10 @@ export interface CloudEvent {
   preferenciaPermanente?: boolean;
   /** Profissional (053): só os convocados vêm em `players` e respondem */
   convocacao?: boolean;
+  /** Amador (064): jogo avulso, se cobra e o valor do jogo. Ausente = função de antes */
+  avulso?: boolean;
+  cobraDiaria?: boolean;
+  valorCents?: number | null;
   cobrancaAntecipada?: {
     diariaCents: number;
     pixChave: string | null;
