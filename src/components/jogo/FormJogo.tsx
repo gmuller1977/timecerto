@@ -296,7 +296,7 @@ export function FormJogo({
   }
 
   const input =
-    'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none';
+    'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-400 outline-none';
   /*
    * Campeonato (Guilherme, 13/12/2026): "quando criar uma agenda de campeonato,
    * os campos são nome do campeonato, cidade e data"; a tabela de jogos
@@ -380,7 +380,7 @@ export function FormJogo({
         </div>
       )}
       <div className={pro || modalidades.length < 2 ? 'hidden' : undefined}>
-        <span className="text-xs font-medium text-ink-400">Modalidade</span>
+        <span className="text-sm font-medium text-ink-200">Modalidade</span>
         <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Modalidade">
           {modalidades.map((s) => (
             <button
@@ -404,7 +404,7 @@ export function FormJogo({
           ))}
         </div>
         {travado && (
-          <p className="mt-1 text-[11px] text-ink-500">
+          <p className="mt-1 text-[13px] leading-snug text-ink-300">
             Os times já foram sorteados neste esporte; a modalidade não muda mais.
           </p>
         )}
@@ -413,7 +413,7 @@ export function FormJogo({
         {/* Seletores do app, não os nativos: o relógio do Android cortava o
             "Definir" em alguns celulares (11/12/2026) */}
         <div className="min-w-0 flex-[3]">
-          <span className="text-xs font-medium text-ink-400">Data</span>
+          <span className="text-sm font-medium text-ink-200">Data</span>
           <CampoData
             titulo="Data do jogo"
             value={date}
@@ -428,14 +428,14 @@ export function FormJogo({
           />
         </div>
         <div className="min-w-0 flex-[2]">
-          <span className="text-xs font-medium text-ink-400">Horário</span>
+          <span className="text-sm font-medium text-ink-200">Horário</span>
           <CampoHorario titulo="Horário do jogo" value={time} onChange={setTime} className="mt-1" />
         </div>
       </div>
       <CampoLocal value={place} onChange={setPlace} input={input} />
       {!pro && (
         <label>
-          <span className="text-xs font-medium text-ink-400">Descrição</span>
+          <span className="text-sm font-medium text-ink-200">Descrição</span>
           <textarea
             value={descricao}
             onChange={(e) => setDescricao(e.target.value)}
@@ -448,7 +448,7 @@ export function FormJogo({
       )}
       <AvisoDeHorario date={date} time={time} excetoId={jogo?.id} />
       <label className={pro && entrada === 'convocacao' ? 'hidden' : undefined}>
-        <span className="text-xs font-medium text-ink-400">Vagas</span>
+        <span className="text-sm font-medium text-ink-200">Vagas</span>
         <input
           value={vagas}
           onChange={(e) => setVagas(e.target.value.replace(/\D/g, ''))}
@@ -460,7 +460,7 @@ export function FormJogo({
       {!pro && (
         <>
           <div>
-            <span className="text-xs font-medium text-ink-400">Tipo do jogo</span>
+            <span className="text-sm font-medium text-ink-200">Tipo do jogo</span>
             <Escolha
               rotulo="Tipo do jogo"
               opcoes={[
@@ -470,7 +470,7 @@ export function FormJogo({
             />
           </div>
           <label>
-            <span className="text-xs font-medium text-ink-400">
+            <span className="text-sm font-medium text-ink-200">
               {avulso ? 'Valor avulso (R$)' : 'Valor dos convidados (R$)'}
             </span>
             <input
@@ -483,14 +483,14 @@ export function FormJogo({
               placeholder="Em branco, sem cobrança"
               className={`${input} mt-1`}
             />
-            <span className="mt-1 block text-[11px] text-ink-500">
+            <span className="mt-1 block text-[13px] leading-snug text-ink-300">
               {avulso
                 ? 'Cobrado de todos os confirmados, mensalistas também, ao finalizar o jogo.'
                 : 'Cobrado só dos convidados. Mensalista não paga a mais.'}
             </span>
           </label>
           <div>
-            <span className="text-xs font-medium text-ink-400">Lista</span>
+            <span className="text-sm font-medium text-ink-200">Lista</span>
             <Escolha
               rotulo="Lista"
               opcoes={[
@@ -498,7 +498,7 @@ export function FormJogo({
                 ['Aberta', !comEspera, () => escolherEspera(false)],
               ]}
             />
-            <span className="mt-1 block text-[11px] text-ink-500">
+            <span className="mt-1 block text-[13px] leading-snug text-ink-300">
               {comEspera
                 ? 'Mensalista confirma primeiro; convidado entra na espera até a data abaixo.'
                 : 'Todos entram pela ordem de inscrição.'}
@@ -510,7 +510,7 @@ export function FormJogo({
         <div className="mt-1 rounded-xl bg-ink-800 px-3 py-3">
           <div className="block">
             <span className="block text-[15px] text-ink-50">Convidados entram em</span>
-            <span className="block text-[11px] text-ink-500">
+            <span className="block text-[13px] leading-snug text-ink-300">
               Até lá, só mensalista tem vaga; convidado se inscreve e espera
             </span>
             <div className="mt-2">
@@ -526,7 +526,7 @@ export function FormJogo({
           <label className="mt-3 flex items-center justify-between gap-3">
             <span>
               <span className="block text-[14px] text-ink-50">Mensalista mantém a preferência depois</span>
-              <span className="block text-[11px] text-ink-500">
+              <span className="block text-[13px] leading-snug text-ink-300">
                 Desligado: depois da promoção, ordem de chegada para todos
               </span>
             </span>
@@ -560,7 +560,7 @@ export function FormJogo({
         </p>
       )}
       {!jogo && !pro && (
-        <p className="text-[11px] leading-relaxed text-ink-500">
+        <p className="text-[13px] leading-relaxed text-ink-300">
           Mensalista que confirma sempre joga. Convidado entra numa fila e joga se sobrar
           vaga, por ordem de chegada. Os links do WhatsApp mostram sempre o próximo jogo.
         </p>
@@ -743,7 +743,7 @@ function Escolha({ rotulo, opcoes }: { rotulo: string; opcoes: [string, boolean,
           onClick={escolher}
           className={cn(
             'rounded-xl border px-3 py-3 text-[15px] font-semibold',
-            ativo ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 bg-ink-800 text-ink-300',
+            ativo ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 bg-ink-800 text-ink-100',
           )}
         >
           {nome}

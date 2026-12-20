@@ -53,7 +53,7 @@ export function CampoLocal({
   return (
     <div>
       <label className="block">
-        <span className="text-xs font-medium text-ink-400">{rotulo}</span>
+        <span className="text-sm font-medium text-ink-200">{rotulo}</span>
         <input
           value={nome}
           onChange={(e) => {
