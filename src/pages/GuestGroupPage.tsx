@@ -776,9 +776,8 @@ export function GuestGroupPage() {
           )}
           {!convocacao && !fechada && fase.tipo === 'aberto' && (
             <div className="mt-3 rounded-xl border border-brand-500/30 bg-brand-500/10 px-3 py-2.5 text-sm leading-relaxed text-brand-100">
+              {/* Só o aviso, sem a explicação da espera (pedido do Guilherme, 20/12/2026) */}
               <p className="font-semibold">Lista aberta para todos.</p>
-              <p>Se a lista estiver completa, coloque seu nome na lista de espera.</p>
-              <p>Em caso de desistência, quem estiver na lista de espera será chamado.</p>
             </div>
           )}
           {fechada && (
