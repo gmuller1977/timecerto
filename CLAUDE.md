@@ -716,6 +716,13 @@ Partida e virou o último cartão das etapas, que abre `?etapa=encerrar`
 em andamento). O cartão Estatística só aparece quando alguma partida do jogo
 teve scout (`parteDetalhada(m).detalhados > 0`); sem scout, a lista fica
 Convite › Confirmação › Sorteio › Partida › Finalizar o jogo. O pro não mudou.
+**Descrição do jogo e sorteio só com a lista fechada** (pedidos do Guilherme,
+20/12/2026): o Novo jogo/Editar do amador tem "Descrição" (opcional, até 200
+letras; `Jogo.descricao`, `events.descricao` na migração 062 — sem ela fica só
+no aparelho), mostrada no cabeçalho do jogo e numa linha do cartão da Agenda.
+O cartão Sorteio e o rodapé "Sortear" só liberam com a lista FECHADA (o
+"Fechar a lista e sortear" saiu do passo a passo); fecha em Confirmação ›
+"Fechar a lista", que sem nuvem fecha só no aparelho.
 **Aumentar vagas na hora** (pedido do Guilherme, 15/12/2026: "não precisa
 voltar e editar a agenda"): no Convite e na Confirmação, com convidados na
 fila ou na espera por falta de vaga, o cartão âmbar `AumentarVagas` diz
