@@ -509,10 +509,7 @@ export function FormJogo({
       {comPromocao && (
         <div className="mt-1 rounded-xl bg-ink-800 px-3 py-3">
           <div className="block">
-            <span className="block text-[15px] text-ink-50">Convidados entram em</span>
-            <span className="block text-[13px] leading-snug text-ink-300">
-              Até lá, só mensalista tem vaga; convidado se inscreve e espera
-            </span>
+            <span className="block text-[15px] text-ink-50">Lista de espera até</span>
             <div className="mt-2">
               <CampoDataHora
                 value={promoverEm}
@@ -523,20 +520,21 @@ export function FormJogo({
               />
             </div>
           </div>
-          <label className="mt-3 flex items-center justify-between gap-3">
-            <span>
-              <span className="block text-[14px] text-ink-50">Mensalista mantém a preferência depois</span>
-              <span className="block text-[13px] leading-snug text-ink-300">
-                Desligado: depois da promoção, ordem de chegada para todos
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={preferenciaPermanente}
-              onChange={(e) => setPreferenciaPermanente(e.target.checked)}
-              className="size-5 shrink-0 accent-brand-500"
+          <div className="mt-3">
+            <span className="block text-[14px] text-ink-50">Depois dessa data, mensalista tem preferência?</span>
+            <Escolha
+              rotulo="Mensalista tem preferência"
+              opcoes={[
+                ['Sim', preferenciaPermanente, () => setPreferenciaPermanente(true)],
+                ['Não', !preferenciaPermanente, () => setPreferenciaPermanente(false)],
+              ]}
             />
-          </label>
+            <span className="mt-1 block text-[13px] leading-snug text-ink-300">
+              {preferenciaPermanente
+                ? 'Mensalista que confirmar continua passando na frente dos convidados.'
+                : 'Ordem de chegada para todos.'}
+            </span>
+          </div>
         </div>
       )}
       {error && <p className="text-sm text-red-300">{error}</p>}
