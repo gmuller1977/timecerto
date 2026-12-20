@@ -4116,7 +4116,10 @@ function PassoAPasso({
     );
 
   // A própria página é a confirmação: sem a janela do navegador em cima (mapa de fluxos, 15/12/2026)
-  if (etapa === 'encerrar')
+  if (etapa === 'encerrar') {
+    // Amador: finalizar o jogo só depois de uma partida finalizada (20/12/2026)
+    const semPartida = !pro && !partidas.length;
+    const travado = jogando || semPartida;
     return (
       <div className="mt-2 flex flex-col gap-3">
         <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
@@ -4126,20 +4129,21 @@ function PassoAPasso({
             ? 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores.'
             : 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'}
           {jogando && (pro ? ' Há uma partida em andamento: encerre a partida antes.' : ' Há uma partida em andamento: finalize o placar antes.')}
+          {semPartida && !jogando && ' Libera depois que a primeira partida for finalizada em Partida.'}
         </p>
         {jogo.cobraDiaria === false ? (
-          <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false, true)}>
+          <Button className="w-full" size="lg" disabled={travado} onClick={() => onEncerrar(false, true)}>
             <Flag size={17} />
             {pro ? 'Encerrar o jogo' : 'Finalizar o jogo'}
           </Button>
         ) : (
           /* Cobrar ou não (pedido do Guilherme, 13/12/2026): a escolha é na hora de encerrar */
           <>
-            <Button className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(true, true)}>
+            <Button className="w-full" size="lg" disabled={travado} onClick={() => onEncerrar(true, true)}>
               <Flag size={17} />
               {pro ? 'Encerrar e cobrar a diária' : 'Finalizar e cobrar a diária'}
             </Button>
-            <Button variant="secondary" className="w-full" size="lg" disabled={jogando} onClick={() => onEncerrar(false, true)}>
+            <Button variant="secondary" className="w-full" size="lg" disabled={travado} onClick={() => onEncerrar(false, true)}>
               {pro ? 'Encerrar sem cobrar' : 'Finalizar sem cobrar'}
             </Button>
             <p className="text-xs leading-relaxed text-ink-500">
@@ -4149,6 +4153,7 @@ function PassoAPasso({
         )}
       </div>
     );
+  }
 
   // ── Lista de etapas do profissional (13/12/2026): sem sorteio ──
   if (pro) {
@@ -4335,11 +4340,15 @@ function PassoAPasso({
         resumo={
           jogando
             ? 'Finalize a partida em andamento antes'
+            : !partidas.length
+              ? 'Depois da primeira partida finalizada'
             : jogo.cobraDiaria === false
               ? 'Tira o jogo dos links e guarda as partidas'
               : 'Com ou sem cobrar a diária dos convidados'
         }
-        estado={jogando ? 'depois' : partidas.length ? 'agora' : 'opcional'}
+        // Só com partida finalizada e nenhuma em andamento (Guilherme, 20/12/2026:
+        // "habilitado somente depois que o jogo foi encerrado em partida")
+        estado={jogando || !partidas.length ? 'depois' : 'agora'}
         onAbrir={() => onAbrir('encerrar')}
       />
     </div>

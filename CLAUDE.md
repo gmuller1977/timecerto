@@ -725,6 +725,9 @@ convite do WhatsApp ("ℹ️ texto" abaixo do local).
 O cartão Sorteio e o rodapé "Sortear" só liberam com a lista FECHADA (o
 "Fechar a lista e sortear" saiu do passo a passo); fecha em Confirmação ›
 "Fechar a lista", que sem nuvem fecha só no aparelho.
+O cartão "Finalizar o jogo" (e os botões da página `?etapa=encerrar`) só
+libera com uma partida finalizada e nenhuma em andamento (Guilherme,
+20/12/2026); o "Encerrar" do dia esquecido na Agenda (`?encerrar=1`) segue livre.
 **Aumentar vagas na hora** (pedido do Guilherme, 15/12/2026: "não precisa
 voltar e editar a agenda"): no Convite e na Confirmação, com convidados na
 fila ou na espera por falta de vaga, o cartão âmbar `AumentarVagas` diz
