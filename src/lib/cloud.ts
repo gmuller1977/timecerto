@@ -1437,6 +1437,8 @@ interface LinhaJogo {
   campeonato?: string | null;
   adversario?: string | null;
   pedir_confirmacao?: boolean | null;
+  /** Migração 062 */
+  descricao?: string | null;
   updated_at: string;
   synced_at: string;
   created_at: string;
@@ -1452,9 +1454,19 @@ let semColunaConvocados = false;
 let semColunaCampeonato = false;
 /* pedir_confirmacao nasce na 060 */
 let semColunaPedir = false;
+/* descricao nasce na 062 */
+let semColunaDescricao = false;
 async function lerEventos<T>(
   consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
 ): Promise<T | null> {
+  if (!semColunaConvocados && !semColunaCampeonato && !semColunaPedir && !semColunaDescricao) {
+    const r = await consulta(
+      `${EVENT_SYNC_COLS}, convocados, motivo_cancelamento, convocacao_final, campeonato, adversario, pedir_confirmacao, descricao`,
+    );
+    if (!r.error) return r.data;
+    if (r.error.code !== '42703') throw r.error;
+    semColunaDescricao = true;
+  }
   if (!semColunaConvocados && !semColunaCampeonato && !semColunaPedir) {
     const r = await consulta(
       `${EVENT_SYNC_COLS}, convocados, motivo_cancelamento, convocacao_final, campeonato, adversario, pedir_confirmacao`,
@@ -1540,6 +1552,7 @@ function doEvento(r: LinhaJogo, jogoId: string) {
     ...(r.campeonato !== undefined ? { campeonato: r.campeonato } : {}),
     ...(r.adversario !== undefined ? { adversario: r.adversario } : {}),
     ...(r.pedir_confirmacao !== undefined ? { pedirConfirmacao: r.pedir_confirmacao } : {}),
+    ...(r.descricao !== undefined ? { descricao: r.descricao } : {}),
     promoverEm: r.promover_em,
     promovidoEm: r.promovido_em,
     preferenciaPermanente: Boolean(r.preferencia_permanente),
@@ -1814,6 +1827,7 @@ async function enviarJogos(groupId: string) {
     campeonato: j.campeonato ?? null,
     adversario: j.adversario ?? null,
     pedir_confirmacao: j.pedirConfirmacao ?? null,
+    descricao: j.descricao ?? null,
     promover_em: j.promoverEm ?? null,
     promovido_em: j.promovidoEm ?? null,
     preferencia_permanente: Boolean(j.preferenciaPermanente),

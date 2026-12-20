@@ -495,7 +495,9 @@ function Pagina({
       : (passoAPasso ? !jogo.sorteio : aba === 'confirmados' || !jogo.sorteio)
         ? // Sem mínimo de confirmados (pedido do Guilherme, 15/12/2026: "o administrador
           // define quantas pessoas tem"); só some sem ninguém confirmado
-          jogam < 1
+          // No amador o sorteio espera a lista fechada (Guilherme, 20/12/2026);
+          // o "Fechar a lista" fica na Confirmação
+          jogam < 1 || (passoAPasso && !pro && !jogo.listaFechada)
           ? null
           : {
             etapas: ['lista', 'confirmar', 'sorteio'],
@@ -859,6 +861,10 @@ function Pagina({
                 </button>
               )}
             </div>
+            {/* Descrição do jogo amador (pedido do Guilherme, 20/12/2026) */}
+            {!pro && jogo.descricao && (
+              <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-ink-300">{jogo.descricao}</p>
+            )}
             {jogo.status !== 'aberto' && (
               <p className="mt-2 text-sm text-ink-300">
                 <strong className="text-ink-50">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
@@ -3354,9 +3360,10 @@ function PassoAPasso({
   }
 
   const e1: EstadoDaEtapa = comTimes ? 'feito' : 'agora';
-  // Lista fechada ou gente suficiente: o Sorteio abre (pedido do Guilherme,
-  // 15/12/2026: "fechei a lista pelo botão mas não habilitou o sortear")
-  const e2: EstadoDaEtapa = comTimes ? 'feito' : jogo.listaFechada || jogam >= 1 ? 'agora' : 'depois';
+  // O Sorteio só abre com a lista FECHADA (pedido do Guilherme, 20/12/2026:
+  // "sortear somente habilitado quando fechar as confirmações"). Fecha em
+  // Confirmação › "Fechar a lista"
+  const e2: EstadoDaEtapa = comTimes ? 'feito' : jogo.listaFechada ? 'agora' : 'depois';
   const e4: EstadoDaEtapa = !comTimes ? 'depois' : jaTeveJogo && !jogando ? 'feito' : 'agora';
   // Sempre à mão (pedido do Guilherme, 13/12/2026): só fica apagada com um jogo em andamento
 
@@ -3562,7 +3569,9 @@ function PassoAPasso({
           <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
             {jogam < 1
               ? 'Ninguém confirmado ainda. Confirme quem vai jogar em Confirmação › Adicionar atleta.'
-              : `Ainda sem sorteio. O botão lá embaixo ${jogo.listaFechada ? 'sorteia' : 'fecha a lista e sorteia'} só quem tem vaga; você confere os times e salva antes de valer.`}
+              : jogo.listaFechada
+                ? 'Ainda sem sorteio. O botão lá embaixo sorteia só quem tem vaga; você confere os times e salva antes de valer.'
+                : 'O sorteio libera quando a lista fecha. Feche em Confirmação › Fechar a lista.'}
           </p>
         ) : (
           <>
@@ -4288,7 +4297,7 @@ function PassoAPasso({
             ? `${nomesDosTimes} · ${s!.teams[0].players.length} por time${s?.fechadoEm ? ' · fechados' : ''}${jogo.timesPublicados ? ' · no WhatsApp' : ''}`
             : jogo.listaFechada
               ? 'Lista fechada: sorteia e manda os times no WhatsApp'
-              : 'Fecha a lista, sorteia e manda os times no WhatsApp'
+              : 'Feche a lista em Confirmação para liberar o sorteio'
         }
         estado={e2}
         onAbrir={() => onAbrir('sorteio')}
@@ -4345,7 +4354,10 @@ function PassoAPasso({
 function FecharALista({ jogo }: { jogo: Jogo }) {
   const atualizarJogo = useJogoStore((s) => s.atualizarJogo);
   const [busy, setBusy] = useState(false);
-  if (!jogo.remoteId || jogo.status !== 'aberto' || !hasSavedSession() || !isCloudAvailable) return null;
+  if (jogo.status !== 'aberto') return null;
+  // Sem nuvem (jogo só no aparelho), fecha aqui mesmo: o sorteio do amador
+  // depende da lista fechada (20/12/2026) e não pode ficar travado
+  const naNuvem = Boolean(jogo.remoteId && hasSavedSession() && isCloudAvailable);
   const remoteId = jogo.remoteId;
   async function trocar() {
     const fechar = !jogo.listaFechada;
@@ -4355,6 +4367,10 @@ function FecharALista({ jogo }: { jogo: Jogo }) {
         ? 'Reabrir a lista? Quem estava na fila de espera volta para a fila normal, e os times publicados saem do link.'
         : 'Reabrir a lista? Quem estava na fila de espera volta para a fila normal.';
     if (!window.confirm(pergunta)) return;
+    if (!naNuvem || !remoteId) {
+      atualizarJogo(jogo.id, { listaFechada: fechar, ...(fechar ? {} : { timesPublicados: false }) });
+      return;
+    }
     setBusy(true);
     try {
       const { setListClosed } = await import('@/lib/cloud');

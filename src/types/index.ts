@@ -177,6 +177,11 @@ export interface Jogo {
   campeonato?: string | null;
   /** Profissional: nome do adversário do amistoso ou do campeonato (migração 056) */
   adversario?: string | null;
+  /**
+   * Amador: descrição livre do jogo (pedido do Guilherme, 20/12/2026), até 200
+   * letras. Na nuvem em events.descricao (migração 062); sem ela, só no aparelho
+   */
+  descricao?: string | null;
   /** Convocação pede confirmação dos atletas (migração 060); nulo = deduzir */
   pedirConfirmacao?: boolean | null;
   /**

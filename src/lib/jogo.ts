@@ -23,6 +23,7 @@ export function novoJogo(input: {
   convocados?: string[] | null;
   campeonato?: string | null;
   adversario?: string | null;
+  descricao?: string | null;
   promoverEm?: string | null;
   preferenciaPermanente?: boolean;
   remoteId?: string;

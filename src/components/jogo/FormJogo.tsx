@@ -87,6 +87,9 @@ export function FormJogo({
   });
   const [time, setTime] = useState(jogo?.time ?? ultimo?.time ?? '20:00');
   const [place, setPlace] = useState(jogo?.place ?? ultimo?.place ?? '');
+  // Amador: descrição livre (pedido do Guilherme, 20/12/2026). Não repete a do último jogo
+  const [descricao, setDescricao] = useState(jogo?.descricao ?? '');
+  const descricaoDoForm = () => (pro ? {} : { descricao: descricao.trim() || null });
   const [vagas, setVagas] = useState(() =>
     jogo
       ? jogo.vagas == null
@@ -202,6 +205,7 @@ export function FormJogo({
         vagas: n,
         cobraDiaria: pro ? false : cobraDiaria,
         ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
+        ...descricaoDoForm(),
         ...promocaoDoForm(),
       };
       editarJogo(jogo.id, patch);
@@ -216,6 +220,7 @@ export function FormJogo({
           vagas: n,
           cobraDiaria: pro ? false : cobraDiaria,
           ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
+          ...descricaoDoForm(),
           ...promocaoDoForm(),
         }),
       );
@@ -360,6 +365,19 @@ export function FormJogo({
         </div>
       </div>
       <CampoLocal value={place} onChange={setPlace} input={input} />
+      {!pro && (
+        <label>
+          <span className="text-xs font-medium text-ink-400">Descrição</span>
+          <textarea
+            value={descricao}
+            onChange={(e) => setDescricao(e.target.value)}
+            maxLength={200}
+            rows={2}
+            placeholder="Opcional. Ex.: Jogo de confraternização, levar camisa branca"
+            className={`${input} mt-1 resize-none`}
+          />
+        </label>
+      )}
       <AvisoDeHorario date={date} time={time} excetoId={jogo?.id} />
       <label className={pro && entrada === 'convocacao' ? 'hidden' : undefined}>
         <span className="text-xs font-medium text-ink-400">Vagas</span>

@@ -510,6 +510,10 @@ function CartaoJogo({
             </>
           )}
         </span>
+        {/* Descrição do jogo amador (20/12/2026), uma linha */}
+        {!jogo.competicao && jogo.descricao && (
+          <span className="mt-0.5 block truncate text-xs text-ink-400">{jogo.descricao}</span>
+        )}
         {/* Inscrição em duas fases (migração 028): em que fase o jogo está */}
         {textoDaFase(faseNaTela(jogo)) && (
           <span className="mt-1 block truncate text-xs font-medium text-amber-200">
