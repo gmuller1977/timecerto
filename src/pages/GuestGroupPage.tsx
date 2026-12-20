@@ -289,6 +289,14 @@ export function GuestGroupPage() {
     .sort((a, b) => posicao(sit(a.id)) - posicao(sit(b.id)));
   const comVaga = convidados.filter((p) => sit(p.id)?.tipo === 'vaga');
   const naoVao = convidados.filter((p) => sit(p.id)?.tipo === 'nao_vou');
+  // Ninguém esperando vaga (fila, espera ou chamado): mensalistas e convidados
+  // confirmados viram uma lista só (pedido do Guilherme em 20/12/2026). Com
+  // alguém esperando, os convidados seguem separados, porque a vaga deles
+  // depende da ordem.
+  const semEspera =
+    !convocacao && data.players.every((p) => !['fila', 'espera', 'chamado'].includes(sit(p.id)?.tipo ?? ''));
+  const convidadosNaLista = (lista: typeof comVaga) =>
+    termo && !mine ? lista.filter((p) => normalizar(p.name).includes(termo)) : lista;
   // Os convidados que ESTE celular já usou — só eles no "Já jogou com a gente?"
   const usados = readUsados(code);
   const usadosAqui = convidados.filter((p) => usados.has(p.id));
@@ -941,7 +949,11 @@ export function GuestGroupPage() {
             próprio nome; quem já confirmou, embaixo. Sem jogo marcado não há
             resposta, e a lista fica inteira em "A confirmar".
           */}
-          {gruposDeMensalistas(mine ? mensalistas : mensalistasVisiveis, Boolean(mine)).map((g) => (
+          {gruposDeMensalistas(
+            mine ? mensalistas : mensalistasVisiveis,
+            Boolean(mine),
+            event && semEspera ? convidadosNaLista(comVaga) : [],
+          ).map((g) => (
             <div key={g.titulo} className="mb-4">
               <p className="mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
                 {g.titulo} ({g.jogadores.length})
@@ -962,9 +974,14 @@ export function GuestGroupPage() {
                       !mine && 'active:scale-[0.99]',
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate text-[15px] text-ink-50">
-                      <span aria-hidden className="mr-1.5">{iconeDoTipo(p.kind)}</span>
-                      {p.name}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] text-ink-50">
+                        <span aria-hidden className="mr-1.5">{iconeDoTipo(p.kind)}</span>
+                        {p.name}
+                      </span>
+                      {p.kind === 'convidado' && p.invitedBy && (
+                        <span className="block truncate text-[11px] text-ink-500">convidado de {p.invitedBy}</span>
+                      )}
                     </span>
                     {p.position && (
                       <span className="shrink-0 text-xs text-ink-500">
@@ -1036,6 +1053,23 @@ export function GuestGroupPage() {
             </div>
           )}
         </section>
+      ) : event && semEspera ? (
+        // Link de convidados sem ninguém esperando: uma lista só de confirmados
+        <section className="mt-6">
+          <p className="mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+            Confirmados ({dist.mensalistasConfirmados + comVaga.length})
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {[...mensalistas.filter((p) => sit(p.id)?.tipo === 'confirmado'), ...comVaga].map((p) => (
+              <GuestLine key={p.id} name={p.name} kind={p.kind} invitedBy={p.invitedBy} mine={p.id === me}>
+                <Check size={17} className="text-brand-400" />
+              </GuestLine>
+            ))}
+            {dist.mensalistasConfirmados + comVaga.length === 0 && (
+              <span className="text-xs text-ink-500">Ninguém confirmou ainda.</span>
+            )}
+          </div>
+        </section>
       ) : (
         event && (
           <section className="mt-6">
@@ -1070,7 +1104,8 @@ export function GuestGroupPage() {
       */}
       {event &&
         [
-          { titulo: 'Convidados confirmados', lista: comVaga, fila: false },
+          // Sem ninguém esperando, os confirmados já estão na lista única acima
+          { titulo: 'Convidados confirmados', lista: semEspera ? [] : comVaga, fila: false },
           { titulo: 'Convidados na fila', lista: fila, fila: true },
           { titulo: 'Convidados que não vão', lista: naoVao, fila: false },
         ]
@@ -1147,10 +1182,18 @@ type Mensalista = GuestGroup['players'][number];
  * Guilherme em 29/09/2026): a confirmar, confirmados, lista de espera e não
  * vão. Grupo vazio não aparece. Dentro de cada um, a ordem do link (alfabética).
  */
-function gruposDeMensalistas(lista: Mensalista[], confirmadosPrimeiro = false): { titulo: string; jogadores: Mensalista[] }[] {
+function gruposDeMensalistas(
+  lista: Mensalista[],
+  confirmadosPrimeiro = false,
+  /** Convidados com vaga que entram na mesma lista de confirmados (sem espera) */
+  convidadosConfirmados: Mensalista[] = [],
+): { titulo: string; jogadores: Mensalista[] }[] {
   const de = (f: (p: Mensalista) => boolean) => lista.filter(f);
   const aConfirmar = { titulo: 'A confirmar', jogadores: de((p) => !p.status || p.status === 'pulado') };
-  const confirmados = { titulo: 'Confirmados', jogadores: de((p) => p.status === 'vou') };
+  const confirmados = {
+    titulo: 'Confirmados',
+    jogadores: [...de((p) => p.status === 'vou'), ...convidadosConfirmados],
+  };
   // Quem já disse quem é quer ver quem vai (jornada de 11/12/2026): os
   // confirmados sobem. Antes de se identificar, a pessoa procura o próprio nome
   // em "A confirmar", que continua em cima.
