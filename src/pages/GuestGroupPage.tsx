@@ -768,10 +768,10 @@ export function GuestGroupPage() {
             // Texto do Guilherme (06/10/2026)
             <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm leading-relaxed text-amber-100">
               <p className="font-semibold">Lista aberta para mensalistas.</p>
-              <p>Convidados podem deixar seu nome na lista de espera.</p>
-              <p>
-                Na {diaDaAbertura}, quem estiver na lista de espera entra na lista do jogo.
-              </p>
+              {/* Texto do Guilherme (20/12/2026) */}
+              <p>A lista para convidados abrirá na {diaDaAbertura}.</p>
+              <p>Coloque seu nome na lista de espera.</p>
+              <p>Seu nome será confirmado automaticamente pela ordem de inscrição.</p>
             </div>
           )}
           {!convocacao && !fechada && fase.tipo === 'aberto' && (
