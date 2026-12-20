@@ -4,6 +4,10 @@ import App from './App';
 import './index.css';
 import { recarregarUmaVez } from '@/components/ui/ProtecaoDeTela';
 
+// Título da aba aqui, e não no index.html: sem ele no HTML, o WhatsApp não
+// monta o cartão de prévia nos links da lista (pedido do Guilherme, 20/12/2026)
+document.title = 'TimeCerto';
+
 /*
  * Versão nova publicada com o app aberto (14/12/2026: tela em branco depois
  * de um deploy): o index antigo pede pedaços (chunks) que a Vercel já não

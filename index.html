@@ -7,10 +7,6 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no"
     />
     <meta name="theme-color" content="#08142b" />
-    <meta
-      name="description"
-      content="TimeCerto — organize o seu vôlei: lista pelo WhatsApp, times equilibrados, placar, scout e caixa da turma."
-    />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -22,7 +18,12 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <title>TimeCerto — Times equilibrados em segundos</title>
+    <!--
+      Sem <title> nem description no HTML, de propósito (pedido do Guilherme,
+      20/12/2026): o WhatsApp monta a prévia do link com eles, e a lista do
+      jogo saía com o cartão "TimeCerto — Times equilibrados em segundos".
+      O título da aba é posto pelo main.tsx, que o robô da prévia não roda.
+    -->
   </head>
   <body>
     <div id="root"></div>
