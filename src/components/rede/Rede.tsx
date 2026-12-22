@@ -4,7 +4,7 @@ import { ArrowLeft, Lock, MapPin, RotateCcw, Star, Users } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/Logo';
 import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
-import { hasSavedSession } from '@/lib/sessao';
+import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import {
   PISO,
   PUBLICO,
@@ -60,7 +60,7 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
   const navigate = useNavigate();
   return (
     <header className="safe-top sticky top-0 z-20 border-b border-ink-800/60 bg-ink-950/95 backdrop-blur">
-      <FaixaDemo />
+      {!isCloudAvailable && <FaixaDemo />}
       <div className="mx-auto flex w-full max-w-lg items-center justify-between gap-2 px-4 py-2.5 md:max-w-6xl md:px-6">
         <div className="flex min-w-0 items-center gap-1">
           {voltar && (

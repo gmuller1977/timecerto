@@ -1,5 +1,6 @@
+import { isCloudAvailable } from '@/lib/sessao';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Check, FileText, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn, initials } from '@/lib/utils';
@@ -7,7 +8,7 @@ import { NIVEIS } from '@/lib/nivel';
 import {
   CONVIDADOS_DO_ULTIMO,
   ETIQUETAS_DO_CONVIDADO,
-  JOGOS,
+  JOGOS_DE_EXEMPLO as JOGOS,
   JOGO_PASSADO,
   PEDIDOS_DE_EXEMPLO,
   fimDaReserva,
@@ -29,6 +30,8 @@ const ARENA = JOGOS[0];
 
 export function OrganizadorDemoPage() {
   const [aba, setAba] = useState<'pedidos' | 'avaliar' | 'regras'>('pedidos');
+  // Em produção não há mais demonstração: o organizador usa o app
+  if (isCloudAvailable) return <Navigate to="/modo" replace />;
   return (
     <Pagina>
       <TopoDaRede voltar="/buscar" />

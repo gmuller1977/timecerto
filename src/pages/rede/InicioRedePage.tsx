@@ -1,3 +1,5 @@
+import { BolaDaLogo } from '@/components/ui/Logo';
+import { isCloudAvailable } from '@/lib/sessao';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -114,18 +116,32 @@ export function InicioRedePage() {
 
           <div className="min-w-0">
             <BolaGrande />
-            <div className="mt-6 grid grid-cols-3 gap-2 text-center md:max-w-xl lg:mt-8 lg:max-w-none">
-              <Numero valor={String(comVaga.length)} rotulo="jogos com vaga" />
-              <Numero valor={String(vagas)} rotulo="vagas abertas" />
-              <Numero valor="4,7" rotulo="nota dos grupos" icone />
-            </div>
-            <p className="mt-2 text-center text-[11px] text-ink-400 md:max-w-xl lg:max-w-none">Esta semana em {CIDADE} · dados de exemplo</p>
+            {/* Sem jogo aberto (começo da rede), os números e a lista não aparecem */}
+            {comVaga.length > 0 && (
+              <>
+                <div
+                  className={cn(
+                    'mt-6 grid gap-2 text-center md:max-w-xl lg:mt-8 lg:max-w-none',
+                    isCloudAvailable ? 'grid-cols-2' : 'grid-cols-3',
+                  )}
+                >
+                  <Numero valor={String(comVaga.length)} rotulo="jogos com vaga" />
+                  <Numero valor={String(vagas)} rotulo="vagas abertas" />
+                  {!isCloudAvailable && <Numero valor="4,7" rotulo="nota dos grupos" icone />}
+                </div>
+                <p className="mt-2 text-center text-[11px] text-ink-400 md:max-w-xl lg:max-w-none">
+                  Esta semana em {CIDADE}
+                  {!isCloudAvailable && ' · dados de exemplo'}
+                </p>
+              </>
+            )}
           </div>
         </div>
       </section>
 
       <main className="mx-auto w-full max-w-lg px-5 pb-16 md:max-w-3xl md:px-6 lg:max-w-6xl">
         {/* Jogos com vaga */}
+        {comVaga.length > 0 && (
         <Secao
           sobretitulo="Esta semana"
           titulo="Jogos com vaga perto de você"
@@ -141,6 +157,7 @@ export function InicioRedePage() {
             ))}
           </div>
         </Secao>
+        )}
 
         {/* Como funciona */}
         <Secao sobretitulo="Como funciona" titulo="Da busca à quadra em 4 passos">
@@ -450,14 +467,7 @@ function BolaGrande() {
   return (
     <div className="relative mx-auto hidden aspect-square w-64 lg:block" aria-hidden>
       <div className="absolute inset-4 rounded-full bg-brand-500/40 blur-3xl" />
-      <svg className="relative size-full -rotate-12 drop-shadow-2xl" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="30" fill="#d17c52" />
-        <g fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
-          <path d="M32 2c-8 10-8 30 4 40" />
-          <path d="M4 26c12-6 32-4 42 10" />
-          <path d="M14 56c4-12 18-20 38-18" />
-        </g>
-      </svg>
+      <BolaDaLogo className="relative size-full drop-shadow-2xl" traco={0.9} />
     </div>
   );
 }
@@ -491,14 +501,7 @@ function IlustracaoQuadra() {
           ))}
         </g>
       </svg>
-      <svg className="absolute top-6 right-5 size-14 rotate-12 opacity-90 lg:hidden" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="30" fill="#d17c52" />
-        <g fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
-          <path d="M32 2c-8 10-8 30 4 40" />
-          <path d="M4 26c12-6 32-4 42 10" />
-          <path d="M14 56c4-12 18-20 38-18" />
-        </g>
-      </svg>
+      <BolaDaLogo className="absolute top-6 right-5 size-16 lg:hidden" />
     </div>
   );
 }

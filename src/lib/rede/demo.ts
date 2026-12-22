@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { SkillLevel } from '@/types';
+import { isCloudAvailable } from '@/lib/sessao';
 
 /**
  * Rede do jogo — DEMONSTRAÇÃO da v2 (22/12/2026, pedido do Guilherme: "pode",
@@ -76,7 +77,10 @@ const NOMES = [
 ];
 const gente = (n: number, desde = 0) => Array.from({ length: n }, (_, i) => NOMES[(i + desde) % NOMES.length]);
 
-export const JOGOS: JogoAberto[] = [
+/** Jogos de exemplo: só no app sem nuvem (teste local). Em produção a busca
+ * começa vazia (pedido do Guilherme, 22/12/2026: "pode tirar os jogos de
+ * exemplo"). */
+export const JOGOS_DE_EXEMPLO: JogoAberto[] = [
   {
     id: 'arena-sab',
     titulo: 'Vôlei de sábado da Arena',
@@ -207,14 +211,15 @@ export const JOGOS: JogoAberto[] = [
 
 /** O jogo que a conta de exemplo "já jogou", para mostrar a avaliação */
 export const JOGO_PASSADO: JogoAberto = {
-  ...JOGOS[0],
+  ...JOGOS_DE_EXEMPLO[0],
   id: 'arena-sab-passado',
   quando: diaDaqui(-((new Date().getDay() + 1) % 7 || 7), 9),
   confirmados: gente(12),
   placar: 'Time Laranja 3 × 1 Time Azul',
 };
 
-export const TODOS_OS_JOGOS = [...JOGOS, JOGO_PASSADO];
+export const JOGOS: JogoAberto[] = isCloudAvailable ? [] : JOGOS_DE_EXEMPLO;
+export const TODOS_OS_JOGOS: JogoAberto[] = isCloudAvailable ? [] : [...JOGOS_DE_EXEMPLO, JOGO_PASSADO];
 export const jogoPorId = (id?: string) => TODOS_OS_JOGOS.find((j) => j.id === id);
 
 // ---------------------------------------------------------------------------
