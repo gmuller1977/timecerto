@@ -36,6 +36,7 @@ import {
   type JogoAberto,
 } from '@/lib/rede/demo';
 import {
+  AvisoDeEspera,
   BolinhasDeVagas,
   CartaoJogoAberto,
   Folha,
@@ -271,6 +272,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               {jaFoi ? <span className="text-xs font-semibold text-ink-400">Jogo encerrado</span> : <TextoDeVagas jogo={jogo} pedido={pedido} />}
               <NotaDoGrupo jogo={jogo} />
             </div>
+            {!jaFoi && <AvisoDeEspera jogo={jogo} className="mt-3" />}
           </div>
           <button
             onClick={compartilhar}

@@ -53,6 +53,10 @@ export interface JogoAberto {
   devolucaoAteHoras: number | null;
   /** Jogo que já aconteceu: placar no lugar do botão */
   placar?: string;
+  /** 075: só mensalistas até esta data; convidados esperam (lista de espera) */
+  convidadosEntramEm?: string | null;
+  /** 075: lista fechada: quem chega entra na espera */
+  listaFechada?: boolean;
 }
 
 // ---------------------------------------------------------------------------

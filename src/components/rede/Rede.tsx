@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Lock, MapPin, RotateCcw, Star, Users } from 'lucide-react';
+import { ArrowLeft, Clock, Lock, MapPin, RotateCcw, Star, Users } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/Logo';
 import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
@@ -256,6 +256,7 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
         <Etiqueta>{PUBLICO[jogo.publico]}</Etiqueta>
         <Etiqueta>{PISO[jogo.piso]}</Etiqueta>
       </span>
+      <AvisoDeEspera jogo={jogo} compacto className="mt-2" />
       <span className="mt-3 block rounded-xl bg-ink-950/60 px-3 py-2.5">
         <span className="flex items-center justify-between gap-2">
           <TextoDeVagas jogo={jogo} pedido={pedido} />
@@ -271,6 +272,28 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
         {!s && lotado && <span className="mt-2 block text-xs text-ink-400">Entrar na fila de espera</span>}
       </span>
     </Link>
+  );
+}
+
+/** 075: convidados em lista de espera (fase dos mensalistas ou lista fechada) */
+export function AvisoDeEspera({ jogo, compacto, className }: { jogo: JogoAberto; compacto?: boolean; className?: string }) {
+  if (!jogo.convidadosEntramEm && !jogo.listaFechada) return null;
+  const quando = jogo.convidadosEntramEm ? new Date(jogo.convidadosEntramEm) : null;
+  const dia = quando ? quandoCurto(quando.toISOString()) : '';
+  return (
+    <span className={cn('block rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-left', className)}>
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
+        <Clock size={13} aria-hidden /> Lista de espera para convidados
+      </span>
+      {!compacto && (
+        <span className="mt-0.5 block text-xs leading-relaxed text-ink-300">
+          {quando
+            ? `Até ${dia} a lista é só dos mensalistas. Depois, as vagas que sobrarem vão para os convidados, pela ordem.`
+            : 'A lista do grupo está fechada. Convidados entram se abrir vaga, pela ordem.'}
+        </span>
+      )}
+      {compacto && quando && <span className="mt-0.5 block text-[11px] text-ink-300">Convidados a partir de {dia}</span>}
+    </span>
   );
 }
 
