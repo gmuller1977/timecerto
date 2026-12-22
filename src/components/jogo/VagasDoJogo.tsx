@@ -1,15 +1,15 @@
 import { Lock } from 'lucide-react';
 import { nomeDeExibicao } from '@/lib/nome';
-import { cn, initials } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type { Distribuicao } from '@/lib/vagas';
 import type { Jogo, Player } from '@/types';
 
-/** Máximo de bolinhas no cartão; o resto vira "+N". */
-const MAX_BOLINHAS = 12;
+/** Máximo de nomes no cartão; o resto vira "+N". */
+const MAX_NOMES = 16;
 
 /**
- * Vagas do jogo num relance (v2, 22/12/2026): barra de confirmados, uma
- * bolinha por quem vai e bolinhas vazias para as vagas livres, e o estado
+ * Vagas do jogo num relance (v2, 22/12/2026): barra de confirmados, o nome
+ * (ou apelido) de quem vai (pedido do Guilherme, 22/12/2026) e o estado
  * escrito ("2 vagas livres", "Última vaga", "Lista cheia").
  */
 export function VagasDoJogo({ jogo, players, dist }: { jogo: Jogo; players: Player[]; dist: Distribuicao }) {
@@ -26,8 +26,7 @@ export function VagasDoJogo({ jogo, players, dist }: { jogo: Jogo; players: Play
   const livres = faseMensalistas && vagas != null ? Math.max(0, vagas - jogam) : dist.livres;
   const lotado = vagas != null && livres === 0;
   const ultima = livres === 1;
-  const vazias = vagas != null ? Math.max(0, Math.min(livres ?? 0, MAX_BOLINHAS - Math.min(jogam, MAX_BOLINHAS))) : 0;
-  const mostrados = vao.slice(0, MAX_BOLINHAS);
+  const mostrados = vao.slice(0, MAX_NOMES);
   const resto = jogam - mostrados.length;
   const pct = vagas ? Math.min(100, Math.round((jogam / vagas) * 100)) : 0;
   const esperando = dist.naFila + dist.naEspera;
@@ -63,25 +62,21 @@ export function VagasDoJogo({ jogo, players, dist }: { jogo: Jogo; players: Play
           />
         </span>
       )}
-      {(jogam > 0 || vazias > 0) && (
-        <span className="mt-2 flex flex-wrap gap-1.5" aria-hidden>
+      {jogam > 0 && (
+        <span className="mt-2 flex flex-wrap gap-1.5">
           {mostrados.map((p) => (
             <span
               key={p.id}
-              title={nomeDeExibicao(p)}
-              className="flex size-7 items-center justify-center rounded-full bg-ink-700 text-[10px] font-bold text-ink-100"
+              className="max-w-full truncate rounded-full bg-ink-700 px-2.5 py-1 text-xs font-medium text-ink-100"
             >
-              {initials(nomeDeExibicao(p))}
+              {nomeDeExibicao(p)}
             </span>
           ))}
           {resto > 0 && (
-            <span className="flex size-7 items-center justify-center rounded-full bg-ink-800 text-[10px] font-bold text-ink-300">
+            <span className="rounded-full bg-ink-800 px-2.5 py-1 text-xs font-semibold text-ink-300">
               +{resto}
             </span>
           )}
-          {Array.from({ length: vazias }, (_, i) => (
-            <span key={`v${i}`} className="size-7 rounded-full border border-dashed border-ink-600" />
-          ))}
         </span>
       )}
       {esperando > 0 && (

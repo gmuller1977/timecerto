@@ -357,11 +357,6 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           </div>
           <p className="mt-3 text-xs text-ink-400">
             Nível médio da turma: <strong className="text-ink-200">{NIVEIS[jogo.nivel].nome}</strong>
-            {isCloudAvailable
-              ? ''
-              : conta
-                ? ` · ${jogo.confirmados.slice(0, 4).map((n) => n.split(' ')[0]).join(', ')} e outros`
-                : ' · entre para ver os nomes'}
           </p>
         </section>
 
