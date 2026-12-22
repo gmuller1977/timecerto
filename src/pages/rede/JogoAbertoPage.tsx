@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { compartilharImagemDoJogo, prepararImagemDoJogo } from '@/lib/rede/imagemDoJogo';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useJogoDaRede, useJogosDaRede } from '@/lib/rede/jogos';
 import { useMensalistaDoJogo, usePedidoDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
@@ -98,20 +99,26 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
   const jaFoi = passou(jogo);
   const l = livres(jogo, pedido);
 
+  // "Enviar" gera a imagem de divulgação do jogo (pedido do Guilherme,
+  // 22/12/2026), com o link na legenda; sem compartilhar arquivo, baixa
+  const [gerando, setGerando] = useState(false);
+  useEffect(() => prepararImagemDoJogo(), []);
   const compartilhar = async () => {
     const url = window.location.href;
-    const texto = `${jogo.titulo} · ${quandoCurto(jogo.quando)} · ${jogo.local} · ${l} vagas`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: jogo.titulo, text: texto, url });
-        return;
-      } catch {
-        /* cancelou */
+    setGerando(true);
+    try {
+      const r = await compartilharImagemDoJogo(jogo, l, url);
+      if (r === 'baixou') {
+        await navigator.clipboard?.writeText(url).catch(() => {});
+        setCopiado(true);
+        setTimeout(() => setCopiado(false), 2500);
       }
+    } catch {
+      await navigator.clipboard?.writeText(`${jogo.titulo}\n${url}`).catch(() => {});
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
     }
-    await navigator.clipboard?.writeText(`${texto}\n${url}`);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
+    setGerando(false);
   };
 
   const pedir = () => navigate(conta ? `/j/${jogo.id}/vaga` : `/rede/entrar?volta=/j/${jogo.id}/vaga`);
@@ -284,10 +291,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           </div>
           <button
             onClick={compartilhar}
+            disabled={gerando}
             className="flex shrink-0 flex-col items-center gap-0.5 rounded-xl border border-ink-700 px-3 py-2 text-[11px] font-semibold text-ink-200"
           >
             {copiado ? <Check size={18} /> : <Share2 size={18} />}
-            {copiado ? 'Copiado' : 'Enviar'}
+            {gerando ? 'Gerando…' : copiado ? 'Imagem salva' : 'Divulgar'}
           </button>
         </div>
 

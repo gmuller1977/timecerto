@@ -13,7 +13,7 @@ import type { DadosDaLista, LinhaDaLista } from '@/lib/listaDoJogo';
 
 const W = 1080;
 const PAD = 72;
-const COR = {
+export const COR = {
   fundo: '#08142b',
   cartao: '#0f1f3d',
   borda: '#22386a',
@@ -29,7 +29,7 @@ const COR = {
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const p2 = (n: number) => String(n).padStart(2, '0');
 
-function fonte(peso: number, px: number) {
+export function fonte(peso: number, px: number) {
   const familia =
     typeof document !== 'undefined' ? getComputedStyle(document.body).fontFamily || 'sans-serif' : 'sans-serif';
   return `${peso} ${px}px ${familia}`;
@@ -37,7 +37,7 @@ function fonte(peso: number, px: number) {
 
 /** A logo do app, carregada uma vez, antes do toque (o compartilhar precisa do toque) */
 let logoApp: Promise<HTMLImageElement | null> | null = null;
-function carregarImagem(src: string): Promise<HTMLImageElement | null> {
+export function carregarImagem(src: string): Promise<HTMLImageElement | null> {
   return new Promise((ok) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -56,14 +56,14 @@ function iniciais(nome: string) {
 }
 
 /** Corta o texto com "…" para caber na largura */
-function caber(ctx: CanvasRenderingContext2D, t: string, max: number) {
+export function caber(ctx: CanvasRenderingContext2D, t: string, max: number) {
   if (ctx.measureText(t).width <= max) return t;
   let s = t;
   while (s.length > 1 && ctx.measureText(`${s}…`).width > max) s = s.slice(0, -1);
   return `${s}…`;
 }
 
-function retangulo(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function retangulo(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 }
