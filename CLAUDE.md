@@ -1417,7 +1417,8 @@ aceite se menor — conferido num gatilho —, posição, nível, quadra/areia).
 RLS: só a própria conta lê, grava e apaga a dela; organizador ainda não lê.
 `lib/rede/fichaNuvem.ts`; a página é um pedaço à parte (traz o Supabase).
 Sem a 065, a ficha fica só no aparelho. Sem nuvem (local), a demonstração de
-antes. Sair em "Meus jogos" sai da conta inteira. Jogos e pedidos seguem de
+antes.
+**Sem exemplos em produção** (Guilherme, 22/12/2026): com o Supabase configurado, `JOGOS`/`TODOS_OS_JOGOS` são vazios (busca e início sem jogos, sem a faixa de demonstração, `/rede/organizador` leva a `/modo`) e a conta de verdade começa zerada em Meus jogos; os exemplos ficam em `JOGOS_DE_EXEMPLO`, só no app local. A bola do início é a da logo (`BolaDaLogo` em `Logo.tsx`). Sair em "Meus jogos" sai da conta inteira. Jogos e pedidos seguem de
 exemplo. Fluxo do jogador desenhado com o
 Guilherme passo a passo: `/buscar` (e `/` sem sessão: a página inicial que explica o site, refeita em 22/12 a pedido do Guilherme), `/jogos` (resultados), `/j/:id`, `/j/:id/vaga`,
 `/j/:id/pagar`, `/j/:id/avaliar`, `/rede/entrar`, `/meus-jogos`,
