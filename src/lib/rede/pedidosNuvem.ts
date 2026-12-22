@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { GuestGroup } from '@/lib/cloud';
 import { useRede, type Pedido } from '@/lib/rede/demo';
 import { doBanco, useJogosRede, type Bruto } from '@/lib/rede/jogos';
 
@@ -154,4 +155,15 @@ export async function responderComoMensalista(
   if (error) return { ok: false, erro: mensagem(error) };
   void useJogosRede.getState().recarregarJogo(jogoId);
   return { ok: true, m: data as Mensalista };
+}
+
+/**
+ * 079: a lista do jogo com os nomes, para "Compartilhar a lista" no site.
+ * Só vem para quem está na lista (o banco confere); os outros, null.
+ */
+export async function listaDoJogoNoSite(jogoId: string): Promise<GuestGroup | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('rede_lista_do_jogo', { p_event: jogoId });
+  if (error) return null; // sem a 079: o botão não aparece
+  return (data as GuestGroup | null) ?? null;
 }

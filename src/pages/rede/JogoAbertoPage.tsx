@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { compartilharImagemDoJogo, prepararImagemDoJogo } from '@/lib/rede/imagemDoJogo';
+import { compartilharImagemDaLista, prepararImagemDaLista } from '@/lib/imagemDaLista';
+import { dadosDaListaDoLink } from '@/lib/listaDoLink';
+import type { DadosDaLista } from '@/lib/listaDoJogo';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useJogoDaRede, useJogosDaRede } from '@/lib/rede/jogos';
 import { useMensalistaDoJogo, usePedidoDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
@@ -10,6 +13,7 @@ import {
   Clock,
   Gauge,
   Heart,
+  Image as ImageIcon,
   MapPin,
   MessageCircle,
   Share2,
@@ -382,6 +386,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           <p className="mt-3 text-xs text-ink-400">
             Nível médio da turma: <strong className="text-ink-200">{NIVEIS[jogo.nivel].nome}</strong>
           </p>
+          {isCloudAvailable &&
+            !jaFoi &&
+            (s === 'confirmada' || ['vou', 'espera', 'chamado'].includes(mensalista?.resposta ?? '')) && (
+              <CompartilharAListaDoSite key={`${mensalista?.resposta}-${s}`} jogoId={jogo.id} />
+            )}
         </section>
 
         {/* Descrição */}
@@ -504,5 +513,58 @@ function NivelExplicado({ nivel }: { nivel: JogoAberto['nivel'] }) {
       Nível {NIVEIS[nivel].nome} <span className="text-[13px] text-brand-300">{aberto ? 'fechar' : 'o que é?'}</span>
       {aberto && <span className="mt-0.5 block text-[13px] text-ink-400">{NIVEIS[nivel].descricao}</span>}
     </button>
+  );
+}
+
+/**
+ * "Compartilhar a lista" no site (pedido do Guilherme, 22/12/2026: a lista
+ * deixa de ir pelo WhatsApp e passa a ser pelo app). A mesma imagem do link,
+ * com os nomes, e só para quem está na lista: o banco confere (079). A
+ * página pública segue com as iniciais. Os dados vêm antes do toque, para o
+ * compartilhar abrir dentro do gesto.
+ */
+function CompartilharAListaDoSite({ jogoId }: { jogoId: string }) {
+  const [dados, setDados] = useState<DadosDaLista | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => {
+    prepararImagemDaLista();
+    let vivo = true;
+    import('@/lib/rede/pedidosNuvem')
+      .then((m) => m.listaDoJogoNoSite(jogoId))
+      .then((g) => {
+        if (vivo && g) setDados(dadosDaListaDoLink(g, `${location.origin}${location.pathname}#/j/${jogoId}`));
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [jogoId]);
+  if (!dados) return null;
+  return (
+    <div className="mt-3 border-t border-ink-800 pt-3">
+      <Button
+        variant="secondary"
+        className="w-full"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setAviso(null);
+          try {
+            const r = await compartilharImagemDaLista(dados);
+            if (r === 'baixou') setAviso('A imagem da lista foi baixada. Anexe no WhatsApp ou nas redes.');
+          } catch (e) {
+            setAviso((e as Error).message || 'Não deu para gerar a imagem.');
+          }
+          setBusy(false);
+        }}
+      >
+        <ImageIcon size={17} />
+        {busy ? 'Gerando a imagem…' : 'Compartilhar a lista'}
+      </Button>
+      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
+        {aviso ?? 'Imagem com os nomes de quem vai, para mandar no grupo. Só quem está na lista vê este botão.'}
+      </p>
+    </div>
   );
 }

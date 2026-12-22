@@ -30,6 +30,7 @@ import {
 import { distribuirVagas, type Situacao } from '@/lib/vagas';
 import { nomesParecidos, normalizar } from '@/lib/juntar';
 import { iconeDoTipo, type DadosDaLista } from '@/lib/listaDoJogo';
+import { dadosDaListaDoLink } from '@/lib/listaDoLink';
 import { compartilharImagemDaLista, prepararImagemDaLista } from '@/lib/imagemDaLista';
 import { diaDaPromocao, faseDoJogo } from '@/lib/promocao';
 import { mensagemDaMensalidade, mensagemDoDia, pixCopiaECola } from '@/lib/financeiro';
@@ -336,39 +337,12 @@ export function GuestGroupPage() {
     .filter((p) => sit(p.id)?.tipo === 'espera')
     .sort((a, b) => posicao(sit(a.id)) - posicao(sit(b.id)));
 
-  /*
-   * A lista para o grupo do WhatsApp (lib/listaDoJogo.ts): mensalistas na
-   * ordem em que confirmaram, depois os convidados com vaga; a fila, ou a
-   * lista de espera; e o link deste convite.
-   */
-  const porChegada = (a: (typeof data.players)[number], b: (typeof data.players)[number]) =>
-    (a.answeredAt ?? '').localeCompare(b.answeredAt ?? '');
+  /* A lista para o grupo do WhatsApp, em imagem (lib/listaDoLink.ts) */
   const tipoDe = (id: string) => sit(id)?.tipo;
-  const listaParaOGrupo: DadosDaLista | null = event
-    ? {
-        grupo: data.group.name,
-        inicio: new Date(event.startsAt),
-        local: event.location,
-        vagas: event.slots,
-        confirmados: [
-          ...mensalistas.filter((p) => tipoDe(p.id) === 'confirmado').sort(porChegada),
-          ...comVaga.slice().sort(porChegada),
-        ].map((p) => ({ nome: p.name, convidado: p.kind === 'convidado' })),
-        fila: fila.map((p) => ({ nome: p.name, convidado: p.kind === 'convidado' })),
-        espera: [
-          ...data.players
-            .filter((p) => tipoDe(p.id) === 'chamado')
-            .map((p) => ({ nome: p.name, convidado: p.kind === 'convidado', chamado: true })),
-          ...data.players
-            .filter((p) => tipoDe(p.id) === 'espera')
-            .sort((a, b) => posicao(sit(a.id)) - posicao(sit(b.id)))
-            .map((p) => ({ nome: p.name, convidado: p.kind === 'convidado' })),
-        ],
-        livres: dist.livres,
-        fechada,
-        link: `${location.origin}${location.pathname}#/${viaConvidados ? 'v' : 'c'}/${code.toUpperCase()}`,
-      }
-    : null;
+  const listaParaOGrupo: DadosDaLista | null = dadosDaListaDoLink(
+    data,
+    `${location.origin}${location.pathname}#/${viaConvidados ? 'v' : 'c'}/${code.toUpperCase()}`,
+  );
 
   // No link de convidados, "eu" só pode ser um convidado; no do jogo, qualquer um
   const mine = data.players.find((p) => p.id === me && (!viaConvidados || p.kind === 'convidado'));
