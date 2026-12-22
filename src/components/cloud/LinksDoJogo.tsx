@@ -212,6 +212,30 @@ function BotaoDaListaEmImagem({
 }
 
 /**
+ * O link do site para se inscrever (pedido do Guilherme, 22/12/2026: a imagem
+ * leva o link do site). Só quando o jogo está aberto no site (066);
+ * senão, null e fica o link do grupo.
+ */
+function useLinkDoSite(jogo: Jogo): string | null {
+  const [link, setLink] = useState<string | null>(null);
+  useEffect(() => {
+    if (!jogo.remoteId) return;
+    let vivo = true;
+    import('@/lib/redeNaNuvem')
+      .then((m) => m.lerJogoNaRede(jogo.remoteId!))
+      .then((r) => {
+        if (vivo && r && r !== 'sem' && r.aberto)
+          setLink(`${location.origin}${location.pathname}#/j/${jogo.remoteId}`);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [jogo.remoteId]);
+  return link;
+}
+
+/**
  * "Convidar para o jogo" no amador manda a IMAGEM de divulgação (pedido do
  * Guilherme, 22/12/2026), a mesma do site, com o convite e o link na legenda.
  * Sem o compartilhar de arquivo (computador), baixa a imagem e abre o
@@ -256,7 +280,7 @@ function BotaoDeDivulgacao({
                 vagas: jogo.vagas,
               },
               livres,
-              groupLink(group.code),
+              '',
               { legenda, doApp: true },
             );
             if (r === 'baixou') {
@@ -287,6 +311,7 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
   // Convocação do profissional: o jogo é só dos convocados (11/12/2026).
   // Convite (lista aberta): todo o cadastro, como no amador
   const convocacao = pro && jogo.convocados != null;
+  const linkDoSite = useLinkDoSite(jogo);
   const players = useMemo(() => {
     if (!convocacao) return cadastro;
     const conv = new Set(jogo.convocados ?? []);
@@ -493,13 +518,16 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                   confirmado: "Compartilhar a lista", o texto da lista (já traz o link) */}
               {!pro ? (
               alguemNaLista ? (
-                <BotaoDaListaEmImagem className="mt-2 w-full" dados={() => dadosDaLista(jogo, players, group)} />
+                <BotaoDaListaEmImagem
+                  className="mt-2 w-full"
+                  dados={() => ({ ...dadosDaLista(jogo, players, group), ...(linkDoSite ? { link: linkDoSite } : {}) })}
+                />
               ) : (
               <BotaoDeDivulgacao
                 jogo={jogo}
                 group={group}
                 livres={dadosDaLista(jogo, players, group).livres}
-                legenda={`⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`}
+                legenda={`⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${linkDoSite ?? groupLink(group.code)}`}
                 onEnviado={() => group && sincronizar(group).catch((e) => setError(explain(e)))}
               />
               )
@@ -749,6 +777,7 @@ export function CompartilharALista({ jogo }: { jogo: Jogo }) {
   const session = useAuth((s) => s.session);
   const players = useAppStore((s) => s.players);
   const [group, setGroup] = useState<CloudGroup | null>(null);
+  const linkDoSite = useLinkDoSite(jogo);
   useEffect(() => {
     if (!session) return;
     let alive = true;
@@ -766,6 +795,9 @@ export function CompartilharALista({ jogo }: { jogo: Jogo }) {
   const alguemNaLista = jogo.confirmations.some((c) => c.status === 'confirmado' || c.status === 'espera' || c.status === 'chamado');
   if (!group || !alguemNaLista) return null;
   return (
-    <BotaoDaListaEmImagem className="mt-3 w-full" dados={() => dadosDaLista(jogo, players, group)} />
+    <BotaoDaListaEmImagem
+      className="mt-3 w-full"
+      dados={() => ({ ...dadosDaLista(jogo, players, group), ...(linkDoSite ? { link: linkDoSite } : {}) })}
+    />
   );
 }
