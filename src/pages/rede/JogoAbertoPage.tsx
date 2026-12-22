@@ -1,0 +1,338 @@
+import { useState } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import {
+  CalendarDays,
+  Check,
+  Clock,
+  Gauge,
+  Heart,
+  MapPin,
+  MessageCircle,
+  Share2,
+  Trophy,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { cn, initials } from '@/lib/utils';
+import { NIVEIS } from '@/lib/nivel';
+import {
+  JOGOS,
+  PISO,
+  PUBLICO,
+  horario,
+  jogoPorId,
+  livres,
+  ocupadas,
+  passou,
+  prazoTexto,
+  quandoCurto,
+  regrasDe,
+  reais,
+  situacaoAtual,
+  useRede,
+  type JogoAberto,
+} from '@/lib/rede/demo';
+import {
+  BolinhasDeVagas,
+  CartaoJogoAberto,
+  Folha,
+  NotaDoGrupo,
+  Pagina,
+  SeloDoPedido,
+  TextoDeVagas,
+  TopoDaRede,
+  useAgora,
+} from '@/components/rede/Rede';
+
+/**
+ * Página pública de um jogo (v2, demonstração). É a que o organizador
+ * compartilha nas redes, então convence sozinha: o essencial, quem vai, o
+ * organizador e um botão fixo que muda com a situação do pedido.
+ */
+export function JogoAbertoPage() {
+  const { id } = useParams();
+  const jogo = jogoPorId(id);
+  if (!jogo) return <Navigate to="/buscar" replace />;
+  return <Conteudo key={jogo.id} jogo={jogo} />;
+}
+
+function Conteudo({ jogo }: { jogo: JogoAberto }) {
+  const navigate = useNavigate();
+  const { conta, pedidos, regras, seguindo, seguir, setPedido } = useRede();
+  const pedido = pedidos[jogo.id];
+  const r = regrasDe(jogo, regras);
+  const agora = useAgora();
+  const s = situacaoAtual(pedido, agora);
+  const [desistir, setDesistir] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const [duvida, setDuvida] = useState(false);
+  const jaFoi = passou(jogo);
+  const l = livres(jogo, pedido);
+
+  const compartilhar = async () => {
+    const url = window.location.href;
+    const texto = `${jogo.titulo} · ${quandoCurto(jogo.quando)} · ${jogo.local} · ${l} vagas`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: jogo.titulo, text: texto, url });
+        return;
+      } catch {
+        /* cancelou */
+      }
+    }
+    await navigator.clipboard?.writeText(`${texto}\n${url}`);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  };
+
+  const pedir = () => navigate(conta ? `/j/${jogo.id}/vaga` : `/rede/entrar?volta=/j/${jogo.id}/vaga`);
+  const proximoDoGrupo = JOGOS.find((j) => j.grupo === jogo.grupo && j.id !== jogo.id && !passou(j));
+  const outrosDoGrupo = JOGOS.filter((j) => j.grupo === jogo.grupo && j.id !== jogo.id && !passou(j));
+
+  const minutosRestantes =
+    s === 'reservada' && pedido?.reservadaAte
+      ? Math.max(0, Math.round((new Date(pedido.reservadaAte).getTime() - agora) / 60_000))
+      : 0;
+  const restante = minutosRestantes >= 60 ? `${Math.floor(minutosRestantes / 60)}h${String(minutosRestantes % 60).padStart(2, '0')}` : `${minutosRestantes} min`;
+
+  let rodape: React.ReactNode;
+  if (jaFoi) {
+    rodape = proximoDoGrupo ? (
+      <Button size="lg" className="w-full" onClick={() => navigate(`/j/${proximoDoGrupo.id}`)}>
+        Próximo jogo deste grupo · {quandoCurto(proximoDoGrupo.quando)}
+      </Button>
+    ) : null;
+  } else if (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida') {
+    rodape = (
+      <>
+        {s === 'vencida' && <p className="mb-2 text-center text-xs text-red-300">Sua reserva venceu e a vaga foi liberada.</p>}
+        <Button size="lg" className="w-full" onClick={pedir}>
+          {l > 0 ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'} · ${reais(jogo.valorCents)}` : 'Entrar na fila de espera'}
+        </Button>
+      </>
+    );
+  } else if (s === 'reservada') {
+    rodape = (
+      <Button size="lg" className="w-full" onClick={() => navigate(`/j/${jogo.id}/pagar`)}>
+        <Wallet size={18} /> Pagar para garantir · faltam {restante}
+      </Button>
+    );
+  } else {
+    rodape = (
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <SeloDoPedido pedido={pedido} />
+          <p className="mt-1 text-xs text-ink-400">
+            {s === 'aguardando' && 'O organizador aprova e você recebe o Pix para pagar.'}
+            {s === 'conferencia' && 'O organizador está conferindo seu Pix.'}
+            {s === 'confirmada' && 'Te esperamos lá. Chegue 10 min antes.'}
+            {s === 'fila' && 'Se abrir vaga, você recebe o aviso para pagar.'}
+          </p>
+        </div>
+        {s === 'conferencia' ? (
+          <Button variant="secondary" onClick={() => navigate(`/j/${jogo.id}/pagar`)}>
+            Ver
+          </Button>
+        ) : (
+          <Button variant="secondary" onClick={() => setDesistir(true)}>
+            {s === 'fila' ? 'Sair da fila' : 'Desistir'}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const horasParaOJogo = (new Date(jogo.quando).getTime() - agora) / 3600_000;
+  const devolve = pedido?.pago && r.devolucaoAteHoras != null && horasParaOJogo >= r.devolucaoAteHoras;
+
+  return (
+    <Pagina rodape={rodape}>
+      <TopoDaRede voltar={() => (window.history.length > 1 ? navigate(-1) : navigate('/buscar'))} />
+      <main className="mx-auto w-full max-w-lg px-4 pt-5 pb-36">
+        {/* Cabeçalho */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-brand-300">{jogo.grupo}</p>
+            <h1 className="mt-0.5 text-2xl leading-tight font-extrabold text-ink-50">{jogo.titulo}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              {jaFoi ? <span className="text-xs font-semibold text-ink-400">Jogo encerrado</span> : <TextoDeVagas jogo={jogo} pedido={pedido} />}
+              <NotaDoGrupo jogo={jogo} />
+            </div>
+          </div>
+          <button
+            onClick={compartilhar}
+            className="flex shrink-0 flex-col items-center gap-0.5 rounded-xl border border-ink-700 px-3 py-2 text-[11px] font-semibold text-ink-200"
+          >
+            {copiado ? <Check size={18} /> : <Share2 size={18} />}
+            {copiado ? 'Copiado' : 'Enviar'}
+          </button>
+        </div>
+
+        {jaFoi && jogo.placar && (
+          <div className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-400">
+              <Trophy size={14} /> Resultado
+            </p>
+            <p className="mt-1 text-lg font-bold text-ink-50">{jogo.placar}</p>
+          </div>
+        )}
+
+        {/* O essencial */}
+        <ul className="mt-5 space-y-3 rounded-2xl border border-ink-800 bg-ink-900 p-4 text-[15px]">
+          <Linha icone={<CalendarDays size={18} />}>{horario(jogo)}</Linha>
+          <Linha icone={<MapPin size={18} />}>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${jogo.local}, ${jogo.cidade}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-ink-50 underline decoration-ink-600 underline-offset-4"
+            >
+              {jogo.local}
+            </a>
+            <span className="block text-[13px] text-ink-400">
+              {jogo.bairro}, {jogo.cidade} · {jogo.distanciaKm.toFixed(1).replace('.', ',')} km
+            </span>
+          </Linha>
+          <Linha icone={<Users size={18} />}>
+            {PISO[jogo.piso]} · {PUBLICO[jogo.publico]} · {jogo.formato}
+            {jogo.sistema && <span className="text-ink-400"> · sistema {jogo.sistema}</span>}
+          </Linha>
+          <Linha icone={<Gauge size={18} />}>
+            <NivelExplicado nivel={jogo.nivel} />
+          </Linha>
+          <Linha icone={<Wallet size={18} />}>
+            {reais(jogo.valorCents)} <span className="text-ink-400">por Pix ao organizador, antes do jogo</span>
+            <span className="block text-[13px] text-ink-400">
+              Pague em até {prazoTexto(r.prazoPagamentoMin)} depois de pedir.{' '}
+              {r.devolucaoAteHoras != null
+                ? `Desistiu até ${r.devolucaoAteHoras} h antes: devolução ou crédito.`
+                : 'Desistência vira crédito no grupo.'}
+            </span>
+          </Linha>
+          <Linha icone={<Clock size={18} />}>
+            {r.entrada === 'direta' ? 'Entrada direta: pagou, está dentro' : 'O organizador aprova cada pedido'}
+          </Linha>
+        </ul>
+
+        {/* Quem vai */}
+        <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-ink-50">Quem vai</p>
+            <p className="text-sm text-ink-400">
+              <strong className="text-ink-100">{ocupadas(jogo, pedido)}</strong> de {jogo.vagas} confirmados
+            </p>
+          </div>
+          <div className="mt-3">
+            <BolinhasDeVagas jogo={jogo} pedido={pedido} max={20} />
+          </div>
+          <p className="mt-3 text-xs text-ink-400">
+            Nível médio da turma: <strong className="text-ink-200">{NIVEIS[jogo.nivel].nome}</strong>
+            {conta ? ` · ${jogo.confirmados.slice(0, 4).map((n) => n.split(' ')[0]).join(', ')} e outros` : ' · entre para ver os nomes'}
+          </p>
+        </section>
+
+        {/* Descrição */}
+        <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+          <p className="font-semibold text-ink-50">Sobre o jogo</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-ink-300">{jogo.descricao}</p>
+        </section>
+
+        {/* Organizador */}
+        <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ink-700 text-sm font-bold text-ink-100">
+              {initials(jogo.organizador.nome)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-ink-400">Organizador</p>
+              <p className="font-semibold text-ink-50">{jogo.organizador.nome}</p>
+              <p className="text-xs text-ink-400">
+                {jogo.organizador.jogos} jogos organizados · no TimeCerto desde {jogo.organizador.desde}
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => setDuvida(true)}>
+              <MessageCircle size={16} /> Tirar dúvida
+            </Button>
+            <Button variant="secondary" onClick={() => seguir(jogo.grupo)}>
+              <Heart size={16} className={cn(seguindo.includes(jogo.grupo) && 'fill-brand-400 text-brand-400')} />
+              {seguindo.includes(jogo.grupo) ? 'Seguindo' : 'Seguir grupo'}
+            </Button>
+          </div>
+          {duvida && (
+            <p className="mt-2 text-xs text-ink-400">Na versão real, abre o WhatsApp do organizador com a mensagem pronta.</p>
+          )}
+        </section>
+
+        {outrosDoGrupo.length > 0 && (
+          <section className="mt-6">
+            <p className="mb-2 font-semibold text-ink-50">Mais jogos deste grupo</p>
+            <div className="space-y-3">
+              {outrosDoGrupo.map((j) => (
+                <CartaoJogoAberto key={j.id} jogo={j} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <p className="mt-6 text-center text-xs text-ink-500">
+          Organiza um jogo? <Link to="/planos" className="font-semibold text-brand-300">Divulgue aqui</Link>
+        </p>
+      </main>
+
+      <Folha
+        aberta={desistir}
+        onFechar={() => setDesistir(false)}
+        titulo={s === 'fila' ? 'Sair da fila de espera?' : 'Desistir da vaga?'}
+        rodape={
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => setDesistir(false)}>
+              Continuar
+            </Button>
+            <Button
+              variant="danger"
+              className="flex-1"
+              onClick={() => {
+                setPedido(jogo.id, { ...pedido!, situacao: 'desistiu' });
+                setDesistir(false);
+              }}
+            >
+              {s === 'fila' ? 'Sair da fila' : 'Desistir'}
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-[15px] leading-relaxed text-ink-300">
+          {s === 'fila'
+            ? 'Você deixa de receber o aviso quando abrir vaga.'
+            : !pedido?.pago
+              ? 'Sua vaga passa para o primeiro da fila de espera.'
+              : devolve
+                ? `Faltam mais de ${r.devolucaoAteHoras} h para o jogo: o organizador devolve o valor ou deixa como crédito no grupo, e a vaga passa para o primeiro da fila.`
+                : 'Passou do prazo de devolução deste jogo: o valor fica como crédito no grupo, se o organizador permitir. A vaga passa para o primeiro da fila.'}
+        </p>
+      </Folha>
+    </Pagina>
+  );
+}
+
+function Linha({ icone, children }: { icone: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="mt-0.5 shrink-0 text-ink-500">{icone}</span>
+      <span className="min-w-0 text-ink-100">{children}</span>
+    </li>
+  );
+}
+
+function NivelExplicado({ nivel }: { nivel: JogoAberto['nivel'] }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <button type="button" onClick={() => setAberto((a) => !a)} className="text-left">
+      Nível {NIVEIS[nivel].nome} <span className="text-[13px] text-brand-300">{aberto ? 'fechar' : 'o que é?'}</span>
+      {aberto && <span className="mt-0.5 block text-[13px] text-ink-400">{NIVEIS[nivel].descricao}</span>}
+    </button>
+  );
+}

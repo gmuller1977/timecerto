@@ -1,0 +1,187 @@
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Heart, LogOut, Star } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { initials } from '@/lib/utils';
+import { NIVEIS } from '@/lib/nivel';
+import {
+  JOGOS,
+  TODOS_OS_JOGOS,
+  passou,
+  quandoCurto,
+  situacaoAtual,
+  useRede,
+} from '@/lib/rede/demo';
+import { Pagina, SeloDoPedido, TopoDaRede } from '@/components/rede/Rede';
+
+/**
+ * A conta do atleta (v2, demonstração): próximos jogos, histórico com a
+ * avaliação em mão dupla e o perfil que se forma com o tempo.
+ */
+export function MeusJogosPage() {
+  const navigate = useNavigate();
+  const { conta, pedidos, notasDadas, notasDoGrupo, seguindo, sair } = useRede();
+  if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
+
+  const meus = TODOS_OS_JOGOS.filter((j) => {
+    const s = situacaoAtual(pedidos[j.id]);
+    return s && s !== 'desistiu';
+  });
+  const proximos = meus.filter((j) => !passou(j)).sort((a, b) => a.quando.localeCompare(b.quando));
+  const feitos = meus.filter((j) => passou(j) && situacaoAtual(pedidos[j.id]) === 'confirmada');
+  const avaliacoesRecebidas = notasDoGrupo.voce ? 1 : 0;
+
+  return (
+    <Pagina>
+      <TopoDaRede voltar="/buscar" />
+      <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-16">
+        {/* Perfil */}
+        <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-500 text-lg font-bold text-ink-950">
+              {initials(conta.apelido || conta.nome)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-lg font-bold text-ink-50">{conta.apelido || conta.nome}</p>
+              <p className="text-sm text-ink-400">
+                {conta.posicao} · {NIVEIS[conta.nivel].nome}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <Numero valor={String(feitos.length)} rotulo="jogos feitos" />
+            <Numero valor="100%" rotulo="presença" />
+            <Numero valor={avaliacoesRecebidas >= 3 ? '4,9' : '—'} rotulo="sua nota" />
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-ink-400">
+            Sua nota aparece depois de 3 avaliações ({avaliacoesRecebidas} de 3). Só os organizadores veem, quando você pede
+            vaga. Presença alta e nota boa fazem você entrar direto nos jogos mais disputados.
+          </p>
+        </section>
+
+        {/* Próximos */}
+        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
+        {proximos.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center">
+            <p className="text-sm text-ink-400">Nenhum jogo marcado.</p>
+            <Button className="mt-3" onClick={() => navigate('/buscar')}>
+              Procurar um jogo
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {proximos.map((j) => (
+              <Link key={j.id} to={`/j/${j.id}`} className="block rounded-2xl border border-ink-800 bg-ink-900 p-4">
+                <span className="block text-[13px] font-semibold text-brand-300">{quandoCurto(j.quando)}</span>
+                <span className="block font-bold text-ink-50">{j.titulo}</span>
+                <span className="block text-sm text-ink-400">{j.local}</span>
+                <SeloDoPedido pedido={pedidos[j.id]} className="mt-2" />
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Histórico e avaliação */}
+        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Jogos feitos</h2>
+        {feitos.length === 0 && <p className="text-sm text-ink-500">Os jogos que você fizer aparecem aqui.</p>}
+        <div className="space-y-2">
+          {feitos.map((j) => {
+            const minha = notasDadas[j.id];
+            const deles = notasDoGrupo.voce;
+            const ambos = minha && deles;
+            return (
+              <div key={j.id} className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
+                <Link to={`/j/${j.id}`} className="block">
+                  <span className="block text-[13px] text-ink-400">{quandoCurto(j.quando)}</span>
+                  <span className="block font-bold text-ink-50">{j.titulo}</span>
+                  {j.placar && <span className="block text-sm text-ink-300">{j.placar}</span>}
+                </Link>
+                {!minha ? (
+                  <Button className="mt-3 w-full" onClick={() => navigate(`/j/${j.id}/avaliar`)}>
+                    <Star size={16} /> Avaliar este jogo
+                  </Button>
+                ) : (
+                  <div className="mt-3 rounded-xl bg-ink-950/60 p-3 text-sm">
+                    <p className="text-ink-300">
+                      Você deu <Estrelas n={minha.nota} /> {minha.etiquetas.length > 0 && `· ${minha.etiquetas.join(', ')}`}
+                    </p>
+                    {ambos ? (
+                      <p className="mt-2 text-ink-300">
+                        O grupo te deu <Estrelas n={deles.nota} />{' '}
+                        {deles.etiquetas.length > 0 && `· ${deles.etiquetas.join(', ')}`}
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-xs text-ink-500">
+                        A nota que o grupo te deu aparece quando os dois lados avaliarem, ou em 48 h.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {seguindo.length > 0 && (
+          <>
+            <h2 className="mt-6 mb-2 font-semibold text-ink-50">Grupos que você segue</h2>
+            <div className="space-y-2">
+              {seguindo.map((g) => {
+                const prox = JOGOS.find((j) => j.grupo === g && !passou(j));
+                return (
+                  <div key={g} className="flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-3">
+                    <Heart size={18} className="shrink-0 fill-brand-400 text-brand-400" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink-100">{g}</span>
+                      {prox && <span className="block text-xs text-ink-400">Próximo: {quandoCurto(prox.quando)}</span>}
+                    </span>
+                    {prox && (
+                      <Button size="sm" variant="secondary" onClick={() => navigate(`/j/${prox.id}`)}>
+                        Ver
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        <Link to="/planos" className="mt-8 block rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4">
+          <span className="block font-semibold text-ink-50">Quer organizar o seu jogo?</span>
+          <span className="mt-0.5 block text-sm text-ink-300">
+            Com a mesma conta você cria um grupo e testa 30 dias grátis.
+          </span>
+        </Link>
+
+        <button
+          onClick={() => {
+            sair();
+            navigate('/buscar');
+          }}
+          className="mt-6 flex w-full items-center justify-center gap-2 py-3 text-sm text-ink-400"
+        >
+          <LogOut size={16} /> Sair da conta
+        </button>
+      </main>
+    </Pagina>
+  );
+}
+
+function Numero({ valor, rotulo }: { valor: string; rotulo: string }) {
+  return (
+    <div className="rounded-xl bg-ink-950/60 py-2.5">
+      <p className="text-xl font-extrabold text-ink-50">{valor}</p>
+      <p className="text-[11px] text-ink-400">{rotulo}</p>
+    </div>
+  );
+}
+
+function Estrelas({ n }: { n: number }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 align-middle">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} size={13} className={i <= n ? 'fill-amber-400 text-amber-400' : 'text-ink-600'} />
+      ))}
+    </span>
+  );
+}

@@ -1,0 +1,9 @@
+export { BuscaPage } from './BuscaPage';
+export { JogoAbertoPage } from './JogoAbertoPage';
+export { PedirVagaPage } from './PedirVagaPage';
+export { PagarVagaPage } from './PagarVagaPage';
+export { EntrarRedePage } from './EntrarRedePage';
+export { MeusJogosPage } from './MeusJogosPage';
+export { AvaliarJogoPage } from './AvaliarJogoPage';
+export { OrganizadorDemoPage } from './OrganizadorDemoPage';
+export { PlanosPage } from './PlanosPage';

@@ -1396,6 +1396,21 @@ quem marca para `/#/s/TOKEN` (`GuestScoutPage`), sem conta.
   "Ao vivo pelo link" (`PartidasPeloLink`) aparece em Jogo e em Partidas. Os
   gráficos são os do resumo (`ScoutDaPartida`).
 
+### Rede do jogo — demonstração (v2, 22/12/2026)
+
+Só na branch `v2`, com dados de exemplo (`lib/rede/demo.ts`, store
+`timecerto:rede-demo:v1`, nada vai ao banco). Fluxo do jogador desenhado com o
+Guilherme passo a passo: `/buscar` (e `/` sem sessão), `/j/:id`, `/j/:id/vaga`,
+`/j/:id/pagar`, `/j/:id/avaliar`, `/rede/entrar`, `/meus-jogos`,
+`/rede/organizador` (pedidos com nota, conferência do Pix, avaliação dos
+convidados, regras do jogo) e `/planos`, `/planos/amador`,
+`/planos/profissional`. Regras decididas: conta única (todo mundo atleta, vira
+administrador ao criar grupo); atleta não paga a plataforma; quem vem pela
+busca paga SEMPRE antes, por Pix direto ao organizador, com comprovante e
+conferência; prazo de pagamento é campo de cada jogo; falta ou desistência,
+o adm devolve ou deixa crédito; nota do convidado (1–5 + etiquetas, aparece
+com 3 avaliações, só para organizadores), mão dupla como no Airbnb.
+
 ## Mapa
 
 ```

@@ -78,6 +78,18 @@ const ApresentacaoPage = lazy(() =>
     default: m.ApresentacaoPage,
   })),
 );
+// Rede do jogo (v2, demonstração com dados de exemplo, 22/12/2026)
+const rede = <K extends string>(nome: K) =>
+  lazy(() => import("@/pages/rede").then((m) => ({ default: m[nome as keyof typeof m] })));
+const BuscaPage = rede("BuscaPage");
+const JogoAbertoPage = rede("JogoAbertoPage");
+const PedirVagaPage = rede("PedirVagaPage");
+const PagarVagaPage = rede("PagarVagaPage");
+const EntrarRedePage = rede("EntrarRedePage");
+const MeusJogosPage = rede("MeusJogosPage");
+const AvaliarJogoPage = rede("AvaliarJogoPage");
+const OrganizadorDemoPage = rede("OrganizadorDemoPage");
+const PlanosPage = rede("PlanosPage");
 const AoVivoPage = lazy(() =>
   import("@/pages/AoVivoPage").then((m) => ({ default: m.AoVivoPage })),
 );
@@ -197,7 +209,8 @@ function ExigeConta() {
     // A porta de entrada de quem chega sem conta é a apresentação (10/12/2026),
     // no próprio endereço principal, sem #/conheca (pedido do Guilherme); o
     // "Testar grátis" de lá leva ao login
-    if (pathname === "/") return <ApresentacaoPage />;
+    // v2: a porta de entrada é a busca de jogos (rede do jogo, 22/12/2026)
+    if (pathname === "/") return <BuscaPage />;
     return (
       <Navigate
         to={`/entrar?volta=${encodeURIComponent(pathname + search)}`}
@@ -219,6 +232,16 @@ export default function App() {
           <Routes>
             <Route path="/entrar" element={<LoginPage />} />
             <Route path="/conheca" element={<ApresentacaoPage />} />
+            <Route path="/buscar" element={<BuscaPage />} />
+            <Route path="/j/:id" element={<JogoAbertoPage />} />
+            <Route path="/j/:id/vaga" element={<PedirVagaPage />} />
+            <Route path="/j/:id/pagar" element={<PagarVagaPage />} />
+            <Route path="/j/:id/avaliar" element={<AvaliarJogoPage />} />
+            <Route path="/rede/entrar" element={<EntrarRedePage />} />
+            <Route path="/rede/organizador" element={<OrganizadorDemoPage />} />
+            <Route path="/meus-jogos" element={<MeusJogosPage />} />
+            <Route path="/planos" element={<PlanosPage />} />
+            <Route path="/planos/:tipo" element={<PlanosPage />} />
             <Route element={<ExigeConta />}>
               {/* Etapa 7: abre direto no tipo do grupo; a escolha é só para
                 a primeira entrada, ou para trocar, por Ajustes */}
