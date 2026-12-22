@@ -31,7 +31,7 @@ interface Atleta {
 
 interface PedidoDoJogo {
   id: string;
-  situacao: 'aprovacao' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
+  situacao: 'aprovacao' | 'espera' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
   valorCents: number;
   pagarAte: string | null;
   pagoInformadoEm: string | null;
@@ -186,6 +186,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                     )}
                   >
                     {p.situacao === 'aprovacao' && 'Pediu a vaga · aprovar?'}
+                    {p.situacao === 'espera' && 'Na lista de espera · recebe o Pix quando os convidados entrarem'}
                     {p.situacao === 'pagar' && `Aprovado · pagando ${reais(p.valorCents)} até ${hora(p.pagarAte!)}`}
                     {p.situacao === 'conferir' &&
                       (p.valorCents > 0 ? `Diz que pagou ${reais(p.valorCents)} · confira no extrato` : 'Jogo sem valor · confirmar?')}

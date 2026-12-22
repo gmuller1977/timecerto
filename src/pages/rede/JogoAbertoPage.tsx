@@ -130,6 +130,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
       Você avisou que não vai. O organizador combina com você o valor pago: crédito ou devolução.
     </p>
   ) : null;
+  // 076: lista só dos mensalistas: o convidado entra na espera, sem pagar
+  const faseEspera =
+    isCloudAvailable && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > agora;
   let rodape: React.ReactNode;
   if (jaFoi) {
     rodape = proximoDoGrupo ? (
@@ -174,7 +177,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         )}
       </>
     );
-  } else if (isCloudAvailable && l === 0 && (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida')) {
+  } else if (isCloudAvailable && l === 0 && !faseEspera && (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida')) {
     // Pedido de verdade (067): sem vaga, sem fila de espera ainda
     rodape = (
       <>
@@ -200,7 +203,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         )}
         {avisoNaoVai}
         <Button size="lg" className="w-full" onClick={pedir}>
-          {l > 0 ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'} · ${reais(jogo.valorCents)}` : 'Entrar na fila de espera'}
+          {faseEspera
+            ? 'Entrar na lista de espera'
+            : l > 0 ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'} · ${reais(jogo.valorCents)}` : 'Entrar na fila de espera'}
         </Button>
       </>
     );
@@ -227,7 +232,10 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               (isCloudAvailable
                 ? 'Te esperamos lá.'
                 : 'Te esperamos lá. Chegue 10 min antes.')}
-            {s === 'fila' && 'Se abrir vaga, você recebe o aviso para pagar.'}
+            {s === 'fila' &&
+              (faseEspera
+                ? `Em ${quandoCurto(jogo.convidadosEntramEm!)}, se sobrar vaga, você recebe o Pix para pagar.`
+                : 'Se abrir vaga, você recebe o aviso para pagar.')}
           </p>
         </div>
         {s === 'conferencia' ? (
@@ -441,7 +449,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         {erroDesistir && <p className="mb-2 text-sm text-red-300">{erroDesistir}</p>}
         <p className="text-[15px] leading-relaxed text-ink-300">
           {isCloudAvailable
-            ? s === 'confirmada'
+            ? s === 'fila'
+              ? 'Você sai da lista de espera e não recebe o Pix quando os convidados entrarem.'
+              : s === 'confirmada'
               ? 'Seu nome sai da lista do jogo e a vaga fica livre. O valor pago fica com o organizador: ele combina com você se vira crédito para o próximo jogo ou se devolve.'
               : s === 'conferencia'
                 ? 'Seu pedido é cancelado e a vaga fica livre. O organizador confere o seu Pix e combina com você a devolução ou o crédito.'

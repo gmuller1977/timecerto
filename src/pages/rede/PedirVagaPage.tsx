@@ -7,6 +7,7 @@ import { CalendarDays, MapPin, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
   fimDaReserva,
+  quandoCurto,
   horario,
   livres,
   prazoTexto,
@@ -38,9 +39,12 @@ export function PedirVagaPage() {
   if (!conta) return <Navigate to={`/rede/entrar?volta=/j/${jogo.id}/vaga`} replace />;
 
   const r = regrasDe(jogo, regras);
-  const lotado = livres(jogo, pedidos[jogo.id]) === 0;
+  // 076: lista só dos mensalistas: o pedido entra na espera, sem pagar
+  const faseEspera =
+    isCloudAvailable && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > Date.now();
+  const lotado = faseEspera || livres(jogo, pedidos[jogo.id]) === 0;
   // Pedido de verdade (migração 067): ainda sem fila de espera pelo site
-  if (isCloudAvailable && lotado) return <Navigate to={`/j/${jogo.id}`} replace />;
+  if (isCloudAvailable && lotado && !faseEspera) return <Navigate to={`/j/${jogo.id}`} replace />;
 
   const pedir = async () => {
     if (isCloudAvailable) {
@@ -75,14 +79,14 @@ export function PedirVagaPage() {
         <>
           {erro && <p className="mb-2 text-center text-sm text-red-300">{erro}</p>}
           <Button size="lg" className="w-full" disabled={!aceite || enviando} onClick={pedir}>
-            {enviando ? 'Enviando…' : lotado ? 'Entrar na fila de espera' : 'Pedir minha vaga'}
+            {enviando ? 'Enviando…' : faseEspera ? 'Entrar na lista de espera' : lotado ? 'Entrar na fila de espera' : 'Pedir minha vaga'}
           </Button>
         </>
       }
     >
       <TopoDaRede voltar={`/j/${jogo.id}`} />
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-36">
-        <h1 className="text-2xl font-extrabold text-ink-50">{lotado ? 'Entrar na fila' : 'Confirmar o pedido'}</h1>
+        <h1 className="text-2xl font-extrabold text-ink-50">{faseEspera ? 'Lista de espera' : lotado ? 'Entrar na fila' : 'Confirmar o pedido'}</h1>
         <p className="mt-1 text-sm text-ink-400">
           Como {conta.apelido || conta.nome.split(' ')[0]}{conta.posicao ? ` · ${conta.posicao}` : ''}
         </p>
@@ -106,7 +110,16 @@ export function PedirVagaPage() {
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <p className="font-semibold text-ink-50">Como funciona</p>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-300">
-            {lotado ? (
+            {faseEspera ? (
+              <>
+                <li>Até {quandoCurto(jogo.convidadosEntramEm!)} a lista é só dos mensalistas. Você entra na lista de espera, sem pagar agora.</li>
+                <li>
+                  Nessa data, se sobrar vaga, os primeiros da espera recebem o Pix e têm {prazoTexto(r.prazoPagamentoMin)} para
+                  pagar e mandar o comprovante.
+                </li>
+                <li>O organizador confere o pagamento e sua vaga está garantida.</li>
+              </>
+            ) : lotado ? (
               <>
                 <li>Você entra na fila de espera, na ordem de chegada.</li>
                 <li>Se abrir vaga, você recebe o aviso e tem {prazoTexto(r.prazoPagamentoMin)} para pagar.</li>

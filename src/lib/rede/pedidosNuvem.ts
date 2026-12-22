@@ -13,7 +13,7 @@ import { doBanco, useJogosRede, type Bruto } from '@/lib/rede/jogos';
 interface PedidoBanco {
   id: string;
   jogoId: string;
-  situacao: 'aprovacao' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
+  situacao: 'aprovacao' | 'espera' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
   valorCents: number;
   pagarAte: string | null;
   comprovante: string | null;
@@ -29,6 +29,9 @@ function paraPedido(p: PedidoBanco): Pedido {
   switch (p.situacao) {
     case 'aprovacao':
       return { ...base, situacao: 'aguardando' };
+    case 'espera':
+      // 076: fase só dos mensalistas, sem pagar ainda
+      return { ...base, situacao: 'fila' };
     case 'pagar':
       return { ...base, situacao: 'reservada', reservadaAte: p.pagarAte ?? undefined, pix: p.pix };
     case 'vencido':
