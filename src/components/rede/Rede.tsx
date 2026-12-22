@@ -4,6 +4,7 @@ import { ArrowLeft, Lock, MapPin, RotateCcw, Star, Users } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/Logo';
 import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
+import { hasSavedSession } from '@/lib/sessao';
 import {
   PISO,
   PUBLICO,
@@ -79,9 +80,16 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <Link to="/planos" className="text-[13px] font-semibold text-ink-300">
-            Organize seu jogo
-          </Link>
+          {/* Quem já tem conta de administrador volta aos grupos por aqui */}
+          {hasSavedSession() ? (
+            <Link to="/modo" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
+              Meus grupos
+            </Link>
+          ) : (
+            <Link to="/planos" className="text-[13px] font-semibold text-ink-300">
+              Organize seu jogo
+            </Link>
+          )}
           {conta ? (
             <Link
               to="/meus-jogos"

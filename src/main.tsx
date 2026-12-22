@@ -33,6 +33,17 @@ window.addEventListener('vite:preloadError', (e) => {
   if (recarregarUmaVez()) e.preventDefault();
 });
 
+/*
+ * Quem digita o endereço do site no navegador (sem #/…) cai na página da rede
+ * do jogo, mesmo com conta (pedido do Guilherme, 22/12/2026: "quando entro
+ * neste site entra em modo"). O app instalado na tela de início continua
+ * abrindo direto nos grupos, e a navegação de dentro do app (#/) não muda.
+ */
+const abertoComoApp =
+  window.matchMedia?.('(display-mode: standalone)').matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+if (!window.location.hash && !abertoComoApp) window.location.replace('#/buscar');
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
