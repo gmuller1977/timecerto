@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { nomeDoNivel } from '@/lib/nivel';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { cn } from '@/lib/utils';
+import { useAppStore } from '@/store/useAppStore';
+import { nomeDeExibicao } from '@/lib/nome';
 import type { Jogo } from '@/types';
 
 /**
@@ -37,7 +39,13 @@ interface PedidoDoJogo {
   motivo: string | null;
   criadoEm: string;
   atleta?: Atleta;
+  /** 069: o cadastro do grupo ligado à conta (doSite = o convidado que o site criou) */
+  cadastro?: { id: string; nome: string; tipo: 'mensalista' | 'convidado'; doSite?: boolean } | null;
+  /** 069: quem do grupo parece ser esta pessoa (mesmo WhatsApp, nome ou apelido) */
+  parecidos?: { id: string; nome: string; apelido: string | null; tipo: 'mensalista' | 'convidado'; motivo: string }[];
 }
+
+const tipoDe = (t: string) => (t === 'convidado' ? 'convidado' : 'mensalista');
 
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -53,6 +61,10 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
   const [erro, setErro] = useState<string | null>(null);
   const [motivoDe, setMotivoDe] = useState<{ id: string; tipo: 'recusar' | 'pix' } | null>(null);
   const [motivo, setMotivo] = useState('');
+  // "Já é do grupo?": escolher outro atleta, quando a sugestão não acerta
+  const [escolhendo, setEscolhendo] = useState<string | null>(null);
+  const [escolhido, setEscolhido] = useState('');
+  const elenco = useAppStore((s) => s.players);
 
   const ler = useCallback(async () => {
     if (!supabase || !id) return;
@@ -92,13 +104,19 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
     const { error } = await supabase.rpc(fn, { p_id: p.id, ...args });
     setOcupado(null);
     if (error) {
-      setErro(error.message);
+      setErro(
+        error.code === 'PGRST202' && fn === 'rede_ligar_cadastro'
+          ? 'Falta rodar a migração 069 no banco para ligar ao cadastro.'
+          : error.message,
+      );
       return;
     }
     setMotivoDe(null);
     setMotivo('');
+    setEscolhendo(null);
+    setEscolhido('');
     await ler();
-    if (fn === 'rede_confirmar') sincronizar();
+    if (fn === 'rede_confirmar' || fn === 'rede_ligar_cadastro') sincronizar();
   }
 
   function falar(p: PedidoDoJogo) {
@@ -132,7 +150,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
           return (
             <li
               key={p.id}
-              className={cn('rounded-xl border p-3', fechado ? 'border-ink-800 opacity-70' : 'border-ink-700 bg-ink-950/50')}
+              className={cn('rounded-xl border p-3', fechado && !p.cadastro?.doSite ? 'border-ink-800 opacity-70' : 'border-ink-700 bg-ink-950/50')}
             >
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
@@ -176,6 +194,81 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                   </button>
                 )}
               </div>
+
+              {p.situacao !== 'recusado' && (p.cadastro !== undefined || p.parecidos) && (
+                <div className="mt-2 rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-2">
+                  {p.cadastro && !p.cadastro.doSite ? (
+                    <p className="text-xs text-ink-300">
+                      No grupo: <strong className="text-ink-100">{p.cadastro.nome}</strong> ({tipoDe(p.cadastro.tipo)})
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-xs text-ink-300">
+                        {p.cadastro?.doSite
+                          ? 'Entrou como convidado novo. Já é do grupo? Toque em "É ele" para juntar no cadastro dele.'
+                          : 'Já é do grupo? Ligue ao cadastro dele: da próxima vez, a conta já é reconhecida.'}
+                      </p>
+                      {(p.parecidos ?? []).map((c) => (
+                        <div key={c.id} className="mt-1.5 flex items-center gap-2">
+                          <p className="min-w-0 flex-1 text-sm text-ink-100">
+                            <span className="font-semibold">{c.apelido || c.nome}</span>
+                            <span className="text-xs text-ink-400">
+                              {' '}
+                              · {tipoDe(c.tipo)} · {c.motivo}
+                            </span>
+                          </p>
+                          <Button
+                            size="sm"
+                            className="h-11 shrink-0"
+                            disabled={ocupado === p.id}
+                            onClick={() => agir(p, 'rede_ligar_cadastro', { p_player: c.id })}
+                          >
+                            É ele
+                          </Button>
+                        </div>
+                      ))}
+                      {escolhendo === p.id ? (
+                        <div className="mt-2 flex items-center gap-2">
+                          <select
+                            value={escolhido}
+                            onChange={(e) => setEscolhido(e.target.value)}
+                            className="h-11 min-w-0 flex-1 rounded-xl border border-ink-700 bg-ink-950 px-2 text-sm text-ink-50"
+                          >
+                            <option value="">Escolha o atleta</option>
+                            {elenco
+                              .filter((x) => x.remoteId && !x.pending && x.remoteId !== p.cadastro?.id)
+                              .sort((x, y) => nomeDeExibicao(x).localeCompare(nomeDeExibicao(y), 'pt-BR'))
+                              .map((x) => (
+                                <option key={x.id} value={x.remoteId}>
+                                  {nomeDeExibicao(x)} ({tipoDe(x.kind ?? 'mensalista')})
+                                </option>
+                              ))}
+                          </select>
+                          <Button
+                            size="sm"
+                            className="h-11 shrink-0"
+                            disabled={!escolhido || ocupado === p.id}
+                            onClick={() => agir(p, 'rede_ligar_cadastro', { p_player: escolhido })}
+                          >
+                            É ele
+                          </Button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEscolhendo(p.id);
+                            setEscolhido('');
+                          }}
+                          className="mt-1 min-h-11 text-xs font-semibold text-brand-300"
+                        >
+                          {(p.parecidos ?? []).length > 0 ? 'É outra pessoa do grupo' : 'Escolher no cadastro do grupo'}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
 
               {links[p.id] && (
                 <a
