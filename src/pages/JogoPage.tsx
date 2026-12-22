@@ -40,6 +40,8 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { StarRating } from '@/components/ui/StarRating';
+import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { Etapa, type EstadoDaEtapa } from '@/components/jogo/Etapa';
 import { formatResultText, shareOnWhatsApp } from '@/lib/share';
 import { FormJogo } from '@/components/jogo/FormJogo';
@@ -1475,9 +1477,21 @@ function Confirmados({
       ) : secao === 'ausentes' ? null : (
         <>
           <Grupo sport={jogo.sport} titulo="Confirmados" players={grupos.vao} sit={sit} onToggle={onToggle} dividas={dividas} />
-          <Grupo sport={jogo.sport} titulo="Fila" players={grupos.fila} sit={sit} onToggle={onToggle} dividas={dividas} />
-          <Grupo sport={jogo.sport} titulo="Chamados da espera" players={grupos.chamados} sit={sit} onToggle={onToggle} dividas={dividas} />
-          <Grupo sport={jogo.sport} titulo="Fila de espera" players={grupos.espera} sit={sit} onToggle={onToggle} dividas={dividas} />
+          {/* Amador (Guilherme, 22/12/2026): quem espera mostra nível, "Aprovar"
+              (entra na hora, fora da ordem) e WhatsApp */}
+          {!pro && editavel ? (
+            <>
+              <ListaDeEspera jogo={jogo} titulo="Fila" onToggle={onToggle} players={grupos.fila} sit={sit} dist={dist} />
+              <ListaDeEspera jogo={jogo} titulo="Chamados da espera" onToggle={onToggle} players={grupos.chamados} sit={sit} dist={dist} />
+              <ListaDeEspera jogo={jogo} titulo="Fila de espera" onToggle={onToggle} players={grupos.espera} sit={sit} dist={dist} />
+            </>
+          ) : (
+            <>
+              <Grupo sport={jogo.sport} titulo="Fila" players={grupos.fila} sit={sit} onToggle={onToggle} dividas={dividas} />
+              <Grupo sport={jogo.sport} titulo="Chamados da espera" players={grupos.chamados} sit={sit} onToggle={onToggle} dividas={dividas} />
+              <Grupo sport={jogo.sport} titulo="Fila de espera" players={grupos.espera} sit={sit} onToggle={onToggle} dividas={dividas} />
+            </>
+          )}
         </>
       )}
       {resumo && grupos.vao.length + grupos.fila.length + grupos.chamados.length + grupos.espera.length === 0 && (
@@ -1670,6 +1684,149 @@ function ListaCorrida({
           );
         })}
       </ol>
+    </section>
+  );
+}
+
+/**
+ * Fila e espera do amador com a escolha do administrador (pedido do
+ * Guilherme, 22/12/2026): "Aprovar" põe a pessoa no jogo na hora, fora da
+ * ordem; com o jogo cheio, o jogo ganha uma vaga a mais (escolha dele) e
+ * ninguém já confirmado sai. Na nuvem é uma chamada só (`aprovar_na_lista`,
+ * migração 068), para o banco não chamar o primeiro da espera na vaga nova.
+ */
+function ListaDeEspera({
+  jogo,
+  titulo,
+  players,
+  sit,
+  dist,
+  onToggle,
+}: {
+  jogo: Jogo;
+  titulo: string;
+  players: Player[];
+  sit: (p: Player) => Situacao | undefined;
+  dist: ReturnType<typeof vagasDoJogo>;
+  /** Tocar no nome tira da lista, como nas outras linhas */
+  onToggle: (id: string) => void;
+}) {
+  const aprovarLocal = useJogoStore((s) => s.aprovar);
+  const editarJogo = useJogoStore((s) => s.editarJogo);
+  const [confirmando, setConfirmando] = useState<string | null>(null);
+  const [indo, setIndo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  if (players.length === 0) return null;
+
+  const rotulo = (x: Situacao | undefined) =>
+    x?.tipo === 'chamado' ? 'Chamado' : x?.tipo === 'fila' || x?.tipo === 'espera' ? `${x.posicao}º` : '';
+  // O chamado já tem a vaga reservada; os outros, com o jogo cheio, pedem uma a mais
+  const vagaAMais = (p: Player) =>
+    sit(p)?.tipo !== 'chamado' && jogo.vagas != null && (dist.livres ?? 0) <= 0 ? jogo.vagas + 1 : null;
+
+  const aprovar = async (p: Player) => {
+    const novas = vagaAMais(p);
+    setErro(null);
+    setIndo(true);
+    try {
+      const naNuvem = Boolean(jogo.remoteId && p.remoteId && hasSavedSession() && isCloudAvailable);
+      let at = new Date().toISOString();
+      if (naNuvem) {
+        const { aprovarNaLista } = await import('@/lib/cloud');
+        at = await aprovarNaLista(jogo.remoteId!, p.remoteId!, novas);
+      }
+      aprovarLocal(jogo.id, p.id, at, naNuvem);
+      if (novas != null) editarJogo(jogo.id, { vagas: novas });
+      setConfirmando(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para aprovar. Confira a internet e tente de novo.');
+    } finally {
+      setIndo(false);
+    }
+  };
+
+  const chamar = (p: Player) => {
+    const quando = new Date(`${jogo.date}T${jogo.time || '00:00'}`).toLocaleDateString('pt-BR', {
+      weekday: 'long',
+      day: '2-digit',
+      month: '2-digit',
+    });
+    abrirWhatsappComTexto(
+      `Oi, ${nomeDeExibicao(p)}! Sobre o jogo de ${quando}${jogo.time ? ` às ${jogo.time}` : ''}: você está na lista de espera.`,
+      undefined,
+      p.phone,
+    );
+  };
+
+  return (
+    <section className="mt-4">
+      <p className="mb-2 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
+        {titulo} ({players.length})
+      </p>
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
+        {players.map((p) => {
+          const x = sit(p);
+          const nivel = p.skills[jogo.sport];
+          const posicao = nomeDaPosicao(jogo.sport, p.positions[jogo.sport]);
+          const novas = vagaAMais(p);
+          return (
+            <div key={p.id} className="rounded-2xl border border-ink-800 bg-ink-900 px-3 py-2.5">
+              <div className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    'flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                    x?.tipo === 'chamado' ? 'border-2 border-amber-400 text-amber-300' : 'border border-brand-500/50 text-brand-300',
+                  )}
+                >
+                  {x?.tipo === 'chamado' ? <BellRing size={17} /> : rotulo(x)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onToggle(p.id)}
+                  aria-label={`${nomeDeExibicao(p)}: tocar para tirar da lista`}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <span className="block truncate text-[15px] font-medium text-ink-50">
+                    {nomeDeExibicao(p)} <span className="text-sm">{iconeDoTipo(p.kind)}</span>
+                  </span>
+                  <span className="flex min-w-0 items-center gap-1 text-xs text-ink-400">
+                    {nivel ? <StarRating value={nivel} readOnly size={12} /> : <span>Sem nível</span>}
+                    {posicao && <span className="truncate">· {posicao}</span>}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => chamar(p)}
+                  aria-label={`Chamar ${nomeDeExibicao(p)} no WhatsApp`}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-ink-700 text-ink-200 active:scale-[0.98]"
+                >
+                  <MessageCircle size={18} />
+                </button>
+                <Button size="sm" className="h-11 shrink-0 px-4" onClick={() => setConfirmando(confirmando === p.id ? null : p.id)}>
+                  Aprovar
+                </Button>
+              </div>
+              {confirmando === p.id && (
+                <div className="mt-2 rounded-xl border border-ink-700 bg-ink-950 px-3 py-2.5">
+                  <p className="text-sm text-ink-200">
+                    {nomeDeExibicao(p)} entra no jogo agora, fora da ordem da fila.
+                    {novas != null && ` O jogo está cheio e passa de ${jogo.vagas} para ${novas} vagas.`}
+                  </p>
+                  {erro && <p className="mt-1.5 text-xs text-red-300">{erro}</p>}
+                  <div className="mt-2 flex gap-2">
+                    <Button size="sm" variant="secondary" className="h-11 flex-1" onClick={() => setConfirmando(null)}>
+                      Cancelar
+                    </Button>
+                    <Button size="sm" className="h-11 flex-1" disabled={indo} onClick={() => aprovar(p)}>
+                      {indo ? 'Aprovando…' : 'Confirmar'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

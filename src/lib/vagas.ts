@@ -72,7 +72,16 @@ export interface Resposta {
    * fila; os links, que só conhecem `answeredAt`, não passam este campo.
    */
   ordem?: number;
+  /**
+   * Convidado aprovado à mão pelo administrador (migração 068, pedido do
+   * Guilherme em 22/12/2026): tem vaga garantida, como o mensalista que
+   * confirma, fora da ordem da fila. Some quando a resposta muda.
+   */
+  aprovado?: boolean;
 }
+
+/** Convidado que o administrador aprovou fora da ordem: joga, como o mensalista */
+const aprovado = (r: Resposta) => r.kind === 'convidado' && r.status === 'vou' && Boolean(r.aprovado);
 
 export type Situacao =
   | { tipo: 'confirmado' } // mensalista que vai
@@ -152,14 +161,16 @@ function distribuirAntesDaPromocao(respostas: Resposta[]): Distribuicao {
   const situacao = new Map<string, Situacao>();
   const mensalistas = respostas.filter((r) => r.kind === 'mensalista' && r.status === 'vou');
   for (const r of mensalistas) situacao.set(r.id, { tipo: 'confirmado' });
+  const aprovados = respostas.filter(aprovado);
+  for (const r of aprovados) situacao.set(r.id, { tipo: 'vaga' });
   const { chamados, espera } = esperaEChamados(situacao, respostas);
-  const convidados = respostas.filter((r) => r.kind === 'convidado' && r.status === 'vou').sort(porChegada);
+  const convidados = respostas.filter((r) => r.kind === 'convidado' && r.status === 'vou' && !aprovado(r)).sort(porChegada);
   convidados.forEach((r, i) => situacao.set(r.id, { tipo: 'fila', posicao: i + 1 }));
   completarResto(situacao, respostas);
   return {
     situacao,
     mensalistasConfirmados: mensalistas.length,
-    convidadosComVaga: 0,
+    convidadosComVaga: aprovados.length,
     naFila: convidados.length,
     naEspera: espera,
     chamados,
@@ -180,16 +191,19 @@ function distribuirPorChegada(slots: number | null, respostas: Resposta[], momen
   const t = new Date(momento).getTime();
   const antes = (r: Resposta) => r.answeredAt == null || new Date(r.answeredAt).getTime() <= t;
 
-  const fixos = respostas.filter((r) => r.kind === 'mensalista' && r.status === 'vou' && antes(r));
-  for (const r of fixos) situacao.set(r.id, { tipo: 'confirmado' });
+  const fixosM = respostas.filter((r) => r.kind === 'mensalista' && r.status === 'vou' && antes(r));
+  for (const r of fixosM) situacao.set(r.id, { tipo: 'confirmado' });
+  const aprovados = respostas.filter(aprovado);
+  for (const r of aprovados) situacao.set(r.id, { tipo: 'vaga' });
+  const fixos = [...fixosM, ...aprovados];
   const { chamados, espera } = esperaEChamados(situacao, respostas);
 
   const fila = respostas
-    .filter((r) => r.status === 'vou' && !(r.kind === 'mensalista' && antes(r)))
+    .filter((r) => r.status === 'vou' && !(r.kind === 'mensalista' && antes(r)) && !aprovado(r))
     .sort(porChegada);
   const cabem = slots == null ? Infinity : Math.max(0, slots - fixos.length - chamados);
-  let mensalistas = fixos.length;
-  let convidados = 0;
+  let mensalistas = fixosM.length;
+  let convidados = aprovados.length;
   fila.forEach((r, i) => {
     if (i < cabem) {
       situacao.set(r.id, r.kind === 'mensalista' ? { tipo: 'confirmado' } : { tipo: 'vaga' });
@@ -216,10 +230,12 @@ function distribuirClassico(slots: number | null, respostas: Resposta[]): Distri
 
   const mensalistas = respostas.filter((r) => r.kind === 'mensalista' && r.status === 'vou');
   for (const r of mensalistas) situacao.set(r.id, { tipo: 'confirmado' });
+  const aprovados = respostas.filter(aprovado);
+  for (const r of aprovados) situacao.set(r.id, { tipo: 'vaga' });
 
   // Empate desempata pelo id, para a ordem nunca oscilar entre telas
   const convidados = respostas
-    .filter((r) => r.kind === 'convidado' && r.status === 'vou')
+    .filter((r) => r.kind === 'convidado' && r.status === 'vou' && !aprovado(r))
     .sort(
       (a, b) =>
         (a.ordem != null && b.ordem != null
@@ -242,7 +258,7 @@ function distribuirClassico(slots: number | null, respostas: Resposta[]): Distri
     );
   espera.forEach((r, i) => situacao.set(r.id, { tipo: 'espera', posicao: i + 1 }));
 
-  const cabem = slots == null ? Infinity : Math.max(0, slots - mensalistas.length - chamados.length);
+  const cabem = slots == null ? Infinity : Math.max(0, slots - mensalistas.length - aprovados.length - chamados.length);
   convidados.forEach((r, i) => {
     situacao.set(r.id, i < cabem ? { tipo: 'vaga' } : { tipo: 'fila', posicao: i - cabem + 1 });
   });
@@ -263,11 +279,11 @@ function distribuirClassico(slots: number | null, respostas: Resposta[]): Distri
   return {
     situacao,
     mensalistasConfirmados: mensalistas.length,
-    convidadosComVaga: comVaga,
+    convidadosComVaga: comVaga + aprovados.length,
     naFila: convidados.length - comVaga,
     naEspera: espera.length,
     chamados: chamados.length,
-    livres: slots == null ? null : Math.max(0, slots - mensalistas.length - comVaga - chamados.length),
+    livres: slots == null ? null : Math.max(0, slots - mensalistas.length - aprovados.length - comVaga - chamados.length),
   };
 }
 
@@ -307,6 +323,7 @@ export function vagasDoJogo(jogo: Jogo, players: Player[], agora: Date = new Dat
           esperaDesde: c?.esperaDesde ?? null,
           chamadoEm: c?.chamadoEm ?? null,
           ordem: c?.seq,
+          aprovado: c?.aprovado,
         };
       }),
     { promoverEm: jogo.promoverEm ?? null, promovidoEm: jogo.promovidoEm ?? null, preferenciaPermanente: jogo.preferenciaPermanente },

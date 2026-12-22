@@ -1111,6 +1111,8 @@ export interface GuestGroup {
     /** Lista fechada (migração 015) */
     esperaDesde: string | null;
     chamadoEm: string | null;
+    /** Aprovado à mão pelo administrador (migração 068); ausente sem ela */
+    aprovado?: boolean;
     /** Nome de quem levou, quando a pessoa entrou como convidado */
     invitedBy: string | null;
   }[];
@@ -1880,6 +1882,28 @@ async function enviarJogos(groupId: string) {
  * é gravado, não apagado — é o que deixa os outros aparelhos saberem que o
  * organizador desmarcou alguém.
  */
+let semAprovado = false;
+
+/**
+ * Aprova um convidado da fila ou da espera fora da ordem (migração 068). Uma
+ * chamada só grava a resposta e, com o jogo cheio, a vaga a mais — nessa
+ * ordem, senão o banco chamaria o primeiro da espera para a vaga nova.
+ * Devolve a hora gravada.
+ */
+export async function aprovarNaLista(eventId: string, playerId: string, vagas: number | null): Promise<string> {
+  const { data, error } = await db().rpc('aprovar_na_lista', {
+    p_event: eventId,
+    p_player: playerId,
+    p_slots: vagas,
+  });
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883')
+      throw new Error('Falta rodar a migração 068 no banco para aprovar fora da ordem.');
+    throw error;
+  }
+  return data as string;
+}
+
 async function sincronizarRespostas(groupId: string) {
   noGrupo(groupId);
   const limite = Date.now() - 24 * 3600 * 1000;
@@ -1897,16 +1921,30 @@ async function sincronizarRespostas(groupId: string) {
   // A espera (lista fechada, migração 015) é decidida no banco: quem foi
   // chamado, desde quando, e de quem era a vaga
   const receber = async (j: Jogo) => {
-    const { data, error } = await db()
-      .from('attendance')
-      .select('player_id, status, answered_at, espera_desde, chamado_em, vaga_de')
-      .eq('event_id', j.remoteId!);
+    type Linha = {
+      player_id: string;
+      status: string;
+      answered_at: string;
+      espera_desde: string | null;
+      chamado_em: string | null;
+      vaga_de: string | null;
+      aprovado?: boolean;
+    };
+    const colunas = 'player_id, status, answered_at, espera_desde, chamado_em, vaga_de';
+    const ler = (cols: string) => db().from('attendance').select(cols).eq('event_id', j.remoteId!);
+    let { data, error } = await ler(semAprovado ? colunas : `${colunas}, aprovado`);
+    // Sem a 068 no banco: lê sem a marca de aprovado
+    if (error?.code === '42703' && !semAprovado) {
+      semAprovado = true;
+      ({ data, error } = await ler(colunas));
+    }
     if (error) throw error;
+    const linhas = (data ?? []) as unknown as Linha[];
     noGrupo(groupId);
     const mapa = localDe();
     useJogoStore.getState().importarDoLink(
       j.id,
-      (data ?? []).flatMap((a) => {
+      linhas.flatMap((a) => {
         const playerId = mapa.get(a.player_id);
         if (!playerId) return [];
         return [
@@ -1917,6 +1955,7 @@ async function sincronizarRespostas(groupId: string) {
             esperaDesde: a.espera_desde ?? undefined,
             chamadoEm: a.chamado_em ?? undefined,
             vagaDe: (a.vaga_de && mapa.get(a.vaga_de)) || undefined,
+            aprovado: a.aprovado || undefined,
           },
         ];
       }),

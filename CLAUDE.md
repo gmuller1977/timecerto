@@ -237,6 +237,21 @@ quem é mensalista e quem é convidado (`Player.kind`; ausente = mensalista).
 muda quando a resposta muda: apertar "vou" de novo não pode jogar o convidado
 para o fim da fila.
 
+### Aprovar da fila fora da ordem (amador, migração 068)
+
+Pedido do Guilherme (22/12/2026), opção escolhida por ele: na Confirmação, quem
+está na Fila, nos Chamados e na Fila de espera aparece com nome, tipo, nível
+em estrelas, posição, botão de WhatsApp (direto no número) e **Aprovar**
+(`ListaDeEspera` em `JogoPage`). Aprovar põe a pessoa no jogo NA HORA, fora da
+ordem; com o jogo cheio, o jogo ganha uma vaga a mais e ninguém já confirmado
+sai. A marca é `attendance.aprovado` / `Confirmacao.aprovado`: o convidado
+aprovado conta como o mensalista que confirma (`distribuirVagas`,
+`convidados_com_vaga`, `fila_ao_fechar`), e some quando a resposta deixa de
+ser 'vou' (gatilho). Na nuvem é uma chamada só, `aprovar_na_lista` (resposta
+antes da vaga a mais, senão o gatilho da vaga chamaria o primeiro da espera).
+Sem a 068, aprovar mostra o aviso de rodar a migração. A "nota" do atleta
+entra quando existir a avaliação dos convidados.
+
 ### Fila de espera com confirmação (amador)
 
 Feito em 25/09/2026, migração 015, com o desenho aprovado pelo Guilherme.

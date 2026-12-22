@@ -79,6 +79,34 @@ export interface RespostaDaNuvem {
   esperaDesde?: string;
   chamadoEm?: string;
   vagaDe?: string;
+  /** Aprovado à mão pelo administrador (migração 068) */
+  aprovado?: boolean;
+}
+
+/**
+ * O administrador aprova um convidado da fila ou da espera fora da ordem
+ * (pedido do Guilherme, 22/12/2026): ele passa a ter vaga garantida. Na
+ * nuvem quem grava é `aprovar_na_lista`, que devolve a hora; `enviado` diz
+ * que ela já está lá.
+ */
+export function aprovarNaLista(jogo: Jogo, playerId: string, at: string, enviado: boolean): Jogo {
+  const atual = jogo.confirmations.find((c) => c.playerId === playerId);
+  const seq = atual?.status === 'confirmado' ? atual.seq : proximoSeq(jogo);
+  const nova = {
+    playerId,
+    status: 'confirmado' as const,
+    at,
+    seq,
+    origem: 'organizador' as const,
+    aprovado: true,
+    ...(enviado ? { enviadoEm: at } : {}),
+  };
+  return {
+    ...jogo,
+    confirmations: atual
+      ? jogo.confirmations.map((c) => (c.playerId === playerId ? nova : c))
+      : [...jogo.confirmations, nova],
+  };
 }
 
 /**
@@ -105,6 +133,7 @@ export function importarRespostas(jogo: Jogo, respostas: RespostaDaNuvem[]): Jog
                 esperaDesde: r.esperaDesde,
                 chamadoEm: r.chamadoEm,
                 vagaDe: r.vagaDe,
+                aprovado: r.aprovado || undefined,
               }
             : c,
         ),

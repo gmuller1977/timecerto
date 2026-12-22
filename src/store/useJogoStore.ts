@@ -7,6 +7,7 @@ import type { Campeonato, ConfirmacaoStatus, DrawResult, Jogo, Player, SportId }
 import { useAppStore } from '@/store/useAppStore';
 import {
   abrirJogo,
+  aprovarNaLista,
   importarRespostas,
   migrarPresent,
   novoJogo,
@@ -88,6 +89,8 @@ interface JogoState {
   alternar: (jogoId: string, playerId: string) => void;
   /** Resposta do organizador com status explícito (ex.: o avulso chega confirmado) */
   responder: (jogoId: string, playerId: string, status: ConfirmacaoStatus) => void;
+  /** Convidado aprovado fora da ordem da fila (068); `enviado` = a nuvem já gravou com este `at` */
+  aprovar: (jogoId: string, playerId: string, at: string, enviado: boolean) => void;
   /** Respostas que chegaram pelos links, por id LOCAL */
   importarDoLink: (jogoId: string, respostas: RespostaDaNuvem[]) => void;
   /** Estas respostas do organizador já estão na nuvem, com esta hora */
@@ -191,6 +194,9 @@ export const useJogoStore = create<JogoState>()(
         set((s) => ({
           jogos: noJogo(s.jogos, jogoId, (j) => responder(j, playerId, status, 'organizador')),
         })),
+
+      aprovar: (jogoId, playerId, at, enviado) =>
+        set((s) => ({ jogos: noJogo(s.jogos, jogoId, (j) => aprovarNaLista(j, playerId, at, enviado)) })),
 
       importarDoLink: (jogoId, respostas) =>
         set((s) => ({ jogos: noJogo(s.jogos, jogoId, (j) => importarRespostas(j, respostas)) })),

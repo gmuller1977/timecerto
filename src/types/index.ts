@@ -264,6 +264,8 @@ export interface Confirmacao {
   chamadoEm?: string;
   /** Id LOCAL de quem saiu e abriu a vaga do chamado */
   vagaDe?: string;
+  /** Convidado aprovado à mão fora da ordem da fila (migração 068): tem vaga */
+  aprovado?: boolean;
 }
 
 export interface Team {
