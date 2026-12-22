@@ -1,3 +1,4 @@
+import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
@@ -11,6 +12,9 @@ import { cn } from '@/lib/utils';
 import type { PlayerKind, SkillLevel } from '@/types';
 
 // Traz o Supabase junto: carrega só quando a tela abre
+const LinkDasContas = lazy(() =>
+  import('@/components/cloud/LigacoesDeConta').then((m) => ({ default: m.LinkDasContas })),
+);
 const ConvidarParaOGrupo = lazy(() =>
   import('@/components/cloud/ConvidarSheet').then((m) => ({ default: m.ConvidarParaOGrupo })),
 );
@@ -140,6 +144,13 @@ export function NovoAtletaPage() {
           <ConvidarParaOGrupo />
         </Suspense>
       </div>
+      {hasSavedSession() && isCloudAvailable && (
+        <div className="mt-3">
+          <Suspense fallback={null}>
+            <LinkDasContas />
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }

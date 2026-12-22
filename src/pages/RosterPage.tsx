@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
+import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { useNavigate } from 'react-router-dom';
 import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { avisoDeLimite } from '@/lib/plano';
@@ -15,6 +16,9 @@ import { formatPhone } from '@/lib/phone';
 import { candidatosParaJuntar, dadosDaJuncao, type Candidato } from '@/lib/juntar';
 import { cn, initials } from '@/lib/utils';
 import type { Player, SkillLevel, SportId } from '@/types';
+
+// Traz o Supabase: só carrega com sessão salva
+const LigacoesDeConta = lazy(() => import('@/components/cloud/LigacoesDeConta'));
 
 // Busca e filtro sobrevivem à troca de aba. Memória da sessão, como a rolagem da barra
 let buscaGuardada = '';
@@ -124,6 +128,12 @@ export function RosterPage() {
           Novo atleta
         </Button>
       </header>
+
+      {hasSavedSession() && isCloudAvailable && (
+        <Suspense fallback={null}>
+          <LigacoesDeConta />
+        </Suspense>
+      )}
 
       <Pendentes
         players={pendentes}

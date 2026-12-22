@@ -87,6 +87,9 @@ const JogoAbertoPage = rede("JogoAbertoPage");
 const PedirVagaPage = rede("PedirVagaPage");
 const PagarVagaPage = rede("PagarVagaPage");
 // Fora do pacote da rede: traz o cliente do Supabase (login do atleta)
+const ContasDoGrupoPage = lazy(() =>
+  import("@/pages/rede/ContasDoGrupoPage").then((m) => ({ default: m.ContasDoGrupoPage })),
+);
 const EntrarRedePage = lazy(() =>
   import("@/pages/rede/EntrarRedePage").then((m) => ({ default: m.EntrarRedePage })),
 );
@@ -243,6 +246,7 @@ export default function App() {
             <Route path="/j/:id/pagar" element={<PagarVagaPage />} />
             <Route path="/j/:id/avaliar" element={<AvaliarJogoPage />} />
             <Route path="/rede/entrar" element={<EntrarRedePage />} />
+            <Route path="/g/:code" element={<ContasDoGrupoPage />} />
             <Route path="/rede/organizador" element={<OrganizadorDemoPage />} />
             <Route path="/meus-jogos" element={<MeusJogosPage />} />
             <Route path="/planos" element={<PlanosPage />} />
