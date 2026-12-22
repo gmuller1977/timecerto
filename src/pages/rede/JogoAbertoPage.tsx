@@ -328,16 +328,32 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             <NivelExplicado nivel={jogo.nivel} />
           </Linha>
           <Linha icone={<Wallet size={18} />}>
-            {reais(jogo.valorCents)} <span className="text-ink-400">por Pix ao organizador, antes do jogo</span>
-            <span className="block text-[13px] text-ink-400">
-              Pague em até {prazoTexto(r.prazoPagamentoMin)} depois de pedir.{' '}
-              {r.devolucaoAteHoras != null
-                ? `Desistiu até ${r.devolucaoAteHoras} h antes: devolução ou crédito.`
-                : 'Desistência vira crédito no grupo.'}
-            </span>
+            {mensalista ? (
+              <>
+                Mensalista: sem cobrança pelo site
+                <span className="block text-[13px] text-ink-400">
+                  {reais(jogo.valorCents)} é o valor para convidados. A sua mensalidade segue com o organizador.
+                </span>
+              </>
+            ) : (
+              <>
+                {reais(jogo.valorCents)}{' '}
+                <span className="text-ink-400">para convidados, por Pix ao organizador, antes do jogo</span>
+                <span className="block text-[13px] text-ink-400">
+                  Pague em até {prazoTexto(r.prazoPagamentoMin)} depois de pedir.{' '}
+                  {r.devolucaoAteHoras != null
+                    ? `Desistiu até ${r.devolucaoAteHoras} h antes: devolução ou crédito.`
+                    : 'Desistência vira crédito no grupo.'}
+                </span>
+              </>
+            )}
           </Linha>
           <Linha icone={<Clock size={18} />}>
-            {r.entrada === 'direta' ? 'Entrada direta: pagou, está dentro' : 'O organizador aprova cada pedido'}
+            {mensalista
+              ? 'Mensalista entra direto: toque em Vou'
+              : r.entrada === 'direta'
+                ? 'Entrada direta: pagou, está dentro'
+                : 'O organizador aprova cada pedido'}
           </Linha>
         </ul>
         {rodape && <div className="mt-4 hidden lg:block">{rodape}</div>}
