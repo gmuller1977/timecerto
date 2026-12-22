@@ -289,10 +289,13 @@ export function FormJogo({
     };
   }
 
+  // Convocação: o técnico escolhe quem joga, não há vagas. Lista aberta no
+  // amador também não pede vagas (pedido do Guilherme, 22/12/2026): todos
+  // entram pela ordem, sem limite
+  const semVagas = (pro && entrada === 'convocacao') || (!pro && !comEspera);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    // Convocação: o técnico escolhe quem joga, não há vagas
-    const semVagas = pro && entrada === 'convocacao';
     const n = !semVagas && vagas.trim() ? Number(vagas) : null;
     if (n !== null && (!Number.isInteger(n) || n < 2 || n > 200)) {
       setError('Vagas: use um número entre 2 e 200, ou deixe em branco para não ter limite.');
@@ -498,7 +501,7 @@ export function FormJogo({
         </label>
       )}
       <AvisoDeHorario date={date} time={time} excetoId={jogo?.id} />
-      <label className={pro && entrada === 'convocacao' ? 'hidden' : undefined}>
+      <label className={semVagas ? 'hidden' : undefined}>
         <span className="text-sm font-medium text-ink-200">Vagas</span>
         <input
           value={vagas}
@@ -552,7 +555,7 @@ export function FormJogo({
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
               {comEspera
                 ? 'Mensalista confirma primeiro; convidado entra na espera até a data abaixo.'
-                : 'Todos entram pela ordem de inscrição.'}
+                : 'Todos entram pela ordem de inscrição, sem limite de vagas.'}
             </span>
           </div>
         </>
@@ -601,7 +604,7 @@ export function FormJogo({
                   setRede((x) => ({
                     ...x,
                     cidade: x.cidade || cidadeDoLocal(place),
-                    ...(!jogo && vagas.trim() ? { vagas: Math.max(1, Math.min(Number(vagas), 100)) } : {}),
+                    ...(!jogo && !semVagas && vagas.trim() ? { vagas: Math.max(1, Math.min(Number(vagas), 100)) } : {}),
                   }));
                 }],
             ]}
@@ -620,7 +623,7 @@ export function FormJogo({
               <CamposDaRede
                 valor={rede}
                 muda={(p) => setRede((x) => ({ ...x, ...p }))}
-                vagasDoJogo={vagas.trim() ? Number(vagas) : null}
+                vagasDoJogo={!semVagas && vagas.trim() ? Number(vagas) : null}
               />
             </div>
           )}

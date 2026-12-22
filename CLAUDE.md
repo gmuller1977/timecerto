@@ -749,7 +749,7 @@ libera com uma partida finalizada e nenhuma em andamento (Guilherme,
 `events.valor_cents`; nasce com a diária de Ajustes; em branco = não cobra,
 substitui o interruptor "Cobrar diária") e "Lista" (Lista de espera = 
 `promoverEm` com a data "Convidados entram em", sem padrão do grupo = hora do
-jogo; Aberta = `promoverEm` nulo). Semanal: o valor é só dos convidados.
+jogo; Aberta = `promoverEm` nulo; com Aberta o campo Vagas some e o jogo grava sem limite, pedido do Guilherme em 22/12/2026). Semanal: o valor é só dos convidados.
 Avulso: cobrado de TODOS os confirmados ao finalizar (`LancarDiarias` e
 `CobrarODia` incluem mensalistas), nunca antecipado (`sincronizar_diarias` e
 `guest_group` ignoram o avulso; a antecipada usa o valor do jogo). Sem a 064,
