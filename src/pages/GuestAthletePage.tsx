@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CampoNascimento } from '@/components/ui/CampoNascimento'
 import { useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -127,13 +128,7 @@ export function GuestAthletePage() {
 
       <label className="mt-5 block text-xs font-medium text-ink-400">Data de nascimento</label>
       <div className="mt-1 flex items-center gap-3">
-        <input
-          type="date"
-          value={birth}
-          max={new Date().toISOString().slice(0, 10)}
-          onChange={(e) => setBirth(e.target.value)}
-          className="min-w-0 flex-1 rounded-xl bg-ink-800 px-3 py-3 text-[16px] text-ink-50 outline-none [color-scheme:dark]"
-        />
+        <CampoNascimento value={birth} onChange={setBirth} className="min-w-0 flex-1 rounded-xl bg-ink-800 px-3 py-3 text-[16px] text-ink-50 outline-none" />
         {age !== null && <span className="shrink-0 text-sm text-ink-300">{age} anos</span>}
       </div>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CampoNascimento } from '@/components/ui/CampoNascimento'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Mail } from 'lucide-react';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -345,7 +346,7 @@ function Perfil({ inicial, editando, onSalvar }: {
           </div>
           <div>
             <label className="text-sm font-semibold text-ink-200">Data de nascimento</label>
-            <input type="date" value={c.nascimento} onChange={(e) => muda({ nascimento: e.target.value })} className={campo} />
+            <CampoNascimento value={c.nascimento} onChange={(v) => muda({ nascimento: v })} className={campo} />
           </div>
           {menor && (
             <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">

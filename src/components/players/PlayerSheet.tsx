@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { CampoNascimento } from '@/components/ui/CampoNascimento'
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { avisoDeLimite } from '@/lib/plano';
 import { usePremium } from '@/store/usePlano';
@@ -121,13 +122,7 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
             <label className="block text-xs font-medium text-ink-400">
               Nascimento{age !== null && <span className="text-ink-500"> · {age} anos</span>}
             </label>
-            <input
-              type="date"
-              value={birth}
-              max={new Date().toISOString().slice(0, 10)}
-              onChange={(e) => setBirth(e.target.value)}
-              className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 outline-none [color-scheme:dark]"
-            />
+            <CampoNascimento value={birth} onChange={setBirth} className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 outline-none" />
           </div>
           <div className="min-w-0 flex-1">
             <label className="block text-xs font-medium text-ink-400">WhatsApp</label>
