@@ -57,6 +57,8 @@ export interface JogoAberto {
   convidadosEntramEm?: string | null;
   /** 075: lista fechada: quem chega entra na espera */
   listaFechada?: boolean;
+  /** 080: jogo avulso: o valor vale para todos, mensalista também */
+  avulso?: boolean;
 }
 
 // ---------------------------------------------------------------------------

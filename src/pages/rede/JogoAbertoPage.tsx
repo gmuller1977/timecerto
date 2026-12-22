@@ -340,7 +340,14 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             <NivelExplicado nivel={jogo.nivel} />
           </Linha>
           <Linha icone={<Wallet size={18} />}>
-            {mensalista ? (
+            {jogo.avulso && mensalista ? (
+              <>
+                {reais(jogo.valorCents)} <span className="text-ink-400">por pessoa: jogo avulso, mensalista também paga</span>
+                <span className="block text-[13px] text-ink-400">
+                  O organizador cobra todos os confirmados ao finalizar o jogo. Pelo site você só confirma.
+                </span>
+              </>
+            ) : mensalista ? (
               <>
                 Mensalista: sem cobrança pelo site
                 <span className="block text-[13px] text-ink-400">
@@ -350,7 +357,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             ) : (
               <>
                 {reais(jogo.valorCents)}{' '}
-                <span className="text-ink-400">para convidados, por Pix ao organizador, antes do jogo</span>
+                <span className="text-ink-400">
+                  {jogo.avulso
+                    ? 'por pessoa (jogo avulso, todos pagam). Quem vem pelo site paga por Pix ao organizador, antes do jogo'
+                    : 'para convidados, por Pix ao organizador, antes do jogo'}
+                </span>
                 <span className="block text-[13px] text-ink-400">
                   Pague em até {prazoTexto(r.prazoPagamentoMin)} depois de pedir.{' '}
                   {r.devolucaoAteHoras != null

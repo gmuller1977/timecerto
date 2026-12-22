@@ -241,7 +241,7 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-base font-bold text-ink-50">{reais(jogo.valorCents)}</span>
-          <span className="block text-[11px] text-ink-400">convidado</span>
+          <span className="block text-[11px] text-ink-400">{jogo.avulso ? 'por pessoa' : 'convidado'}</span>
           <NotaDoGrupo jogo={jogo} />
         </span>
       </span>

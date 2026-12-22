@@ -171,7 +171,7 @@ export async function gerarImagemDoJogo(j: JogoAberto, livres: number): Promise<
   ctx.fillText(j.valorCents > 0 ? reais(j.valorCents) : 'Sem custo', PAD + 44, cy + 86);
   ctx.fillStyle = COR.suave;
   ctx.font = fonte(500, 30);
-  ctx.fillText(j.valorCents > 0 ? 'por convidado, no Pix' : 'para convidados', PAD + 44, cy + 136);
+  ctx.fillText(j.valorCents > 0 ? (j.avulso ? 'por pessoa, no Pix' : 'por convidado, no Pix') : 'para convidados', PAD + 44, cy + 136);
 
   const espera = j.convidadosEntramEm && new Date(j.convidadosEntramEm).getTime() > Date.now();
   const textoVagas = espera
