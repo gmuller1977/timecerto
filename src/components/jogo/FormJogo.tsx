@@ -590,9 +590,9 @@ export function FormJogo({
       )}
       {redeNoForm && redeNaNuvem !== 'sem' && (
         <div>
-          <span className="text-sm font-medium text-ink-200">Vagas na rede</span>
+          <span className="text-sm font-medium text-ink-200">Publicar jogo no site</span>
           <Escolha
-            rotulo="Vagas na rede"
+            rotulo="Publicar jogo no site"
             opcoes={[
               ['Só o grupo', !naRede, () => setNaRede(false)],
               ['Abrir no site', naRede, () => {
