@@ -1,4 +1,5 @@
 import { ordemDosConfrontos, podeSortear } from '@/lib/diaDeJogo';
+import { nomeDoNivel } from '@/lib/nivel';
 import { nomeDeExibicao } from '@/lib/nome';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -257,7 +258,10 @@ export function ResultPage() {
                       <span className="w-4 text-xs text-ink-600">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate text-[15px] text-ink-100">{nomeDeExibicao(p)}</span>
                       {pos !== '—' && <span className="shrink-0 text-[11px] font-semibold text-ink-400">{pos}</span>}
-                      <span className="shrink-0 text-xs text-amber-400/80">{'★'.repeat(skillOf(p, result.sport))}</span>
+                      <span className="shrink-0 text-right leading-tight">
+                        <span className="block text-xs text-amber-400/80">{'★'.repeat(skillOf(p, result.sport))}</span>
+                        <span className="block text-[10px] text-ink-500">{nomeDoNivel(skillOf(p, result.sport))}</span>
+                      </span>
                     </button>
                   );
                 })}

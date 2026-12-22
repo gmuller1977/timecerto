@@ -99,7 +99,7 @@ export function NovoAtletaPage() {
           ))}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <StarRating value={skill} onChange={setSkill} size={24} />
+          <StarRating value={skill} onChange={setSkill} size={24} nome="curto" />
           <select
             value={position}
             onChange={(e) => setPosition(e.target.value)}

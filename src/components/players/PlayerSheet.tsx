@@ -157,7 +157,7 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
 
         <p className="mt-4 text-xs font-medium text-ink-400">Nível (é o que o sorteio usa)</p>
         <div className="mt-2">
-          <StarRating value={level} onChange={setLevel} size={26} />
+          <StarRating value={level} onChange={setLevel} size={26} nome="completo" />
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">

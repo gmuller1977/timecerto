@@ -1,4 +1,5 @@
 import { iconeDoTipo } from '@/lib/listaDoJogo';
+import { nomeDoNivel } from '@/lib/nivel';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { DrawResult, PartidaExtra, Team, TeamColor } from '@/types';
@@ -3595,14 +3596,18 @@ function PassoAPasso({
                     <span className={cn('size-3 shrink-0 rounded-full', TEAM_COLOR_CLASSES[t.color].bg)} />
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink-50">{t.name}</span>
                     <span className="shrink-0 text-xs text-ink-400">
-                      {t.players.length} · nível médio {media.toFixed(1).replace('.', ',')}
+                      {t.players.length} · nível médio {media.toFixed(1).replace('.', ',')} · {nomeDoNivel(media)}
                     </span>
                   </p>
                   <ul className="mt-2 divide-y divide-ink-800">
                     {doTime.map((j) => (
                       <li key={j.id} className="flex items-center gap-2 py-1.5">
-                        <span className="min-w-0 flex-1 truncate text-sm text-ink-100">{j.nome}</span>
-                        <span className="shrink-0 text-xs text-ink-400">{j.posicao || 'Sem posição'}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm text-ink-100">{j.nome}</span>
+                          <span className="block truncate text-[11px] text-ink-400">
+                            {j.posicao || 'Sem posição'} · {nomeDoNivel(j.nivel)}
+                          </span>
+                        </span>
                         <span className="w-[62px] shrink-0 text-right text-xs tracking-tight text-brand-400" aria-label={`Nível ${j.nivel}`}>
                           {'★'.repeat(j.nivel)}
                           <span className="text-ink-700">{'★'.repeat(Math.max(0, 5 - j.nivel))}</span>

@@ -24,6 +24,7 @@ import {
 } from '@/lib/jogo';
 import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { vagasDoJogo } from '@/lib/vagas';
+import { VagasDoJogo } from '@/components/jogo/VagasDoJogo';
 import { cn } from '@/lib/utils';
 import { usePlano, usePremium } from '@/store/usePlano';
 import type { Jogo, Player, SportConfig, SportId } from '@/types';
@@ -452,6 +453,7 @@ function CartaoJogo({
   const dist = vagasDoJogo(jogo, players);
   const jogam = dist.mensalistasConfirmados + dist.convidadosComVaga;
   const esporte = SPORTS[jogo.sport];
+  const comVagas = !jogo.competicao && (status === 'recebendo' || status === 'lista_fechada' || status === 'agendado');
   return (
     <button
       onClick={onOpen}
@@ -528,14 +530,19 @@ function CartaoJogo({
             finalizada={Boolean(jogo.convocacaoFinal)}
             fase={faseNaTela(jogo)}
           />
-          <span>
-            <strong className="text-ink-200">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
-            {jogo.vagas != null && ` de ${jogo.vagas}`}
-            {dist.naFila > 0 && ` · ${dist.naFila} esperando`}
-            {dist.naFila > 0 && ` · ${dist.naFila} na fila`}
-            {jogo.sorteio && ' · times sorteados'}
-          </span>
+          {comVagas ? (
+            jogo.sorteio && <span>Times sorteados</span>
+          ) : (
+            <span>
+              <strong className="text-ink-200">{jogam}</strong> {jogam === 1 ? 'confirmado' : 'confirmados'}
+              {jogo.vagas != null && ` de ${jogo.vagas}`}
+              {dist.naFila > 0 && ` · ${dist.naFila} na fila`}
+              {jogo.sorteio && ' · times sorteados'}
+            </span>
+          )}
         </span>
+        {/* v2 (22/12/2026): vagas num relance, no jogo amador aberto */}
+        {comVagas && <VagasDoJogo jogo={jogo} players={players} dist={dist} />}
         {/* O motivo do cancelamento fica no histórico (11/12/2026) */}
         {jogo.status === 'cancelado' && jogo.motivoCancelamento && (
           <span className="mt-1 block truncate text-xs text-ink-400">Motivo: {jogo.motivoCancelamento}</span>

@@ -78,7 +78,7 @@ export function PlayerProfilePage() {
 
       <div className="mb-4 flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3">
         <span className="text-xs text-ink-400">Nível</span>
-        <StarRating value={stats.currentSkill} readOnly size={17} />
+        <StarRating value={stats.currentSkill} readOnly size={17} nome="curto" />
         {streak && (
           <span className="ml-auto text-[11px] font-medium text-amber-300">
             {streak}

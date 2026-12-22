@@ -262,7 +262,7 @@ export function GuestRegisterPage() {
 
         <p className="mt-4 text-xs font-medium text-ink-400">Seu nível</p>
         <div className="mt-2 flex items-center gap-3">
-          <StarRating value={level} onChange={setLevel} size={28} />
+          <StarRating value={level} onChange={setLevel} size={28} nome="completo" />
         </div>
         <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
           Seja sincero: é o que equilibra os times. O organizador pode ajustar.

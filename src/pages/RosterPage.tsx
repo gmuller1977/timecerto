@@ -261,7 +261,7 @@ function Pendentes({
                   {p.name}
                   {p.nickname && ` · ${p.nickname}`}
                 </span>
-                <StarRating value={level as SkillLevel} size={13} readOnly />
+                <StarRating value={level as SkillLevel} size={13} readOnly nome="curto" />
               </div>
               {info.length > 0 && (
                 <p className="mt-0.5 truncate text-xs text-ink-400">{info.join(' · ')}</p>
@@ -366,7 +366,7 @@ function RosterRow({ player, onOpen }: { player: Player; onOpen: () => void }) {
           {apelido && <span className="font-normal text-ink-500"> · {player.name}</span>}
         </span>
         <span className="mt-0.5 flex items-center gap-2">
-          <StarRating value={skill} size={13} readOnly />
+          <StarRating value={skill} size={13} readOnly nome="curto" />
           <span className="truncate text-[11px] text-ink-500">
             {position ? getPositionLabel(sport, position) : 'Sem posição'}
           </span>
