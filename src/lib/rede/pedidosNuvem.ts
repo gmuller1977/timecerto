@@ -127,3 +127,28 @@ export async function atualizarMeusPedidos(): Promise<void> {
   });
   for (const p of lista) guardar(p.jogoId, p);
 }
+
+/** 074: a conta é mensalista do grupo do jogo? Então responde direto, sem pedir vaga */
+export interface Mensalista {
+  nome: string;
+  resposta: 'vou' | 'nao_vou' | 'espera' | 'chamado' | null;
+  listaFechada: boolean;
+}
+
+export async function souMensalista(jogoId: string): Promise<Mensalista | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('rede_sou_mensalista', { p_event: jogoId });
+  if (error) return null; // sem a 074: segue o pedido de vaga
+  return (data as Mensalista | null) ?? null;
+}
+
+export async function responderComoMensalista(
+  jogoId: string,
+  status: 'vou' | 'nao_vou',
+): Promise<{ ok: true; m: Mensalista } | { ok: false; erro: string }> {
+  if (!supabase) return { ok: false, erro: 'Sem nuvem' };
+  const { data, error } = await supabase.rpc('rede_mensalista_responder', { p_event: jogoId, p_status: status });
+  if (error) return { ok: false, erro: mensagem(error) };
+  void useJogosRede.getState().recarregarJogo(jogoId);
+  return { ok: true, m: data as Mensalista };
+}

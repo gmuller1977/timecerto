@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useRede } from '@/lib/rede/demo';
+import type { Mensalista } from '@/lib/rede/pedidosNuvem';
 
 /**
  * Traz o pedido desta conta no jogo (migração 067) ao abrir a página e, enquanto
@@ -30,4 +31,24 @@ export function useMeusPedidosDaNuvem() {
     if (!isCloudAvailable || !temConta) return;
     import('@/lib/rede/pedidosNuvem').then((m) => m.atualizarMeusPedidos()).catch(() => {});
   }, [temConta]);
+}
+
+/** 074: o mensalista do grupo responde direto. null = não é (ou sem a 074) */
+export function useMensalistaDoJogo(jogoId: string) {
+  const temConta = useRede((s) => Boolean(s.conta));
+  const [m, setM] = useState<Mensalista | null>(null);
+  useEffect(() => {
+    if (!isCloudAvailable || !temConta) return;
+    let vivo = true;
+    import('@/lib/rede/pedidosNuvem')
+      .then((mod) => mod.souMensalista(jogoId))
+      .then((r) => {
+        if (vivo) setM(r);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [jogoId, temConta]);
+  return [m, setM] as const;
 }

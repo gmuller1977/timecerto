@@ -1,4 +1,5 @@
 import { useJogoDaRede } from '@/lib/rede/jogos';
+import { useMensalistaDoJogo } from '@/lib/rede/usePedidoDaNuvem';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -29,7 +30,10 @@ export function PedirVagaPage() {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const jogo = useJogoDaRede(id);
+  // 074: mensalista do grupo não pede vaga: volta ao jogo, onde responde "Vou"
+  const [mensalista] = useMensalistaDoJogo(id ?? '');
   if (jogo === undefined) return null;
+  if (jogo && mensalista) return <Navigate to={`/j/${jogo.id}`} replace />;
   if (!jogo) return <Navigate to="/buscar" replace />;
   if (!conta) return <Navigate to={`/rede/entrar?volta=/j/${jogo.id}/vaga`} replace />;
 

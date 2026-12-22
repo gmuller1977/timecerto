@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useJogoDaRede, useJogosDaRede } from '@/lib/rede/jogos';
-import { usePedidoDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
+import { useMensalistaDoJogo, usePedidoDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   CalendarDays,
@@ -80,6 +80,18 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
   const [desistir, setDesistir] = useState(false);
   const [erroDesistir, setErroDesistir] = useState<string | null>(null);
   usePedidoDaNuvem(jogo.id, s === 'aguardando' || s === 'conferencia' || s === 'reservada');
+  const [mensalista, setMensalista] = useMensalistaDoJogo(jogo.id);
+  const [respondendo, setRespondendo] = useState(false);
+  const [erroResposta, setErroResposta] = useState<string | null>(null);
+  const responder = async (status: 'vou' | 'nao_vou') => {
+    setRespondendo(true);
+    setErroResposta(null);
+    const m = await import('@/lib/rede/pedidosNuvem');
+    const res = await m.responderComoMensalista(jogo.id, status);
+    setRespondendo(false);
+    if (res.ok) setMensalista(res.m);
+    else setErroResposta(res.erro);
+  };
   const [copiado, setCopiado] = useState(false);
   const [duvida, setDuvida] = useState(false);
   const jaFoi = passou(jogo);
@@ -124,6 +136,43 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         Próximo jogo deste grupo · {quandoCurto(proximoDoGrupo.quando)}
       </Button>
     ) : null;
+  } else if (mensalista) {
+    // 074: mensalista do grupo não pede vaga nem paga pelo site
+    const resp = mensalista.resposta;
+    rodape = (
+      <>
+        {erroResposta && <p className="mb-2 text-center text-xs text-red-300">{erroResposta}</p>}
+        <p className="mb-2 text-center text-xs text-ink-300">
+          {resp === 'vou'
+            ? `${mensalista.nome}, você está na lista. Mensalista não paga pelo site.`
+            : resp === 'espera'
+              ? 'A lista está fechada: você está na espera e entra quando abrir vaga.'
+              : resp === 'chamado'
+                ? 'Abriu uma vaga para você. Aceite para entrar na lista.'
+                : resp === 'nao_vou'
+                  ? 'Você marcou que não vai. Mudou de ideia?'
+                  : `${mensalista.nome}, você é mensalista: entra direto, sem pagar pelo site.`}
+        </p>
+        {resp === 'vou' || resp === 'espera' ? (
+          <Button size="lg" variant="secondary" className="w-full" disabled={respondendo} onClick={() => responder('nao_vou')}>
+            {resp === 'espera' ? 'Sair da espera' : 'Não vou poder ir'}
+          </Button>
+        ) : resp === 'chamado' ? (
+          <div className="flex gap-2">
+            <Button size="lg" className="min-w-0 flex-1" disabled={respondendo} onClick={() => responder('vou')}>
+              Aceitar a vaga
+            </Button>
+            <Button size="lg" variant="secondary" className="shrink-0" disabled={respondendo} onClick={() => responder('nao_vou')}>
+              Não vou
+            </Button>
+          </div>
+        ) : (
+          <Button size="lg" className="w-full" disabled={respondendo} onClick={() => responder('vou')}>
+            <Check size={18} /> {mensalista.listaFechada ? 'Entrar na espera' : 'Vou'}
+          </Button>
+        )}
+      </>
+    );
   } else if (isCloudAvailable && l === 0 && (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida')) {
     // Pedido de verdade (067): sem vaga, sem fila de espera ainda
     rodape = (
