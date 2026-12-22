@@ -44,7 +44,7 @@ function EntrarDemo({ volta, editar }: { volta: string; editar: boolean }) {
       inicial={inicial}
       editando={editar}
       onSalvar={async (c) => {
-        entrar(c);
+        entrar(c, true);
         navigate(volta, { replace: true });
         return null;
       }}

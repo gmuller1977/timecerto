@@ -6,6 +6,7 @@ import { initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
 import {
   JOGOS,
+  JOGO_PASSADO,
   TODOS_OS_JOGOS,
   passou,
   quandoCurto,
@@ -23,13 +24,16 @@ export function MeusJogosPage() {
   const { conta, pedidos, notasDadas, notasDoGrupo, seguindo, sair } = useRede();
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
+  // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
+  // entrou antes da correção ainda tem o pedido guardado)
   const meus = TODOS_OS_JOGOS.filter((j) => {
+    if (isCloudAvailable && j.id === JOGO_PASSADO.id) return false;
     const s = situacaoAtual(pedidos[j.id]);
     return s && s !== 'desistiu';
   });
   const proximos = meus.filter((j) => !passou(j)).sort((a, b) => a.quando.localeCompare(b.quando));
   const feitos = meus.filter((j) => passou(j) && situacaoAtual(pedidos[j.id]) === 'confirmada');
-  const avaliacoesRecebidas = notasDoGrupo.voce ? 1 : 0;
+  const avaliacoesRecebidas = notasDoGrupo.voce && !isCloudAvailable ? 1 : 0;
 
   return (
     <Pagina>
@@ -50,7 +54,7 @@ export function MeusJogosPage() {
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <Numero valor={String(feitos.length)} rotulo="jogos feitos" />
-            <Numero valor="100%" rotulo="presença" />
+            <Numero valor={feitos.length > 0 ? '100%' : '—'} rotulo="presença" />
             <Numero valor={avaliacoesRecebidas >= 3 ? '4,9' : '—'} rotulo="sua nota" />
           </div>
           <p className="mt-3 text-xs leading-relaxed text-ink-400">

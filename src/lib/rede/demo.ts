@@ -348,7 +348,8 @@ interface RedeState {
   regras: Record<string, RegrasDoJogo>;
   seguindo: string[];
   setFiltros: (f: Partial<Filtros>) => void;
-  entrar: (conta: ContaAtleta) => void;
+  /** `exemplo`: conta da demonstração, que já "jogou" um sábado */
+  entrar: (conta: ContaAtleta, exemplo?: boolean) => void;
   sair: () => void;
   setPedido: (jogoId: string, p: Pedido | null) => void;
   avaliarJogo: (jogoId: string, a: Avaliacao) => void;
@@ -373,15 +374,28 @@ export const useRede = create<RedeState>()(
     (set) => ({
       ...INICIAL,
       setFiltros: (f) => set((s) => ({ filtros: { ...s.filtros, ...f } })),
-      // A conta de exemplo já "jogou" um sábado, para a avaliação aparecer
-      entrar: (conta) =>
-        set((s) => ({
-          conta,
-          pedidos: {
-            ...s.pedidos,
-            [JOGO_PASSADO.id]: { situacao: 'confirmada', criadoEm: JOGO_PASSADO.quando, pago: true },
-          },
-        })),
+      // A conta de exemplo já "jogou" um sábado, para a avaliação aparecer.
+      // A conta de verdade começa zerada: nenhum jogo, pedido ou nota de
+      // exemplo (pedido do Guilherme, 22/12/2026). Editar o perfil não zera.
+      entrar: (conta, exemplo = false) =>
+        set((s) => {
+          if (exemplo)
+            return {
+              conta,
+              pedidos: {
+                ...s.pedidos,
+                [JOGO_PASSADO.id]: { situacao: 'confirmada', criadoEm: JOGO_PASSADO.quando, pago: true },
+              },
+            };
+          if (s.conta) {
+            const pedidos = { ...s.pedidos };
+            delete pedidos[JOGO_PASSADO.id];
+            const notasDadas = { ...s.notasDadas };
+            delete notasDadas[JOGO_PASSADO.id];
+            return { conta, pedidos, notasDadas };
+          }
+          return { conta, pedidos: {}, notasDadas: {}, notasDoGrupo: {}, seguindo: [] };
+        }),
       sair: () => set({ conta: null }),
       setPedido: (jogoId, p) =>
         set((s) => {
