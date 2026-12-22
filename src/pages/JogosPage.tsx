@@ -303,7 +303,6 @@ export function JogosPage() {
                   players={ativos}
                   status={statusDe.get(j.id)!}
                   destaque={j.id === proximo?.id}
-                  largo={!pro && j.id === proximo?.id}
                   onOpen={() => navigate(`/jogo/${j.id}`)}
                 />
               ))}
@@ -438,7 +437,6 @@ function CartaoJogo({
   players,
   status,
   destaque = false,
-  largo = false,
   onOpen,
 }: {
   jogo: Jogo;
@@ -446,8 +444,6 @@ function CartaoJogo({
   status: StatusDoJogo;
   /** O jogo que está nos links */
   destaque?: boolean;
-  /** O próximo dia ocupa a linha inteira no computador (análise de navegação, 11/12/2026) */
-  largo?: boolean;
   onOpen: () => void;
 }) {
   const dist = vagasDoJogo(jogo, players);
@@ -460,7 +456,6 @@ function CartaoJogo({
       className={cn(
         'flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left active:scale-[0.99]',
         destaque ? 'border-brand-500/40 bg-ink-900' : 'border-ink-800 bg-ink-900',
-        largo && 'lg:col-span-2',
       )}
     >
       {jogo.competicao ? (

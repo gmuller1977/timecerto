@@ -19,7 +19,11 @@ export function VagasDoJogo({ jogo, players, dist }: { jogo: Jogo; players: Play
   });
   const jogam = vao.length;
   const vagas = jogo.vagas;
-  const livres = dist.livres;
+  // Fase só dos mensalistas: a distribuição dá 0 livres para quem é de fora,
+  // mas as vagas existem; o cartão mostra as que sobram (22/12/2026)
+  const faseMensalistas =
+    !!jogo.promoverEm && !jogo.promovidoEm && new Date(jogo.promoverEm).getTime() > Date.now();
+  const livres = faseMensalistas && vagas != null ? Math.max(0, vagas - jogam) : dist.livres;
   const lotado = vagas != null && livres === 0;
   const ultima = livres === 1;
   const vazias = vagas != null ? Math.max(0, Math.min(livres ?? 0, MAX_BOLINHAS - Math.min(jogam, MAX_BOLINHAS))) : 0;

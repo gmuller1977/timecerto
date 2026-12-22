@@ -593,7 +593,7 @@ Mesma análise, aprovada pelo Guilherme ("pode seguir"). Só amador.
   formulário de pagamento). No computador (xl), cobranças à esquerda e mês,
   caixa, crédito, recebimentos e despesas à direita; no celular a ordem não
   mudou.
-- **Agenda no computador**: o próximo dia ocupa a linha inteira da grade.
+- **Agenda no computador**: ~~o próximo dia ocupa a linha inteira da grade~~ — desde 22/12/2026 todos os cartões têm o mesmo tamanho (pedido do Guilherme). Na fase só dos mensalistas o cartão mostra as vagas que sobram (antes dizia "Lista cheia").
 
 ### Navegação, onda 3 (11/12/2026) — exceção do vôlei, só amador
 
