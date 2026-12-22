@@ -1398,8 +1398,14 @@ quem marca para `/#/s/TOKEN` (`GuestScoutPage`), sem conta.
 
 ### Rede do jogo — demonstração (v2, 22/12/2026)
 
-Só na branch `v2`, com dados de exemplo (`lib/rede/demo.ts`, store
-`timecerto:rede-demo:v1`, nada vai ao banco). Fluxo do jogador desenhado com o
+Feita na branch `v2` e levada para a main em 22/12/2026 a pedido do Guilherme
+("pode levar tudo, daí vou testando"): em produção, `/` sem sessão abre a
+página inicial da rede (`InicioRedePage`), não mais a de vendas (`/conheca`
+segue). Ainda com dados de exemplo (`lib/rede/demo.ts`, store
+`timecerto:rede-demo:v1`, nada vai ao banco). Responsiva: página inicial,
+resultados (`/jogos`) e planos crescem até `max-w-6xl`; a página do jogo e a
+do plano têm coluna fixa com o botão no `lg` (`Pagina rodapeSoNoCelular`).
+Regra do Guilherme: não mexer no histórico do profissional. Fluxo do jogador desenhado com o
 Guilherme passo a passo: `/buscar` (e `/` sem sessão: a página inicial que explica o site, refeita em 22/12 a pedido do Guilherme), `/jogos` (resultados), `/j/:id`, `/j/:id/vaga`,
 `/j/:id/pagar`, `/j/:id/avaliar`, `/rede/entrar`, `/meus-jogos`,
 `/rede/organizador` (pedidos com nota, conferência do Pix, avaliação dos
