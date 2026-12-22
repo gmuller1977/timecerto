@@ -159,35 +159,37 @@ export function Folha({ aberta, onFechar, titulo, children, rodape }: {
   );
 }
 
-/**
- * Nome (apelido ou primeiro nome) de quem vai (pedido do Guilherme,
- * 22/12/2026; antes eram bolinhas com as iniciais). Quem é a própria conta
- * aparece em laranja.
- */
+/** Bolinhas de quem vai e das vagas livres, só com as iniciais: a página é
+ * pública e há menores nos grupos (Guilherme, 22/12/2026). */
 export function BolinhasDeVagas({ jogo, pedido, max = 16 }: { jogo: JogoAberto; pedido?: Pedido; max?: number }) {
   const conta = useRede((s) => s.conta);
   const s = situacaoAtual(pedido);
   const vou = s === 'reservada' || s === 'conferencia' || s === 'confirmada';
-  const nomes = [...jogo.confirmados, ...(vou && conta ? [conta.apelido || conta.nome.split(' ')[0]] : [])];
+  const nomes = [...jogo.confirmados, ...(vou && conta ? [conta.apelido || conta.nome] : [])];
   const mostrados = nomes.slice(0, max);
   const resto = nomes.length - mostrados.length;
-  if (nomes.length === 0) return <span className="text-xs text-ink-400">Ninguém confirmado ainda</span>;
+  const vazias = Math.max(0, Math.min(livres(jogo, pedido), max - mostrados.length));
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className="flex flex-wrap gap-1.5" aria-hidden>
       {mostrados.map((n, i) => (
         <span
           key={i}
           className={cn(
-            'max-w-full truncate rounded-full px-2.5 py-1 text-xs font-medium',
+            'flex size-7 items-center justify-center rounded-full text-[10px] font-bold',
             vou && i === nomes.length - 1 ? 'bg-brand-500 text-ink-950' : 'bg-ink-700 text-ink-100',
           )}
         >
-          {n}
+          {initials(n)}
         </span>
       ))}
       {resto > 0 && (
-        <span className="rounded-full bg-ink-800 px-2.5 py-1 text-xs font-semibold text-ink-300">+{resto}</span>
+        <span className="flex size-7 items-center justify-center rounded-full bg-ink-800 text-[10px] font-bold text-ink-300">
+          +{resto}
+        </span>
       )}
+      {Array.from({ length: vazias }, (_, i) => (
+        <span key={`v${i}`} className="size-7 rounded-full border border-dashed border-ink-500" />
+      ))}
     </span>
   );
 }
