@@ -12,7 +12,8 @@ export interface DadosDaRede {
   piso: 'quadra' | 'praia';
   publico: 'misto' | 'masculino' | 'feminino';
   formato: '6x6' | '4x4' | '2x2';
-  vagas: number;
+  /** null = sem limite (lista aberta sem vagas, migração 081) */
+  vagas: number | null;
   entrada: 'direta' | 'aprovacao';
   prazo_min: number;
 }

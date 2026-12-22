@@ -168,7 +168,7 @@ export function BolinhasDeVagas({ jogo, pedido, max = 16 }: { jogo: JogoAberto; 
   const nomes = [...jogo.confirmados, ...(vou && conta ? [conta.apelido || conta.nome] : [])];
   const mostrados = nomes.slice(0, max);
   const resto = nomes.length - mostrados.length;
-  const vazias = Math.max(0, Math.min(livres(jogo, pedido), max - mostrados.length));
+  const vazias = jogo.semLimite ? 0 : Math.max(0, Math.min(livres(jogo, pedido), max - mostrados.length));
   return (
     <span className="flex flex-wrap gap-1.5" aria-hidden>
       {mostrados.map((n, i) => (
@@ -196,6 +196,7 @@ export function BolinhasDeVagas({ jogo, pedido, max = 16 }: { jogo: JogoAberto; 
 
 export function TextoDeVagas({ jogo, pedido }: { jogo: JogoAberto; pedido?: Pedido }) {
   const l = livres(jogo, pedido);
+  if (jogo.semLimite) return <span className="flex items-center gap-1 text-xs font-semibold text-brand-300">Vagas abertas</span>;
   return (
     <span
       className={cn(
@@ -264,7 +265,7 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
           <TextoDeVagas jogo={jogo} pedido={pedido} />
           <span className="flex items-center gap-1 text-xs text-ink-400">
             <Users size={12} aria-hidden />
-            <strong className="text-ink-100">{ocupadas(jogo, pedido)}</strong>/{jogo.vagas}
+            <strong className="text-ink-100">{ocupadas(jogo, pedido)}</strong>{jogo.semLimite ? ' vão' : `/${jogo.vagas}`}
           </span>
         </span>
         <span className="mt-2 block">

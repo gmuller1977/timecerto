@@ -12,12 +12,16 @@ export function CamposDaRede({
   muda,
   vagasDoJogo,
   confirmados,
+  semLimite = false,
 }: {
   valor: DadosDaRede;
   muda: (p: Partial<DadosDaRede>) => void;
   vagasDoJogo: number | null;
   confirmados?: number;
+  /** Lista aberta: sem vagas para quem é de fora também (pedido do Guilherme, 22/12/2026) */
+  semLimite?: boolean;
 }) {
+  const n = l.vagas ?? 4;
   return (
     <>
       <label className="mt-4 block text-sm font-medium text-ink-200">
@@ -40,20 +44,26 @@ export function CamposDaRede({
         />
       </label>
 
+      {semLimite ? (
+        <p className="mt-4 text-xs leading-relaxed text-ink-400">
+          Lista aberta: quem vem pelo site entra sem limite de vagas, pela ordem do pedido.
+        </p>
+      ) : (
+      <>
       <p className="mt-4 text-sm font-medium text-ink-200">Vagas para quem é de fora</p>
       <div className="mt-1 flex items-center gap-3">
         <button
           type="button"
-          onClick={() => muda({ vagas: Math.max(1, l.vagas - 1) })}
+          onClick={() => muda({ vagas: Math.max(1, n - 1) })}
           className="size-11 rounded-xl border border-ink-700 text-xl text-ink-100 active:scale-[0.98]"
           aria-label="Menos uma vaga"
         >
           −
         </button>
-        <span className="min-w-10 text-center text-xl font-bold text-ink-50">{l.vagas}</span>
+        <span className="min-w-10 text-center text-xl font-bold text-ink-50">{n}</span>
         <button
           type="button"
-          onClick={() => muda({ vagas: Math.min(100, l.vagas + 1) })}
+          onClick={() => muda({ vagas: Math.min(100, n + 1) })}
           className="size-11 rounded-xl border border-ink-700 text-xl text-ink-100 active:scale-[0.98]"
           aria-label="Mais uma vaga"
         >
@@ -65,6 +75,8 @@ export function CamposDaRede({
           O site nunca mostra mais vagas do que as que sobram no jogo{confirmados != null ? ` (${Math.max(0, vagasDoJogo - confirmados)} agora)` : ''}.
         </p>
       ) : null}
+      </>
+      )}
 
       <p className="mt-4 text-sm font-medium text-ink-200">Nível do jogo</p>
       <div className="mt-1 flex flex-wrap gap-2">

@@ -179,7 +179,7 @@ export async function gerarImagemDoJogo(j: DivulgacaoDoJogo, livres: number | nu
   }
 
   // Cartão de baixo: valor e vagas
-  const cy = H - 330;
+  const cy = H - 340;
   retangulo(ctx, PAD, cy, W - PAD * 2, 180, 36);
   ctx.fillStyle = COR.cartao;
   ctx.fill();
@@ -225,16 +225,15 @@ export async function gerarImagemDoJogo(j: DivulgacaoDoJogo, livres: number | nu
   ctx.textAlign = 'left';
 
   // Rodapé
+  // Duas linhas: o endereço comprido não passa por cima do texto
   ctx.fillStyle = COR.marca;
-  ctx.fillRect(0, H - 110, W, 110);
+  ctx.fillRect(0, H - 130, W, 130);
   ctx.fillStyle = COR.fundo;
-  ctx.font = fonte(800, 38);
   ctx.textBaseline = 'middle';
-  ctx.fillText('Quero jogar: inscreva-se em', PAD, H - 55);
-  ctx.textAlign = 'right';
-  ctx.font = fonte(800, 34);
-  ctx.fillText(location.host || 'timecerto-theta.vercel.app', W - PAD, H - 55);
-  ctx.textAlign = 'left';
+  ctx.font = fonte(600, 30);
+  ctx.fillText('Quero jogar? Inscreva-se em', PAD, H - 90);
+  ctx.font = fonte(800, 42);
+  ctx.fillText(caber(ctx, location.host || 'timecerto-theta.vercel.app', W - PAD * 2), PAD, H - 44);
   ctx.textBaseline = 'alphabetic';
 
   return new Promise((ok, erro) =>

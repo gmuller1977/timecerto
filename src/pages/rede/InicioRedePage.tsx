@@ -354,7 +354,7 @@ function Secao({ sobretitulo, titulo, acao, children }: {
 function MiniCartao({ jogo }: { jogo: JogoAberto }) {
   const pedido = useRede((s) => s.pedidos[jogo.id]);
   const l = livres(jogo, pedido);
-  const pct = Math.round(((jogo.vagas - l) / jogo.vagas) * 100);
+  const pct = jogo.semLimite ? 0 : Math.round(((jogo.vagas - l) / jogo.vagas) * 100);
   return (
     <Link
       to={`/j/${jogo.id}`}
@@ -386,10 +386,10 @@ function MiniCartao({ jogo }: { jogo: JogoAberto }) {
         </span>
         <span className="mt-2.5 flex items-center justify-between text-xs">
           <span className={cn('font-semibold', l === 1 ? 'text-amber-300' : 'text-brand-300')}>
-            {l === 1 ? 'Última vaga' : `${l} vagas`}
+            {jogo.semLimite ? 'Vagas abertas' : l === 1 ? 'Última vaga' : `${l} vagas`}
           </span>
           <span className="text-ink-400">
-            {jogo.vagas - l}/{jogo.vagas}
+            {jogo.semLimite ? `${jogo.confirmados.length} vão` : `${jogo.vagas - l}/${jogo.vagas}`}
           </span>
         </span>
         <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-ink-800">

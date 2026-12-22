@@ -111,7 +111,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
     const url = window.location.href;
     setGerando(true);
     try {
-      const r = await compartilharImagemDoJogo(jogo, l, url);
+      const r = await compartilharImagemDoJogo(jogo, jogo.semLimite ? null : l, url);
       if (r === 'baixou') {
         await navigator.clipboard?.writeText(url).catch(() => {});
         setCopiado(true);
@@ -388,7 +388,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           <div className="flex items-center justify-between gap-2">
             <p className="font-semibold text-ink-50">Quem vai</p>
             <p className="text-sm text-ink-400">
-              <strong className="text-ink-100">{ocupadas(jogo, pedido)}</strong> de {jogo.vagas} confirmados
+              <strong className="text-ink-100">{ocupadas(jogo, pedido)}</strong>{jogo.semLimite ? ' confirmados · sem limite de vagas' : ` de ${jogo.vagas} confirmados`}
             </p>
           </div>
           <div className="mt-3">

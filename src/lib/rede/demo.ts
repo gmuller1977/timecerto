@@ -59,6 +59,8 @@ export interface JogoAberto {
   listaFechada?: boolean;
   /** 080: jogo avulso: o valor vale para todos, mensalista também */
   avulso?: boolean;
+  /** 081: lista aberta sem vagas: o site mostra "Vagas abertas" */
+  semLimite?: boolean;
 }
 
 // ---------------------------------------------------------------------------

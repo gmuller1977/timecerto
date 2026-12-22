@@ -108,7 +108,8 @@ export function FormJogo({
       setError(conf.erro);
       return { ok: false };
     }
-    return { ok: true, campos: { redePendente: { ...conf.dados, aberto: true } } };
+    // Lista aberta não tem vagas, nem para quem vem pelo site (081)
+    return { ok: true, campos: { redePendente: { ...conf.dados, aberto: true, vagas: semVagas ? null : (conf.dados.vagas ?? 4) } } };
   }
   const vagasPadrao = (sp: SportId) => String(SPORTS[sp].defaultTeamSize * settings.numberOfTeams);
   const [sport, setSport] = useState<SportId>(jogo?.sport ?? (pro ? 'volei' : sportDoApp));
@@ -624,6 +625,7 @@ export function FormJogo({
                 valor={rede}
                 muda={(p) => setRede((x) => ({ ...x, ...p }))}
                 vagasDoJogo={!semVagas && vagas.trim() ? Number(vagas) : null}
+                semLimite={semVagas}
               />
             </div>
           )}
