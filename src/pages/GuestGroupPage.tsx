@@ -29,7 +29,8 @@ import {
 } from '@/lib/cloud';
 import { distribuirVagas, type Situacao } from '@/lib/vagas';
 import { nomesParecidos, normalizar } from '@/lib/juntar';
-import { iconeDoTipo, textoDaLista } from '@/lib/listaDoJogo';
+import { iconeDoTipo, type DadosDaLista } from '@/lib/listaDoJogo';
+import { compartilharImagemDaLista, prepararImagemDaLista } from '@/lib/imagemDaLista';
 import { diaDaPromocao, faseDoJogo } from '@/lib/promocao';
 import { mensagemDaMensalidade, mensagemDoDia, pixCopiaECola } from '@/lib/financeiro';
 import { formatBRL } from '@/lib/utils';
@@ -343,8 +344,8 @@ export function GuestGroupPage() {
   const porChegada = (a: (typeof data.players)[number], b: (typeof data.players)[number]) =>
     (a.answeredAt ?? '').localeCompare(b.answeredAt ?? '');
   const tipoDe = (id: string) => sit(id)?.tipo;
-  const listaParaOGrupo = event
-    ? textoDaLista({
+  const listaParaOGrupo: DadosDaLista | null = event
+    ? {
         grupo: data.group.name,
         inicio: new Date(event.startsAt),
         local: event.location,
@@ -366,8 +367,8 @@ export function GuestGroupPage() {
         livres: dist.livres,
         fechada,
         link: `${location.origin}${location.pathname}#/${viaConvidados ? 'v' : 'c'}/${code.toUpperCase()}`,
-      })
-    : '';
+      }
+    : null;
 
   // No link de convidados, "eu" só pode ser um convidado; no do jogo, qualquer um
   const mine = data.players.find((p) => p.id === me && (!viaConvidados || p.kind === 'convidado'));
@@ -881,13 +882,7 @@ export function GuestGroupPage() {
                         ? 'Mande a lista atualizada no grupo, para todo mundo saber que abriu vaga.'
                         : 'Agora mande a lista atualizada no grupo, para todo mundo ver quem vai.'}
                     </p>
-                    <button
-                      onClick={() => abrirWhatsappComTexto(listaParaOGrupo)}
-                      className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-sm font-semibold text-ink-950 active:scale-[0.99]"
-                    >
-                      Mandar a lista atualizada no grupo
-                    </button>
-                    <OutroWhatsapp texto={listaParaOGrupo} />
+                    <ListaEmImagem dados={listaParaOGrupo} />
                   </div>
                 )}
                 <AvisoDoAtleta code={code} playerId={mine.id} />
@@ -2065,5 +2060,37 @@ export function Frame({ children }: { children: React.ReactNode }) {
       </p>
       {children}
     </div>
+  );
+}
+
+/**
+ * A lista atualizada vai como IMAGEM (pedido do Guilherme, 22/12/2026): no
+ * grupo ninguém edita a lista e manda de volta. O link vai na legenda.
+ */
+function ListaEmImagem({ dados }: { dados: DadosDaLista }) {
+  const [busy, setBusy] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => prepararImagemDaLista(), []);
+  return (
+    <>
+      <button
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setAviso(null);
+          try {
+            const r = await compartilharImagemDaLista(dados);
+            if (r === 'baixou') setAviso('A imagem da lista foi baixada. Anexe no grupo do WhatsApp.');
+          } catch (e) {
+            setAviso((e as Error).message || 'Não deu para gerar a imagem.');
+          }
+          setBusy(false);
+        }}
+        className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-sm font-semibold text-ink-950 active:scale-[0.99] disabled:opacity-60"
+      >
+        {busy ? 'Gerando a imagem…' : 'Mandar a lista atualizada no grupo'}
+      </button>
+      {aviso && <p className="mt-2 text-xs text-brand-100/80">{aviso}</p>}
+    </>
   );
 }

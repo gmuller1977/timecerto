@@ -2,14 +2,15 @@ import { cn } from '@/lib/utils';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellOff, BellRing, ChevronDown, ChevronRight, Send, Lock, LockOpen, MessageCircle, RefreshCw, SkipForward } from 'lucide-react';
+import { Bell, BellOff, BellRing, ChevronDown, ChevronRight, Send, Lock, LockOpen, MessageCircle, RefreshCw, SkipForward, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/store/useAuth';
 import { useJogoStore } from '@/store/useJogoStore';
 import { useAppStore } from '@/store/useAppStore';
 import { vagasDoJogo } from '@/lib/vagas';
 import { haQuantoChamado } from '@/lib/jogo';
-import { textoDaLista } from '@/lib/listaDoJogo';
+import type { DadosDaLista } from '@/lib/listaDoJogo';
+import { compartilharImagemDaLista, prepararImagemDaLista } from '@/lib/imagemDaLista';
 import { nomeDeExibicao } from '@/lib/nome';
 import {
   createGroup,
@@ -121,7 +122,7 @@ export async function prepararEnvioDaConvocacao(): Promise<((jogo: Jogo, convoca
   return (jogo, convocados) => shareOnWhatsApp(textoDaConvocacao(jogo, convocados, g));
 }
 
-function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup, pro = false): string {
+function dadosDaLista(jogo: Jogo, players: Player[], group: CloudGroup, pro = false): DadosDaLista {
   const dist = vagasDoJogo(jogo, players);
   const tipo = (p: Player) => dist.situacao.get(p.id)?.tipo;
   const seq = new Map(jogo.confirmations.map((c) => [c.playerId, c.seq]));
@@ -131,7 +132,12 @@ function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup, pro = fal
     return s && 'posicao' in s ? s.posicao : 0;
   };
   const ativos = players.filter((p) => !p.pending);
-  return textoDaLista({
+  // Fase só dos mensalistas: a distribuição dá 0 livres para quem é de fora,
+  // mas as vagas existem (o mesmo do cartão da Agenda, 22/12/2026)
+  const faseMensalistas =
+    !!jogo.promoverEm && !jogo.promovidoEm && new Date(jogo.promoverEm).getTime() > Date.now();
+  const confirmados = ativos.filter((p) => tipo(p) === 'confirmado' || tipo(p) === 'vaga').length;
+  return {
     grupo: group.name,
     inicio: new Date(`${jogo.date}T${jogo.time}`),
     local: jogo.place,
@@ -153,10 +159,54 @@ function listaDoJogo(jogo: Jogo, players: Player[], group: CloudGroup, pro = fal
         .sort((a, b) => posicao(a) - posicao(b))
         .map((p) => ({ nome: nomeDeExibicao(p), convidado: p.kind === 'convidado' })),
     ],
-    livres: dist.livres,
+    livres: faseMensalistas && jogo.vagas != null ? Math.max(0, jogo.vagas - confirmados) : dist.livres,
     fechada: Boolean(jogo.listaFechada),
     link: linkDoJogo(jogo, group, pro),
-  });
+  };
+}
+
+/**
+ * "Compartilhar a lista" manda uma IMAGEM, não texto (pedido do Guilherme,
+ * 22/12/2026: ninguém edita a lista e manda de volta). O link vai na legenda.
+ */
+function BotaoDaListaEmImagem({
+  dados,
+  rotulo = 'Compartilhar a lista',
+  variant,
+  className,
+}: {
+  dados: () => DadosDaLista;
+  rotulo?: string;
+  variant?: 'primary' | 'secondary';
+  className?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => prepararImagemDaLista(), []);
+  return (
+    <>
+      <Button
+        variant={variant}
+        className={className}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setAviso(null);
+          try {
+            const r = await compartilharImagemDaLista(dados());
+            if (r === 'baixou') setAviso('A imagem da lista foi baixada. Anexe no WhatsApp ou nas redes.');
+          } catch (e) {
+            setAviso((e as Error).message || 'Não deu para gerar a imagem.');
+          }
+          setBusy(false);
+        }}
+      >
+        <ImageIcon size={17} />
+        {busy ? 'Gerando a imagem…' : rotulo}
+      </Button>
+      {aviso && <p className="mt-2 text-xs text-ink-300">{aviso}</p>}
+    </>
+  );
 }
 
 function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
@@ -373,19 +423,21 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
                   um botão só. Lista vazia: "Convidar para o jogo" com o convite; com alguém
                   confirmado: "Compartilhar a lista", o texto da lista (já traz o link) */}
               {!pro ? (
+              alguemNaLista ? (
+                <BotaoDaListaEmImagem className="mt-2 w-full" dados={() => dadosDaLista(jogo, players, group)} />
+              ) : (
               <Button
                 className="mt-2 w-full"
                 onClick={() =>
                   convidar(
-                    alguemNaLista
-                      ? listaDoJogo(jogo, players, group)
-                      : `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
+                    `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
                   )
                 }
               >
                 <MessageCircle size={17} />
-                {alguemNaLista ? 'Compartilhar a lista' : 'Convidar para o jogo'}
+                Convidar para o jogo
               </Button>
+              )
               ) : (
               <div className="md:grid md:grid-cols-2 md:gap-2">
               <Button
@@ -407,14 +459,12 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               {/* Convocação (11/12/2026, pedido do Guilherme): o técnico já escolheu quem
                   vai, então não há lista aberta para mandar no grupo. No convite, sim */}
               {!convocacao && (
-              <Button
+              <BotaoDaListaEmImagem
                 variant="secondary"
                 className="mt-2 w-full"
-                onClick={() => shareOnWhatsApp(listaDoJogo(jogo, players, group, pro))}
-              >
-                <MessageCircle size={17} />
-                Mandar a lista no grupo
-              </Button>
+                rotulo="Mandar a lista no grupo"
+                dados={() => dadosDaLista(jogo, players, group, pro)}
+              />
               )}
               </div>
               )}
@@ -651,9 +701,6 @@ export function CompartilharALista({ jogo }: { jogo: Jogo }) {
   const alguemNaLista = jogo.confirmations.some((c) => c.status === 'confirmado' || c.status === 'espera' || c.status === 'chamado');
   if (!group || !alguemNaLista) return null;
   return (
-    <Button className="mt-3 w-full" onClick={() => shareOnWhatsApp(listaDoJogo(jogo, players, group))}>
-      <MessageCircle size={17} />
-      Compartilhar a lista
-    </Button>
+    <BotaoDaListaEmImagem className="mt-3 w-full" dados={() => dadosDaLista(jogo, players, group)} />
   );
 }

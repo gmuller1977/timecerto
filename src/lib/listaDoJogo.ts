@@ -38,7 +38,7 @@ export function quandoDoJogo(inicio: Date): string {
   return `${DIAS[inicio.getDay()]}, ${p(inicio.getDate())}/${p(inicio.getMonth() + 1)} às ${p(inicio.getHours())}:${p(inicio.getMinutes())}`;
 }
 
-export function textoDaLista(p: {
+export interface DadosDaLista {
   grupo: string;
   inicio: Date;
   local?: string | null;
@@ -54,7 +54,9 @@ export function textoDaLista(p: {
   /** Lista fechada: só resta a lista de espera */
   fechada: boolean;
   link?: string;
-}): string {
+}
+
+export function textoDaLista(p: DadosDaLista): string {
   const numerada = (nomes: string[]) => nomes.map((n, i) => `${i + 1}. ${n}`).join('\n');
   const partes = [
     `⚡ ${p.grupo} · ${quandoDoJogo(p.inicio)}${nomeDoLocal(p.local) ? ` · ${nomeDoLocal(p.local)}` : ''}`,
