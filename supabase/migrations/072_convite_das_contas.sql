@@ -80,7 +80,9 @@ begin
              order by lower(coalesce(nullif(p.nickname, ''), p.name)))
         from public.players p
        where p.group_id = g.id and p.active and not p.pending and p.deleted_at is null
-         and not coalesce(p.added_via_link, false) and p.user_id is null), '[]'::jsonb));
+         -- Quem veio pelos links do WhatsApp (added_via_link) também é do grupo.
+         -- O cadastro criado pelo site já nasce com conta, e sai pelo user_id
+         and p.user_id is null), '[]'::jsonb));
 end;
 $$;
 revoke execute on function public.rede_grupo_das_contas(text) from public, anon;
