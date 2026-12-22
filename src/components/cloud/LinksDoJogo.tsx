@@ -27,7 +27,9 @@ import {
 } from '@/lib/cloud';
 import { explain } from '@/components/cloud/partes';
 import { NOME_DA_COMPETICAO, type Jogo, type Player } from '@/types';
-import { linhasDoLocal } from '@/lib/mapa';
+import { linhasDoLocal, nomeDoLocal } from '@/lib/mapa';
+import { cidadeDoLocal } from '@/lib/redeDoJogo';
+import { compartilharImagemDoJogo, prepararImagemDoJogo } from '@/lib/rede/imagemDoJogo';
 import { linhasDasOpcoes } from '@/lib/tipoDoJogo';
 
 const fmtData = (jogo: Jogo) =>
@@ -203,6 +205,73 @@ function BotaoDaListaEmImagem({
       >
         <ImageIcon size={17} />
         {busy ? 'Gerando a imagem…' : rotulo}
+      </Button>
+      {aviso && <p className="mt-2 text-xs text-ink-300">{aviso}</p>}
+    </>
+  );
+}
+
+/**
+ * "Convidar para o jogo" no amador manda a IMAGEM de divulgação (pedido do
+ * Guilherme, 22/12/2026), a mesma do site, com o convite e o link na legenda.
+ * Sem o compartilhar de arquivo (computador), baixa a imagem e abre o
+ * WhatsApp com o texto, para anexar.
+ */
+function BotaoDeDivulgacao({
+  jogo,
+  group,
+  livres,
+  legenda,
+  onEnviado,
+}: {
+  jogo: Jogo;
+  group: CloudGroup;
+  livres: number | null;
+  legenda: string;
+  onEnviado: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => prepararImagemDoJogo(), []);
+  const promover = jogo.promoverEm && !jogo.promovidoEm && new Date(jogo.promoverEm).getTime() > Date.now();
+  return (
+    <>
+      <Button
+        className="mt-2 w-full"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setAviso(null);
+          try {
+            const r = await compartilharImagemDoJogo(
+              {
+                titulo: group.name,
+                grupo: group.name,
+                quando: new Date(`${jogo.date}T${jogo.time}`).toISOString(),
+                local: nomeDoLocal(jogo.place),
+                cidade: cidadeDoLocal(jogo.place ?? undefined) || undefined,
+                valorCents: jogo.cobraDiaria === false ? 0 : (jogo.valorCents ?? 0),
+                avulso: jogo.avulso,
+                convidadosEntramEm: promover ? jogo.promoverEm : null,
+                vagas: jogo.vagas,
+              },
+              livres,
+              groupLink(group.code),
+              { legenda, doApp: true },
+            );
+            if (r === 'baixou') {
+              setAviso('A imagem foi baixada. Anexe na conversa do WhatsApp que abriu.');
+              shareOnWhatsApp(legenda);
+            }
+            if (r !== 'cancelou') onEnviado();
+          } catch (e) {
+            setAviso((e as Error).message || 'Não deu para gerar a imagem.');
+          }
+          setBusy(false);
+        }}
+      >
+        <ImageIcon size={17} />
+        {busy ? 'Gerando a imagem…' : 'Convidar para o jogo'}
       </Button>
       {aviso && <p className="mt-2 text-xs text-ink-300">{aviso}</p>}
     </>
@@ -426,17 +495,13 @@ function ComGrupo({ jogo, proximo }: { jogo: Jogo; proximo: Jogo | null }) {
               alguemNaLista ? (
                 <BotaoDaListaEmImagem className="mt-2 w-full" dados={() => dadosDaLista(jogo, players, group)} />
               ) : (
-              <Button
-                className="mt-2 w-full"
-                onClick={() =>
-                  convidar(
-                    `⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`,
-                  )
-                }
-              >
-                <MessageCircle size={17} />
-                Convidar para o jogo
-              </Button>
+              <BotaoDeDivulgacao
+                jogo={jogo}
+                group={group}
+                livres={dadosDaLista(jogo, players, group).livres}
+                legenda={`⚡ *${group.name}*\n${detalhes}\n\n✅ *Mensalista:* procure seu nome e confirme presença.\n📝 *Convidado:* coloque seu nome na lista de espera.\n\n👉 ${groupLink(group.code)}`}
+                onEnviado={() => group && sincronizar(group).catch((e) => setError(explain(e)))}
+              />
               )
               ) : (
               <div className="md:grid md:grid-cols-2 md:gap-2">

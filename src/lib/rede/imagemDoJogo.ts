@@ -55,7 +55,27 @@ function chip(ctx: CanvasRenderingContext2D, x: number, y: number, t: string, de
   return w;
 }
 
-export async function gerarImagemDoJogo(j: JogoAberto, livres: number): Promise<Blob> {
+/**
+ * O que a imagem precisa. O site manda o jogo inteiro; o app (Convite do
+ * jogo, pedido do Guilherme em 22/12/2026) manda o que o jogo tem, sem os
+ * dados da busca. `vagas` nulo = sem limite.
+ */
+export type DivulgacaoDoJogo = Pick<JogoAberto, 'titulo' | 'grupo' | 'quando' | 'local' | 'valorCents'> &
+  Partial<
+    Pick<
+      JogoAberto,
+      'duracaoMin' | 'bairro' | 'cidade' | 'uf' | 'piso' | 'publico' | 'formato' | 'nivel' | 'avulso' | 'convidadosEntramEm'
+    >
+  > & { vagas: number | null };
+
+export interface OpcoesDaDivulgacao {
+  /** Texto que acompanha a imagem (o link vai nele) */
+  legenda?: string;
+  /** Do app: as vagas são do jogo, não "para quem é de fora" */
+  doApp?: boolean;
+}
+
+export async function gerarImagemDoJogo(j: DivulgacaoDoJogo, livres: number | null, o: OpcoesDaDivulgacao = {}): Promise<Blob> {
   prepararImagemDoJogo();
   const img = await logo!;
   const canvas = document.createElement('canvas');
@@ -147,7 +167,7 @@ export async function gerarImagemDoJogo(j: JogoAberto, livres: number): Promise<
   // Chips: piso, público, formato, nível
   y += 50;
   let x = PAD;
-  for (const t of [PISO[j.piso], PUBLICO[j.publico], j.formato, `Nível ${NIVEIS[j.nivel].nome}`]) {
+  for (const t of [j.piso && PISO[j.piso], j.publico && PUBLICO[j.publico], j.formato, j.nivel != null && `Nível ${NIVEIS[j.nivel].nome}`]) {
     if (!t) continue;
     ctx.font = fonte(700, 30);
     const w = ctx.measureText(t).width + 44;
@@ -176,7 +196,9 @@ export async function gerarImagemDoJogo(j: JogoAberto, livres: number): Promise<
   const espera = j.convidadosEntramEm && new Date(j.convidadosEntramEm).getTime() > Date.now();
   const textoVagas = espera
     ? 'Lista de espera'
-    : livres === 0
+    : livres == null
+      ? 'Vagas abertas'
+      : livres === 0
       ? 'Lotado'
       : livres === 1
         ? 'Última vaga'
@@ -188,7 +210,15 @@ export async function gerarImagemDoJogo(j: JogoAberto, livres: number): Promise<
   ctx.fillStyle = COR.suave;
   ctx.font = fonte(500, 30);
   ctx.fillText(
-    espera ? 'convidados entram depois' : livres === 0 ? 'entre na fila' : `de ${j.vagas} para quem é de fora`,
+    espera
+      ? 'convidados entram depois'
+      : livres == null
+        ? 'sem limite de vagas'
+        : livres === 0
+          ? 'entre na fila'
+          : o.doApp
+            ? `de ${j.vagas} vagas`
+            : `de ${j.vagas} para quem é de fora`,
     W - PAD - 44,
     cy + 136,
   );
@@ -214,11 +244,12 @@ export async function gerarImagemDoJogo(j: JogoAberto, livres: number): Promise<
 
 /** Gera e abre o compartilhar do aparelho com o link na legenda; senão, baixa */
 export async function compartilharImagemDoJogo(
-  j: JogoAberto,
-  livres: number,
+  j: DivulgacaoDoJogo,
+  livres: number | null,
   url: string,
+  o: OpcoesDaDivulgacao = {},
 ): Promise<'compartilhou' | 'baixou' | 'cancelou'> {
-  const blob = await gerarImagemDoJogo(j, livres);
+  const blob = await gerarImagemDoJogo(j, livres, o);
   const d = new Date(j.quando);
   const nome = `jogo-${j.titulo
     .normalize('NFD')
@@ -228,7 +259,7 @@ export async function compartilharImagemDoJogo(
   const arquivo = new File([blob], nome, { type: 'image/png' });
   if (navigator.canShare?.({ files: [arquivo] })) {
     try {
-      await navigator.share({ files: [arquivo], text: `${j.titulo}: inscreva-se no link ${url}` });
+      await navigator.share({ files: [arquivo], text: o.legenda ?? `${j.titulo}: inscreva-se no link ${url}` });
       return 'compartilhou';
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelou';
