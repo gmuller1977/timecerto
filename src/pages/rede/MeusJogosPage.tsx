@@ -1,4 +1,5 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { isCloudAvailable } from '@/lib/sessao';
 import { Heart, LogOut, Star } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { initials } from '@/lib/utils';
@@ -153,9 +154,22 @@ export function MeusJogosPage() {
           </span>
         </Link>
 
+        <Link
+          to="/rede/entrar?editar=1&volta=/meus-jogos"
+          className="mt-6 flex h-12 w-full items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100"
+        >
+          Editar meu perfil
+        </Link>
+
         <button
-          onClick={() => {
+          onClick={async () => {
             sair();
+            // Conta única: sair aqui sai também do app do organizador. O
+            // cliente do Supabase vem sob demanda, fora do pacote da rede
+            if (isCloudAvailable) {
+              const { useAuth } = await import('@/store/useAuth');
+              await useAuth.getState().signOut();
+            }
             navigate('/buscar');
           }}
           className="mt-6 flex w-full items-center justify-center gap-2 py-3 text-sm text-ink-400"

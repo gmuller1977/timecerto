@@ -1405,7 +1405,20 @@ segue). Ainda com dados de exemplo (`lib/rede/demo.ts`, store
 `timecerto:rede-demo:v1`, nada vai ao banco). Responsiva: página inicial,
 resultados (`/jogos`) e planos crescem até `max-w-6xl`; a página do jogo e a
 do plano têm coluna fixa com o botão no `lg` (`Pagina rodapeSoNoCelular`).
-Regra do Guilherme: não mexer no histórico do profissional. Fluxo do jogador desenhado com o
+Regra do Guilherme: não mexer no histórico do profissional.
+**O site abre na página da rede mesmo com conta** (pedido do Guilherme,
+22/12/2026): `main.tsx` manda o endereço sem `#/…` para `#/buscar`, menos no
+app instalado (`display-mode: standalone`), que segue abrindo nos grupos; com
+sessão salva o topo mostra "Meus grupos" (`/modo`).
+**Login do atleta de verdade** (22/12/2026, migração 065, tabela `atletas`):
+`/rede/entrar` usa o mesmo login Google do administrador (conta única) e, na
+primeira vez, a ficha (nome, apelido, WhatsApp, nascimento, responsável e
+aceite se menor — conferido num gatilho —, posição, nível, quadra/areia).
+RLS: só a própria conta lê, grava e apaga a dela; organizador ainda não lê.
+`lib/rede/fichaNuvem.ts`; a página é um pedaço à parte (traz o Supabase).
+Sem a 065, a ficha fica só no aparelho. Sem nuvem (local), a demonstração de
+antes. Sair em "Meus jogos" sai da conta inteira. Jogos e pedidos seguem de
+exemplo. Fluxo do jogador desenhado com o
 Guilherme passo a passo: `/buscar` (e `/` sem sessão: a página inicial que explica o site, refeita em 22/12 a pedido do Guilherme), `/jogos` (resultados), `/j/:id`, `/j/:id/vaga`,
 `/j/:id/pagar`, `/j/:id/avaliar`, `/rede/entrar`, `/meus-jogos`,
 `/rede/organizador` (pedidos com nota, conferência do Pix, avaliação dos

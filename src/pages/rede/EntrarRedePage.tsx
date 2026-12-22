@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail } from 'lucide-react';
+import { Loader2, Mail } from 'lucide-react';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { useAuth } from '@/store/useAuth';
+import { lerMinhaFicha, salvarMinhaFicha } from '@/lib/rede/fichaNuvem';
 import { Button } from '@/components/ui/Button';
 import { StarRating } from '@/components/ui/StarRating';
 import type { SkillLevel } from '@/types';
@@ -8,18 +11,162 @@ import { POSICOES, PISO, idade, useRede, type ContaAtleta, type Piso } from '@/l
 import { Chip, Pagina, TopoDaRede } from '@/components/rede/Rede';
 
 /**
- * Entrar na rede como atleta (v2, demonstração): Google ou e-mail com código
- * de 6 números, sem senha; na primeira vez, o perfil de atleta. Uma conta só
- * para todo mundo — vira administrador quem cria um grupo (decisão do
- * Guilherme, 22/12/2026).
+ * Entrar na rede como atleta. Uma conta só para todo mundo — vira
+ * administrador quem cria um grupo (decisão do Guilherme, 22/12/2026).
+ *
+ * Com a nuvem (produção): login Google de verdade, o mesmo do administrador,
+ * e a ficha de atleta na tabela `atletas` (migração 065). Na primeira vez, a
+ * ficha; nas outras, só lê e segue. `?editar=1` abre a ficha para mudar.
+ *
+ * Sem a nuvem (versão local): a demonstração de antes, com conta de exemplo.
  */
 export function EntrarRedePage() {
   const [params] = useSearchParams();
   const volta = params.get('volta') || '/meus-jogos';
+  const editar = params.get('editar') === '1';
+  return isSupabaseConfigured ? <EntrarComConta volta={volta} editar={editar} /> : <EntrarDemo volta={volta} editar={editar} />;
+}
+
+function vazia(email: string, nome = ''): ContaAtleta {
+  return { email, nome, apelido: '', whatsapp: '', nascimento: '', posicao: '', nivel: 3, pisos: ['quadra'] };
+}
+
+function EntrarDemo({ volta, editar }: { volta: string; editar: boolean }) {
+  const navigate = useNavigate();
   const conta = useRede((s) => s.conta);
+  const entrar = useRede((s) => s.entrar);
   const [email, setEmail] = useState<string | null>(null);
-  if (conta) return <Navigate to={volta} replace />;
-  return email ? <Perfil email={email} volta={volta} /> : <Entrar onEntrou={setEmail} volta={volta} />;
+  if (conta && !editar) return <Navigate to={volta} replace />;
+  const inicial = editar && conta ? conta : email ? vazia(email) : null;
+  if (!inicial) return <Entrar onEntrou={setEmail} volta={volta} />;
+  return (
+    <Perfil
+      inicial={inicial}
+      editando={editar}
+      onSalvar={async (c) => {
+        entrar(c);
+        navigate(volta, { replace: true });
+        return null;
+      }}
+    />
+  );
+}
+
+function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
+  const navigate = useNavigate();
+  const session = useAuth((s) => s.session);
+  const ready = useAuth((s) => s.ready);
+  const signInWithGoogle = useAuth((s) => s.signInWithGoogle);
+  const entrar = useRede((s) => s.entrar);
+  // undefined = lendo; null = ainda sem ficha
+  const [ficha, setFicha] = useState<ContaAtleta | null | undefined>(undefined);
+  const [erroLeitura, setErroLeitura] = useState<string | null>(null);
+  const [saindo, setSaindo] = useState(false);
+  const [erroLogin, setErroLogin] = useState<string | null>(null);
+
+  const email = session?.user.email ?? '';
+  const nomeGoogle = (session?.user.user_metadata?.full_name as string | undefined) ?? '';
+
+  useEffect(() => {
+    if (!session) return;
+    let vivo = true;
+    lerMinhaFicha(email).then((r) => {
+      if (!vivo) return;
+      if (r.ok) setFicha(r.valor);
+      // Sem a 065 no banco, a ficha fica só no aparelho: começa vazia
+      else if (r.semTabela) setFicha(useRede.getState().conta);
+      else setErroLeitura('Não foi possível ler sua ficha. Confira a internet.');
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [session, email]);
+
+  // Já tem ficha: entra e segue para onde ia
+  useEffect(() => {
+    if (ficha && !editar) {
+      entrar(ficha);
+      navigate(volta, { replace: true });
+    }
+  }, [ficha, editar, entrar, navigate, volta]);
+
+  if (!ready) return <Carregando />;
+
+  if (!session) {
+    const pedindoVaga = volta.endsWith('/vaga');
+    return (
+      <Pagina>
+        <TopoDaRede voltar={() => history.back()} />
+        <main className="mx-auto w-full max-w-sm px-5 pt-10 pb-16">
+          <h1 className="text-2xl font-extrabold text-ink-50">
+            {pedindoVaga ? 'Para garantir sua vaga, entre na sua conta' : 'Entre na sua conta de atleta'}
+          </h1>
+          <p className="mt-2 text-sm text-ink-400">É grátis para quem joga. Você paga só o jogo, direto ao organizador.</p>
+          <button
+            disabled={saindo}
+            onClick={async () => {
+              setSaindo(true);
+              setErroLogin(null);
+              const err = await signInWithGoogle(`/rede/entrar?volta=${volta}`);
+              // Sem erro, o navegador já está indo para o Google
+              if (err) {
+                setErroLogin(err);
+                setSaindo(false);
+              }
+            }}
+            className="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-white text-base font-semibold text-[#1f1f1f] active:scale-[0.98] disabled:opacity-70"
+          >
+            {saindo ? <Loader2 size={20} className="animate-spin" /> : <GoogleG />} Continuar com Google
+          </button>
+          {erroLogin && <p className="mt-3 text-sm text-red-300">{erroLogin}</p>}
+          <p className="mt-4 text-center text-xs leading-relaxed text-ink-500">
+            Uma conta só: a mesma serve para jogar e, se um dia quiser, para organizar o seu grupo.
+          </p>
+        </main>
+      </Pagina>
+    );
+  }
+
+  if (erroLeitura) {
+    return (
+      <Pagina>
+        <TopoDaRede voltar={() => history.back()} />
+        <main className="mx-auto w-full max-w-sm px-5 pt-10 text-center">
+          <p className="font-semibold text-ink-50">{erroLeitura}</p>
+          <Button className="mt-4" onClick={() => location.reload()}>
+            Tentar de novo
+          </Button>
+        </main>
+      </Pagina>
+    );
+  }
+
+  if (ficha === undefined || (ficha && !editar)) return <Carregando />;
+
+  return (
+    <Perfil
+      inicial={ficha ?? vazia(email, nomeGoogle)}
+      editando={editar}
+      onSalvar={async (c) => {
+        const r = await salvarMinhaFicha(c, session.user.id);
+        if (!r.ok && !r.semTabela) return r.erro;
+        entrar(c);
+        navigate(volta, { replace: true });
+        return null;
+      }}
+    />
+  );
+}
+
+function Carregando() {
+  return (
+    <Pagina>
+      <TopoDaRede />
+      <p className="flex items-center justify-center gap-2 pt-20 text-sm text-ink-400">
+        <Loader2 size={18} className="animate-spin" /> Carregando sua conta
+      </p>
+    </Pagina>
+  );
 }
 
 function Entrar({ onEntrou, volta }: { onEntrou: (email: string) => void; volta: string }) {
@@ -97,20 +244,17 @@ function Entrar({ onEntrou, volta }: { onEntrou: (email: string) => void; volta:
   );
 }
 
-function Perfil({ email, volta }: { email: string; volta: string }) {
-  const navigate = useNavigate();
-  const entrar = useRede((s) => s.entrar);
-  const [c, setC] = useState<ContaAtleta>({
-    email,
-    nome: '',
-    apelido: '',
-    whatsapp: '',
-    nascimento: '',
-    posicao: '',
-    nivel: 3,
-    pisos: ['quadra'],
-  });
-  const [aceite, setAceite] = useState(false);
+function Perfil({ inicial, editando, onSalvar }: {
+  inicial: ContaAtleta;
+  editando: boolean;
+  /** Devolve a mensagem de erro, ou null quando salvou */
+  onSalvar: (c: ContaAtleta) => Promise<string | null>;
+}) {
+  const [c, setC] = useState<ContaAtleta>(inicial);
+  // Quem já tinha responsável salvo já deu o aceite
+  const [aceite, setAceite] = useState(!!inicial.responsavel);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const muda = (p: Partial<ContaAtleta>) => setC((x) => ({ ...x, ...p }));
   const anos = idade(c.nascimento);
   const menor = anos != null && anos < 18;
@@ -127,23 +271,31 @@ function Perfil({ email, volta }: { email: string; volta: string }) {
   return (
     <Pagina
       rodape={
-        <Button
-          size="lg"
-          className="w-full"
-          disabled={!ok}
-          onClick={() => {
-            entrar({ ...c, nome: c.nome.trim(), apelido: c.apelido.trim() });
-            navigate(volta, { replace: true });
-          }}
-        >
-          Salvar e continuar
-        </Button>
+        <div>
+          {erro && <p className="mb-2 text-center text-sm text-red-300">{erro}</p>}
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={!ok || salvando}
+            onClick={async () => {
+              setSalvando(true);
+              setErro(null);
+              const e = await onSalvar({ ...c, nome: c.nome.trim(), apelido: c.apelido.trim(), responsavel: menor ? c.responsavel : undefined });
+              if (e) {
+                setErro(e);
+                setSalvando(false);
+              }
+            }}
+          >
+            {salvando ? 'Salvando…' : editando ? 'Salvar' : 'Salvar e continuar'}
+          </Button>
+        </div>
       }
     >
-      <TopoDaRede />
+      <TopoDaRede voltar={editando ? () => history.back() : undefined} />
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-36">
-        <p className="text-xs font-semibold tracking-wide text-brand-300 uppercase">Só na primeira vez</p>
-        <h1 className="mt-1 text-2xl font-extrabold text-ink-50">Seu perfil de atleta</h1>
+        {!editando && <p className="text-xs font-semibold tracking-wide text-brand-300 uppercase">Só na primeira vez</p>}
+        <h1 className="mt-1 text-2xl font-extrabold text-ink-50">{editando ? 'Editar meu perfil' : 'Seu perfil de atleta'}</h1>
         <p className="mt-1 text-sm text-ink-400">O organizador vê isso no seu pedido. Telefone e nascimento só ele vê.</p>
 
         <div className="mt-6 space-y-4">

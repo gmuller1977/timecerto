@@ -86,7 +86,10 @@ const InicioRedePage = rede("InicioRedePage");
 const JogoAbertoPage = rede("JogoAbertoPage");
 const PedirVagaPage = rede("PedirVagaPage");
 const PagarVagaPage = rede("PagarVagaPage");
-const EntrarRedePage = rede("EntrarRedePage");
+// Fora do pacote da rede: traz o cliente do Supabase (login do atleta)
+const EntrarRedePage = lazy(() =>
+  import("@/pages/rede/EntrarRedePage").then((m) => ({ default: m.EntrarRedePage })),
+);
 const MeusJogosPage = rede("MeusJogosPage");
 const AvaliarJogoPage = rede("AvaliarJogoPage");
 const OrganizadorDemoPage = rede("OrganizadorDemoPage");
