@@ -100,12 +100,12 @@ export function BuscaPage() {
   return (
     <Pagina>
       <TopoDaRede voltar="/buscar" />
-      <main className="mx-auto w-full max-w-lg px-4 pb-16">
+      <main className="mx-auto w-full max-w-lg px-4 pb-16 md:max-w-3xl md:px-6 lg:max-w-6xl">
         {/* Busca */}
         <section className="pt-4">
-          <h1 className="text-xl font-extrabold text-ink-50">Jogos de vôlei com vaga</h1>
+          <h1 className="text-xl font-extrabold text-ink-50 md:pt-4 md:text-3xl">Jogos de vôlei com vaga</h1>
           <form
-            className="mt-3 flex gap-2"
+            className="mt-3 flex gap-2 md:max-w-xl"
             onSubmit={(e) => {
               e.preventDefault();
               buscar();
@@ -131,7 +131,7 @@ export function BuscaPage() {
         </section>
 
         {/* Filtros rápidos */}
-        <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
+        <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           <Chip
             ativo={quantosFiltros > 0}
             onClick={() => setFolha(true)}
@@ -188,7 +188,7 @@ export function BuscaPage() {
         {modo === 'mapa' && lista.length > 0 && <MapaDeExemplo jogos={lista} />}
 
         {/* Resultados */}
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 lg:grid-cols-3">
           {lista.map((j) => (
             <CartaoJogoAberto key={j.id} jogo={j} />
           ))}
@@ -197,14 +197,14 @@ export function BuscaPage() {
         {filtros.soComVaga && !verLotados && lotados.length > 0 && (
           <button
             onClick={() => setVerLotados(true)}
-            className="mt-3 w-full rounded-xl border border-dashed border-ink-700 py-3 text-sm text-ink-300"
+            className="mt-3 w-full rounded-xl border border-dashed md:mt-4 border-ink-700 py-3 text-sm text-ink-300"
           >
             {lotados.length} {lotados.length === 1 ? 'jogo lotado' : 'jogos lotados'} · ver e entrar na fila
           </button>
         )}
 
         {lista.length === 0 && (
-          <div className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-5 text-center">
+          <div className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-5 text-center md:mx-auto md:max-w-md">
             <p className="font-semibold text-ink-50">Nenhum jogo com esses filtros</p>
             <p className="mt-1 text-sm text-ink-400">Aumente o raio ou tire um filtro. Ou deixe um aviso:</p>
             {aviso ? (

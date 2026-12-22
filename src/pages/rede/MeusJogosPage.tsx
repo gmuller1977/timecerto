@@ -33,7 +33,7 @@ export function MeusJogosPage() {
   return (
     <Pagina>
       <TopoDaRede voltar="/buscar" />
-      <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-16">
+      <main className="mx-auto w-full max-w-lg md:max-w-2xl md:px-6 px-4 pt-6 pb-16">
         {/* Perfil */}
         <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <div className="flex items-center gap-3">

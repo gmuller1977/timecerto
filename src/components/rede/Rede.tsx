@@ -60,7 +60,7 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
   return (
     <header className="safe-top sticky top-0 z-20 border-b border-ink-800/60 bg-ink-950/95 backdrop-blur">
       <FaixaDemo />
-      <div className="mx-auto flex w-full max-w-lg items-center justify-between gap-2 px-4 py-2.5">
+      <div className="mx-auto flex w-full max-w-lg items-center justify-between gap-2 px-4 py-2.5 md:max-w-6xl md:px-6">
         <div className="flex min-w-0 items-center gap-1">
           {voltar && (
             <button
@@ -138,9 +138,9 @@ export function Folha({ aberta, onFechar, titulo, children, rodape }: {
 }) {
   if (!aberta) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
       <button className="absolute inset-0 bg-black/70" onClick={onFechar} aria-label="Fechar" />
-      <div className="relative flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-3xl border-t border-ink-700 bg-ink-900">
+      <div className="relative flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-3xl border-t border-ink-700 bg-ink-900 md:rounded-3xl md:border">
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-ink-700" />
         <p className="px-5 pt-3 pb-2 text-lg font-bold text-ink-50">{titulo}</p>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>
@@ -338,12 +338,17 @@ export function EscolherEtiquetas({
   );
 }
 
-export function Pagina({ children, rodape }: { children: ReactNode; rodape?: ReactNode }) {
+export function Pagina({ children, rodape, rodapeSoNoCelular }: {
+  children: ReactNode;
+  rodape?: ReactNode;
+  /** No computador (lg) o rodapé vai para a coluna da página, não fica fixo */
+  rodapeSoNoCelular?: boolean;
+}) {
   return (
     <div className="min-h-full w-full bg-ink-950">
       {children}
       {rodape && (
-        <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur">
+        <div className={cn('safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur', rodapeSoNoCelular && 'lg:hidden')}>
           <div className="mx-auto max-w-lg">{rodape}</div>
         </div>
       )}

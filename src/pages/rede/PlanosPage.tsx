@@ -10,10 +10,10 @@ import { Pagina, TopoDaRede } from '@/components/rede/Rede';
  */
 
 const AMADOR = {
-  titulo: 'Para quem organiza pelada',
+  titulo: 'Para quem organiza o jogo da turma',
   sub: 'Lista, convidados, sorteio, placar e Pix, e agora o seu jogo aparece para quem procura vôlei perto.',
   preco: 'R$ 19,90',
-  precoNota: 'por mês, todas as suas peladas, sem limite de atletas',
+  precoNota: 'por mês, todos os seus grupos, sem limite de atletas',
   beneficios: [
     ['Vagas cheias', 'Abra o jogo para a busca e receba pedidos de quem procura vôlei na sua região. Pagamento antecipado, direto no seu Pix.'],
     ['Lista que se organiza', 'Mensalistas e convidados confirmam pelo link do WhatsApp. Fila de espera e chamada automática.'],
@@ -47,15 +47,15 @@ function Escolha() {
   return (
     <Pagina>
       <TopoDaRede voltar="/buscar" />
-      <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-16">
-        <h1 className="text-[26px] leading-tight font-extrabold text-ink-50">Organize seu jogo no TimeCerto</h1>
+      <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-16 md:max-w-3xl md:px-6 md:pt-14">
+        <h1 className="text-[26px] leading-tight font-extrabold text-ink-50 md:text-4xl">Organize seu jogo no TimeCerto</h1>
         <p className="mt-2 text-sm text-ink-400">30 dias grátis para testar. Depois, um Pix por mês. Quem joga não paga nada ao app.</p>
-        <div className="mt-6 space-y-3">
+        <div className="mt-6 space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
           <OpcaoDePlano
             para="/planos/amador"
             icone={<Users size={22} />}
             titulo="Amador"
-            texto="Pelada, turma, jogo de fim de semana"
+            texto="Turma, jogo semanal, jogo de fim de semana"
             preco="R$ 19,90/mês"
           />
           <OpcaoDePlano
@@ -73,7 +73,7 @@ function Escolha() {
 
 function OpcaoDePlano({ para, icone, titulo, texto, preco }: { para: string; icone: React.ReactNode; titulo: string; texto: string; preco: string }) {
   return (
-    <Link to={para} className="flex items-center gap-4 rounded-2xl border border-ink-800 bg-ink-900 p-5 active:scale-[0.99]">
+    <Link to={para} className="flex items-center gap-4 rounded-2xl border border-ink-800 bg-ink-900 p-5 transition-colors hover:border-ink-600 active:scale-[0.99]">
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-500/15 text-brand-300">{icone}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-bold text-ink-50">{titulo}</span>
@@ -91,21 +91,21 @@ function Plano({ tipo }: { tipo: 'amador' | 'profissional' }) {
   const icones = tipo === 'amador'
     ? [Megaphone, ClipboardList, Users, Check, Check]
     : [ClipboardList, Users, Trophy, Check, Trophy];
+  const testar = (
+    <Button size="lg" className="w-full" onClick={() => navigate('/entrar')}>
+      Testar 30 dias grátis
+    </Button>
+  );
   return (
-    <Pagina
-      rodape={
-        <Button size="lg" className="w-full" onClick={() => navigate('/entrar')}>
-          Testar 30 dias grátis
-        </Button>
-      }
-    >
+    <Pagina rodape={testar} rodapeSoNoCelular>
       <TopoDaRede voltar="/planos" />
-      <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-36">
+      <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-36 md:max-w-3xl md:px-6 md:pt-14 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10 lg:pb-16">
+        <div className="min-w-0">
         <p className="text-xs font-semibold tracking-wide text-brand-300 uppercase">{tipo === 'amador' ? 'Amador' : 'Profissional'}</p>
-        <h1 className="mt-1 text-[26px] leading-tight font-extrabold text-ink-50">{p.titulo}</h1>
+        <h1 className="mt-1 text-[26px] leading-tight font-extrabold text-ink-50 md:text-4xl">{p.titulo}</h1>
         <p className="mt-2 text-[15px] text-ink-300">{p.sub}</p>
 
-        <div className="mt-6 space-y-3">
+        <div className="mt-6 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
           {p.beneficios.map(([titulo, texto], i) => {
             const Icone = icones[i];
             return (
@@ -121,8 +121,10 @@ function Plano({ tipo }: { tipo: 'amador' | 'profissional' }) {
             );
           })}
         </div>
+        </div>
 
-        <section className="mt-6 rounded-2xl border border-brand-500/50 bg-brand-500/10 p-5">
+        <aside className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+        <section className="mt-6 rounded-2xl border border-brand-500/50 bg-brand-500/10 p-5 lg:mt-0">
           <p className="text-sm text-ink-300">Valor</p>
           <p className="text-4xl font-extrabold text-ink-50">{p.preco}</p>
           <p className="mt-1 text-sm text-ink-300">{p.precoNota}</p>
@@ -131,14 +133,16 @@ function Plano({ tipo }: { tipo: 'amador' | 'profissional' }) {
             <li className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-brand-300" /> Um Pix por mês, sem fidelidade</li>
             <li className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-brand-300" /> Venceu: 5 dias de aviso, depois só consulta. Nada se apaga.</li>
           </ul>
+          <div className="mt-5 hidden lg:block">{testar}</div>
         </section>
 
         <p className="mt-6 text-center text-sm text-ink-400">
-          {tipo === 'amador' ? 'Treina um time?' : 'Organiza pelada?'}{' '}
+          {tipo === 'amador' ? 'Treina um time?' : 'Organiza o jogo da turma?'}{' '}
           <Link to={tipo === 'amador' ? '/planos/profissional' : '/planos/amador'} className="font-semibold text-brand-300">
             Ver o plano {tipo === 'amador' ? 'Profissional' : 'Amador'}
           </Link>
         </p>
+        </aside>
       </main>
     </Pagina>
   );

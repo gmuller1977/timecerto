@@ -65,28 +65,29 @@ export function InicioRedePage() {
       {/* Chamada */}
       <section className="relative overflow-hidden">
         <IlustracaoQuadra />
-        <div className="relative mx-auto w-full max-w-lg px-5 pt-10 pb-8">
+        <div className="relative mx-auto w-full max-w-lg px-5 pt-10 pb-8 md:max-w-3xl md:px-6 md:pt-14 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_400px] lg:items-center lg:gap-14 lg:pt-20 lg:pb-20">
+          <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-brand-400/40 bg-brand-500/15 px-3 py-1 text-xs font-semibold text-brand-200">
             <span className="size-1.5 rounded-full bg-brand-400" /> Grátis para quem joga
           </p>
-          <h1 className="mt-4 text-[34px] leading-[1.08] font-extrabold tracking-tight text-white">
+          <h1 className="mt-4 text-[34px] leading-[1.08] font-extrabold tracking-tight text-white md:text-[46px] lg:text-[56px]">
             Quer jogar vôlei?
             <br />
             <span className="text-brand-300">Ache um jogo com vaga</span> perto de você.
           </h1>
-          <p className="mt-4 text-[16px] leading-relaxed text-ink-200">
+          <p className="mt-4 text-[16px] leading-relaxed text-ink-200 md:max-w-xl md:text-[18px]">
             Grupos de quadra e de areia abrem vagas aqui para quem quer jogar. Você escolhe o dia, o nível e o lugar,
             pede a vaga e paga direto para quem organiza.
           </p>
 
           <form
-            className="mt-6 rounded-2xl bg-white p-1.5 shadow-2xl shadow-black/40"
+            className="mt-6 rounded-2xl bg-white p-1.5 shadow-2xl shadow-black/40 md:flex md:max-w-xl md:items-center md:gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               buscar({ cidade: texto.trim() });
             }}
           >
-            <label className="flex h-12 items-center gap-2 px-3">
+            <label className="flex h-12 items-center gap-2 px-3 md:min-w-0 md:flex-1">
               <Search size={20} className="shrink-0 text-ink-500" aria-hidden />
               <input
                 value={texto}
@@ -97,7 +98,7 @@ export function InicioRedePage() {
             </label>
             <button
               type="submit"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98]"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98] md:w-auto md:shrink-0 md:px-6"
             >
               Procurar jogos <ArrowRight size={18} />
             </button>
@@ -109,16 +110,21 @@ export function InicioRedePage() {
             <LocateFixed size={16} className="text-brand-300" /> Usar minha localização
           </button>
 
-          <div className="mt-6 grid grid-cols-3 gap-2 text-center">
-            <Numero valor={String(comVaga.length)} rotulo="jogos com vaga" />
-            <Numero valor={String(vagas)} rotulo="vagas abertas" />
-            <Numero valor="4,7" rotulo="nota dos grupos" icone />
           </div>
-          <p className="mt-2 text-center text-[11px] text-ink-400">Esta semana em {CIDADE} · dados de exemplo</p>
+
+          <div className="min-w-0">
+            <BolaGrande />
+            <div className="mt-6 grid grid-cols-3 gap-2 text-center md:max-w-xl lg:mt-8 lg:max-w-none">
+              <Numero valor={String(comVaga.length)} rotulo="jogos com vaga" />
+              <Numero valor={String(vagas)} rotulo="vagas abertas" />
+              <Numero valor="4,7" rotulo="nota dos grupos" icone />
+            </div>
+            <p className="mt-2 text-center text-[11px] text-ink-400 md:max-w-xl lg:max-w-none">Esta semana em {CIDADE} · dados de exemplo</p>
+          </div>
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-lg px-5 pb-16">
+      <main className="mx-auto w-full max-w-lg px-5 pb-16 md:max-w-3xl md:px-6 lg:max-w-6xl">
         {/* Jogos com vaga */}
         <Secao
           sobretitulo="Esta semana"
@@ -129,7 +135,7 @@ export function InicioRedePage() {
             </button>
           }
         >
-          <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
+          <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-3">
             {comVaga.slice(0, 6).map((j) => (
               <MiniCartao key={j.id} jogo={j} />
             ))}
@@ -138,8 +144,8 @@ export function InicioRedePage() {
 
         {/* Como funciona */}
         <Secao sobretitulo="Como funciona" titulo="Da busca à quadra em 4 passos">
-          <ol className="relative space-y-5 pl-1">
-            <span className="absolute top-4 bottom-4 left-[22px] w-px bg-ink-700" aria-hidden />
+          <ol className="relative space-y-5 pl-1 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:space-y-0 md:pl-0 lg:grid-cols-4">
+            <span className="absolute top-4 bottom-4 left-[22px] w-px bg-ink-700 md:hidden" aria-hidden />
             <Passo n={1} icone={<Search size={18} />} titulo="Encontre um jogo">
               Filtre por cidade, dia, horário, quadra ou areia, misto ou feminino e o nível. Você vê quantas vagas ainda
               existem e quem já vai.
@@ -161,7 +167,7 @@ export function InicioRedePage() {
 
         {/* Para cada jogador */}
         <Secao sobretitulo="Para cada jogador" titulo="Qual é o seu jogo?">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             <Perfil
               cor="from-emerald-500/25"
               titulo="Começando agora"
@@ -189,6 +195,7 @@ export function InicioRedePage() {
           </div>
         </Secao>
 
+        <div className="lg:grid lg:grid-cols-2 lg:gap-12">
         {/* Níveis */}
         <Secao sobretitulo="Sem passar vergonha" titulo="Jogue no seu nível">
           <p className="-mt-1 mb-3 text-[15px] leading-relaxed text-ink-300">
@@ -213,7 +220,7 @@ export function InicioRedePage() {
 
         {/* Por que */}
         <Secao sobretitulo="Por que jogar pelo TimeCerto" titulo="Menos grupo de WhatsApp, mais vôlei">
-          <div className="space-y-3">
+          <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 lg:grid-cols-1">
             <Motivo icone={<Users size={20} />} titulo="Vaga de verdade">
               A lista se atualiza na hora. Se aparece vaga, ela existe, e você vê quem já vai.
             </Motivo>
@@ -228,12 +235,13 @@ export function InicioRedePage() {
             </Motivo>
           </div>
         </Secao>
+        </div>
 
         {/* Organizador */}
-        <section className="mt-12 overflow-hidden rounded-3xl border border-brand-500/40 bg-gradient-to-br from-brand-500/25 via-brand-500/10 to-transparent p-6">
+        <section className="mt-12 overflow-hidden rounded-3xl border border-brand-500/40 bg-gradient-to-br from-brand-500/25 via-brand-500/10 to-transparent p-6 md:p-10">
           <p className="text-xs font-bold tracking-widest text-brand-300 uppercase">Organiza um jogo?</p>
-          <h2 className="mt-2 text-2xl leading-tight font-extrabold text-ink-50">Encha as vagas do seu jogo sem correr atrás.</h2>
-          <p className="mt-2 text-[15px] leading-relaxed text-ink-300">
+          <h2 className="mt-2 text-2xl leading-tight font-extrabold text-ink-50 md:text-3xl">Encha as vagas do seu jogo sem correr atrás.</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-300 md:max-w-2xl">
             Divulgue para quem procura vôlei perto de você e receba o pagamento antes do jogo. Lista, sorteio dos times,
             placar e financeiro no mesmo app.
           </p>
@@ -248,7 +256,7 @@ export function InicioRedePage() {
 
         {/* Perguntas */}
         <Secao sobretitulo="Dúvidas" titulo="Perguntas frequentes">
-          <div className="divide-y divide-ink-800 rounded-2xl border border-ink-800 bg-ink-900">
+          <div className="divide-y divide-ink-800 rounded-2xl border border-ink-800 bg-ink-900 lg:max-w-3xl">
             <Pergunta p="Quanto custa para jogar?">
               Buscar e pedir vaga é grátis. Você paga só o valor do jogo, que aparece no anúncio, direto para o organizador
               por Pix.
@@ -274,7 +282,7 @@ export function InicioRedePage() {
           <h2 className="text-2xl font-extrabold text-ink-50">Bora jogar?</h2>
           <button
             onClick={() => buscar({ cidade: CIDADE })}
-            className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98]"
+            className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98] md:w-auto md:px-12"
           >
             Ver jogos com vaga <ArrowRight size={18} />
           </button>
@@ -331,7 +339,7 @@ function MiniCartao({ jogo }: { jogo: JogoAberto }) {
   return (
     <Link
       to={`/j/${jogo.id}`}
-      className="w-[260px] shrink-0 snap-start overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 active:scale-[0.99]"
+      className="w-[260px] shrink-0 snap-start overflow-hidden rounded-2xl border border-ink-800 bg-ink-900 transition-colors hover:border-ink-600 active:scale-[0.99] md:w-auto"
     >
       <span
         className={cn(
@@ -375,7 +383,7 @@ function MiniCartao({ jogo }: { jogo: JogoAberto }) {
 
 function Passo({ n, icone, titulo, children }: { n: number; icone: React.ReactNode; titulo: string; children: React.ReactNode }) {
   return (
-    <li className="relative flex gap-4">
+    <li className="relative flex gap-4 md:flex-col md:gap-3 md:rounded-2xl md:border md:border-ink-800 md:bg-ink-900 md:p-5">
       <span className="relative z-10 flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500 text-ink-950">
         {icone}
       </span>
@@ -437,6 +445,23 @@ function Pergunta({ p, children }: { p: string; children: React.ReactNode }) {
   );
 }
 
+/** Bola grande ao lado da chamada, só no computador */
+function BolaGrande() {
+  return (
+    <div className="relative mx-auto hidden aspect-square w-64 lg:block" aria-hidden>
+      <div className="absolute inset-4 rounded-full bg-brand-500/40 blur-3xl" />
+      <svg className="relative size-full -rotate-12 drop-shadow-2xl" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="30" fill="#d17c52" />
+        <g fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
+          <path d="M32 2c-8 10-8 30 4 40" />
+          <path d="M4 26c12-6 32-4 42 10" />
+          <path d="M14 56c4-12 18-20 38-18" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 /** Quadra de vôlei em perspectiva, desenhada no próprio app (sem foto) */
 function IlustracaoQuadra() {
   return (
@@ -466,7 +491,7 @@ function IlustracaoQuadra() {
           ))}
         </g>
       </svg>
-      <svg className="absolute top-6 right-5 size-14 rotate-12 opacity-90" viewBox="0 0 64 64">
+      <svg className="absolute top-6 right-5 size-14 rotate-12 opacity-90 lg:hidden" viewBox="0 0 64 64">
         <circle cx="32" cy="32" r="30" fill="#d17c52" />
         <g fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
           <path d="M32 2c-8 10-8 30 4 40" />

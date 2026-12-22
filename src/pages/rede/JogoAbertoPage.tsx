@@ -147,14 +147,15 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
   const devolve = pedido?.pago && r.devolucaoAteHoras != null && horasParaOJogo >= r.devolucaoAteHoras;
 
   return (
-    <Pagina rodape={rodape}>
+    <Pagina rodape={rodape} rodapeSoNoCelular>
       <TopoDaRede voltar={() => (window.history.length > 1 ? navigate(-1) : navigate('/buscar'))} />
-      <main className="mx-auto w-full max-w-lg px-4 pt-5 pb-36">
+      <main className="mx-auto w-full max-w-lg px-4 pt-5 pb-36 md:max-w-2xl md:px-6 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:pt-10 lg:pb-16">
+        <div className="min-w-0 lg:col-start-1">
         {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-brand-300">{jogo.grupo}</p>
-            <h1 className="mt-0.5 text-2xl leading-tight font-extrabold text-ink-50">{jogo.titulo}</h1>
+            <h1 className="mt-0.5 text-2xl leading-tight font-extrabold text-ink-50 lg:text-4xl">{jogo.titulo}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               {jaFoi ? <span className="text-xs font-semibold text-ink-400">Jogo encerrado</span> : <TextoDeVagas jogo={jogo} pedido={pedido} />}
               <NotaDoGrupo jogo={jogo} />
@@ -178,8 +179,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           </div>
         )}
 
-        {/* O essencial */}
-        <ul className="mt-5 space-y-3 rounded-2xl border border-ink-800 bg-ink-900 p-4 text-[15px]">
+        </div>
+
+        {/* O essencial; no computador, coluna fixa com o botão */}
+        <aside className="min-w-0 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+        <ul className="mt-5 space-y-3 rounded-2xl border border-ink-800 bg-ink-900 p-4 text-[15px] lg:mt-0">
           <Linha icone={<CalendarDays size={18} />}>{horario(jogo)}</Linha>
           <Linha icone={<MapPin size={18} />}>
             <a
@@ -214,7 +218,10 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             {r.entrada === 'direta' ? 'Entrada direta: pagou, está dentro' : 'O organizador aprova cada pedido'}
           </Linha>
         </ul>
+        {rodape && <div className="mt-4 hidden lg:block">{rodape}</div>}
+        </aside>
 
+        <div className="min-w-0 lg:col-start-1">
         {/* Quem vai */}
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <div className="flex items-center justify-between gap-2">
@@ -269,7 +276,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         {outrosDoGrupo.length > 0 && (
           <section className="mt-6">
             <p className="mb-2 font-semibold text-ink-50">Mais jogos deste grupo</p>
-            <div className="space-y-3">
+            <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
               {outrosDoGrupo.map((j) => (
                 <CartaoJogoAberto key={j.id} jogo={j} />
               ))}
@@ -280,6 +287,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         <p className="mt-6 text-center text-xs text-ink-500">
           Organiza um jogo? <Link to="/planos" className="font-semibold text-brand-300">Divulgue aqui</Link>
         </p>
+        </div>
       </main>
 
       <Folha

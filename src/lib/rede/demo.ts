@@ -135,7 +135,7 @@ export const JOGOS: JogoAberto[] = [
   },
   {
     id: 'hoje-noite',
-    titulo: 'Pelada de hoje, últimas vagas',
+    titulo: 'Vôlei de hoje, últimas vagas',
     grupo: 'Vôlei do Portão',
     organizador: { nome: 'Renata Vieira', jogos: 19, desde: '2026' },
     notaDoGrupo: { media: 4.4, total: 8 },

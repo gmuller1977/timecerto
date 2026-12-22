@@ -32,7 +32,7 @@ export function OrganizadorDemoPage() {
   return (
     <Pagina>
       <TopoDaRede voltar="/buscar" />
-      <main className="mx-auto w-full max-w-lg px-4 pt-5 pb-16">
+      <main className="mx-auto w-full max-w-lg md:max-w-2xl md:px-6 px-4 pt-5 pb-16">
         <p className="text-[13px] font-semibold text-brand-300">Você é o organizador</p>
         <h1 className="text-2xl font-extrabold text-ink-50">{ARENA.grupo}</h1>
         <p className="text-sm text-ink-400">
