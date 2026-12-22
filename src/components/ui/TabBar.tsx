@@ -31,7 +31,13 @@ type Aba = {
  * é também a tela de abertura do app) na ponta. Ordem (pedido do mesmo dia,
  * depois do "+" no meio): Início, Agenda, Atletas, Financeiro, Menu.
  */
-const INICIO_ABA: Aba = { id: 'inicio', label: 'Início', icon: House, root: '/modo', prefixes: ['/modo'] };
+/*
+ * Desde 22/12/2026 (pedido do Guilherme: "no app, o início deve mostrar o
+ * site, e ao clicar em grupos mostrar a tela de início atual") a aba abre a
+ * página inicial do site (/buscar); o "Meus grupos" do topo de lá leva à lista
+ * de grupos (/modo), que continua acendendo esta aba.
+ */
+const INICIO_ABA: Aba = { id: 'inicio', label: 'Início', icon: House, root: '/buscar', prefixes: ['/modo'] };
 
 const AGENDA_AMADOR: Aba = {
   id: 'jogo',
@@ -133,7 +139,8 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
     // abria a tela errada (relatado em 08/10/2026, trocando Audax e Maverick)
     const lembrada = lastPath[tab.id];
     const daAba = lembrada && tab.prefixes.some((p) => lembrada === p || lembrada.startsWith(p + '/') || lembrada.startsWith(p + '?'));
-    const to = tab.id === active ? tab.root : daAba ? lembrada : tab.root;
+    // O Início sempre abre o site, nunca a lista de grupos lembrada
+    const to = tab.id === active || tab.id === 'inicio' ? tab.root : daAba ? lembrada : tab.root;
     if (to === current) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;

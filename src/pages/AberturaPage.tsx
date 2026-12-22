@@ -51,9 +51,9 @@ export function AberturaPage() {
   }, [hydrated, ativo, mode, comSessao]);
 
   if (!hydrated) return null;
-  // Desde 14/12/2026 (pedido do Guilherme) o app abre no Início, a lista de
-  // grupos, para escolher o time/grupo; o grupo lembrado vem marcado lá
-  if (ativo || mode) return <Navigate to="/modo" replace />;
-  if (!comSessao || semResposta) return <Navigate to="/modo" replace />;
+  // Desde 22/12/2026 (pedido do Guilherme) o Início do app é o site; a lista
+  // de grupos fica no "Meus grupos" de lá
+  if (ativo || mode) return <Navigate to="/buscar" replace />;
+  if (!comSessao || semResposta) return <Navigate to="/buscar" replace />;
   return null;
 }

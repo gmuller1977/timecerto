@@ -1019,6 +1019,13 @@ aparece ali). **O app abre no Início** (`AberturaPage` manda para `/modo`) e
 tocar num grupo leva à Agenda dele (o grupo já ativo não é reativado).
 `tabOf` escolhe o prefixo mais longo (`/profissional/jogo` é Agenda, não
 Atletas).
+**Desde 22/12/2026 o Início é o site** (pedido do Guilherme: "no app, o
+início deve mostrar o site, e ao clicar em grupos mostrar a tela de início
+atual"): a aba Início abre `/buscar` (sempre, sem retomar a tela lembrada), o
+app instalado também abre ali (`main.tsx` sem a exceção do `standalone`;
+`AberturaPage` manda para `/buscar`) e o "Meus grupos" do topo do site leva à
+lista de grupos (`/modo`), que segue acendendo a aba Início. O login continua
+voltando para `/modo`.
 
 ### Seletores de data e horário do app (11/12/2026)
 
