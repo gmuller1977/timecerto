@@ -7,3 +7,4 @@ export { MeusJogosPage } from './MeusJogosPage';
 export { AvaliarJogoPage } from './AvaliarJogoPage';
 export { OrganizadorDemoPage } from './OrganizadorDemoPage';
 export { PlanosPage } from './PlanosPage';
+export { InicioRedePage } from './InicioRedePage';

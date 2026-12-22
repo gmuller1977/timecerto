@@ -1400,7 +1400,7 @@ quem marca para `/#/s/TOKEN` (`GuestScoutPage`), sem conta.
 
 Só na branch `v2`, com dados de exemplo (`lib/rede/demo.ts`, store
 `timecerto:rede-demo:v1`, nada vai ao banco). Fluxo do jogador desenhado com o
-Guilherme passo a passo: `/buscar` (e `/` sem sessão), `/j/:id`, `/j/:id/vaga`,
+Guilherme passo a passo: `/buscar` (e `/` sem sessão: a página inicial que explica o site, refeita em 22/12 a pedido do Guilherme), `/jogos` (resultados), `/j/:id`, `/j/:id/vaga`,
 `/j/:id/pagar`, `/j/:id/avaliar`, `/rede/entrar`, `/meus-jogos`,
 `/rede/organizador` (pedidos com nota, conferência do Pix, avaliação dos
 convidados, regras do jogo) e `/planos`, `/planos/amador`,

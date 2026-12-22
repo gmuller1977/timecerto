@@ -99,16 +99,13 @@ export function BuscaPage() {
 
   return (
     <Pagina>
-      <TopoDaRede />
+      <TopoDaRede voltar="/buscar" />
       <main className="mx-auto w-full max-w-lg px-4 pb-16">
-        {/* Chamada e busca */}
-        <section className="pt-6">
-          <h1 className="text-[26px] leading-tight font-extrabold tracking-tight text-ink-50">
-            Encontre um jogo de vôlei <span className="text-brand-400">perto de você</span>
-          </h1>
-          <p className="mt-1.5 text-sm text-ink-400">Quadra ou areia, do iniciante ao competitivo. Veja as vagas e peça a sua.</p>
+        {/* Busca */}
+        <section className="pt-4">
+          <h1 className="text-xl font-extrabold text-ink-50">Jogos de vôlei com vaga</h1>
           <form
-            className="mt-4 flex gap-2"
+            className="mt-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               buscar();
@@ -218,7 +215,7 @@ export function BuscaPage() {
               <Button
                 variant="secondary"
                 className="mt-4 w-full"
-                onClick={() => (conta ? setAviso(true) : navigate('/rede/entrar?volta=/buscar'))}
+                onClick={() => (conta ? setAviso(true) : navigate('/rede/entrar?volta=/jogos'))}
               >
                 <Bell size={16} /> Me avise quando abrir um jogo aqui
               </Button>

@@ -63,7 +63,7 @@ export function MeusJogosPage() {
         {proximos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center">
             <p className="text-sm text-ink-400">Nenhum jogo marcado.</p>
-            <Button className="mt-3" onClick={() => navigate('/buscar')}>
+            <Button className="mt-3" onClick={() => navigate('/jogos')}>
               Procurar um jogo
             </Button>
           </div>

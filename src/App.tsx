@@ -82,6 +82,7 @@ const ApresentacaoPage = lazy(() =>
 const rede = <K extends string>(nome: K) =>
   lazy(() => import("@/pages/rede").then((m) => ({ default: m[nome as keyof typeof m] })));
 const BuscaPage = rede("BuscaPage");
+const InicioRedePage = rede("InicioRedePage");
 const JogoAbertoPage = rede("JogoAbertoPage");
 const PedirVagaPage = rede("PedirVagaPage");
 const PagarVagaPage = rede("PagarVagaPage");
@@ -210,7 +211,7 @@ function ExigeConta() {
     // no próprio endereço principal, sem #/conheca (pedido do Guilherme); o
     // "Testar grátis" de lá leva ao login
     // v2: a porta de entrada é a busca de jogos (rede do jogo, 22/12/2026)
-    if (pathname === "/") return <BuscaPage />;
+    if (pathname === "/") return <InicioRedePage />;
     return (
       <Navigate
         to={`/entrar?volta=${encodeURIComponent(pathname + search)}`}
@@ -232,7 +233,8 @@ export default function App() {
           <Routes>
             <Route path="/entrar" element={<LoginPage />} />
             <Route path="/conheca" element={<ApresentacaoPage />} />
-            <Route path="/buscar" element={<BuscaPage />} />
+            <Route path="/buscar" element={<InicioRedePage />} />
+            <Route path="/jogos" element={<BuscaPage />} />
             <Route path="/j/:id" element={<JogoAbertoPage />} />
             <Route path="/j/:id/vaga" element={<PedirVagaPage />} />
             <Route path="/j/:id/pagar" element={<PagarVagaPage />} />
