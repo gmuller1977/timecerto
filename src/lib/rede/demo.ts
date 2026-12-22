@@ -308,6 +308,8 @@ export interface Pedido {
   comprovante?: string;
   motivo?: string;
   pago?: boolean;
+  /** 073: avisou que não vai depois de pagar (o valor fica com o organizador) */
+  naoVai?: boolean;
 }
 
 export interface Avaliacao {

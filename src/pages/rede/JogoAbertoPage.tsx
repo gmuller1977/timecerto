@@ -111,6 +111,12 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
       : 0;
   const restante = minutosRestantes >= 60 ? `${Math.floor(minutosRestantes / 60)}h${String(minutosRestantes % 60).padStart(2, '0')}` : `${minutosRestantes} min`;
 
+  const jaPagou = s === 'conferencia' || s === 'confirmada';
+  const avisoNaoVai = pedido?.naoVai ? (
+    <p className="mb-2 text-center text-xs text-ink-300">
+      Você avisou que não vai. O organizador combina com você o valor pago: crédito ou devolução.
+    </p>
+  ) : null;
   let rodape: React.ReactNode;
   if (jaFoi) {
     rodape = proximoDoGrupo ? (
@@ -127,6 +133,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             O organizador recusou seu pedido{pedido?.motivo ? `: “${pedido.motivo}”` : '.'}
           </p>
         )}
+        {avisoNaoVai}
         <Button size="lg" className="w-full" disabled>
           Lotado
         </Button>
@@ -141,6 +148,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             O organizador recusou seu pedido{pedido?.motivo ? `: “${pedido.motivo}”` : '.'}
           </p>
         )}
+        {avisoNaoVai}
         <Button size="lg" className="w-full" onClick={pedir}>
           {l > 0 ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'} · ${reais(jogo.valorCents)}` : 'Entrar na fila de espera'}
         </Button>
@@ -148,9 +156,14 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
     );
   } else if (s === 'reservada') {
     rodape = (
-      <Button size="lg" className="w-full" onClick={() => navigate(`/j/${jogo.id}/pagar`)}>
-        <Wallet size={18} /> Pagar para garantir · faltam {restante}
-      </Button>
+      <div className="flex gap-2">
+        <Button size="lg" className="min-w-0 flex-1" onClick={() => navigate(`/j/${jogo.id}/pagar`)}>
+          <Wallet size={18} /> Pagar · faltam {restante}
+        </Button>
+        <Button size="lg" variant="secondary" className="shrink-0" onClick={() => setDesistir(true)}>
+          Cancelar
+        </Button>
+      </div>
     );
   } else {
     rodape = (
@@ -162,7 +175,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             {s === 'conferencia' && 'O organizador está conferindo seu Pix.'}
             {s === 'confirmada' &&
               (isCloudAvailable
-                ? 'Te esperamos lá. Não vai poder ir? Avise o organizador.'
+                ? 'Te esperamos lá.'
                 : 'Te esperamos lá. Chegue 10 min antes.')}
             {s === 'fila' && 'Se abrir vaga, você recebe o aviso para pagar.'}
           </p>
@@ -171,13 +184,25 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           <Button variant="secondary" onClick={() => navigate(`/j/${jogo.id}/pagar`)}>
             Ver
           </Button>
-        ) : isCloudAvailable && s === 'confirmada' ? null : (
-          <Button variant="secondary" onClick={() => setDesistir(true)}>
-            {s === 'fila' ? 'Sair da fila' : 'Desistir'}
+        ) : (
+          <Button variant="secondary" className="shrink-0" onClick={() => setDesistir(true)}>
+            {s === 'fila' ? 'Sair da fila' : s === 'confirmada' ? 'Não vou poder ir' : 'Cancelar'}
           </Button>
         )}
       </div>
     );
+    if (s === 'conferencia')
+      rodape = (
+        <>
+          {rodape}
+          <button
+            onClick={() => setDesistir(true)}
+            className="toque mt-2 w-full py-1 text-center text-sm font-semibold text-ink-300 underline underline-offset-2"
+          >
+            Não vou poder ir
+          </button>
+        </>
+      );
   }
 
   const horasParaOJogo = (new Date(jogo.quando).getTime() - agora) / 3600_000;
@@ -336,11 +361,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
       <Folha
         aberta={desistir}
         onFechar={() => setDesistir(false)}
-        titulo={s === 'fila' ? 'Sair da fila de espera?' : 'Desistir da vaga?'}
+        titulo={s === 'fila' ? 'Sair da fila de espera?' : jaPagou ? 'Não vai poder ir?' : 'Cancelar o pedido?'}
         rodape={
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setDesistir(false)}>
-              Continuar
+              Voltar
             </Button>
             <Button
               variant="danger"
@@ -348,14 +373,16 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               onClick={async () => {
                 if (isCloudAvailable && pedido?.id) {
                   const m = await import('@/lib/rede/pedidosNuvem');
-                  const erro = await m.desistirDoPedido(jogo.id, pedido.id);
+                  const erro = jaPagou
+                    ? await m.naoVouPoderIr(jogo.id, pedido.id)
+                    : await m.desistirDoPedido(jogo.id, pedido.id);
                   setErroDesistir(erro);
                   if (erro) return;
                 } else setPedido(jogo.id, { ...pedido!, situacao: 'desistiu' });
                 setDesistir(false);
               }}
             >
-              {s === 'fila' ? 'Sair da fila' : 'Desistir'}
+              {s === 'fila' ? 'Sair da fila' : jaPagou ? 'Não vou' : 'Cancelar pedido'}
             </Button>
           </div>
         }
@@ -363,7 +390,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         {erroDesistir && <p className="mb-2 text-sm text-red-300">{erroDesistir}</p>}
         <p className="text-[15px] leading-relaxed text-ink-300">
           {isCloudAvailable
-            ? 'Sua vaga volta a ficar livre para outra pessoa.'
+            ? s === 'confirmada'
+              ? 'Seu nome sai da lista do jogo e a vaga fica livre. O valor pago fica com o organizador: ele combina com você se vira crédito para o próximo jogo ou se devolve.'
+              : s === 'conferencia'
+                ? 'Seu pedido é cancelado e a vaga fica livre. O organizador confere o seu Pix e combina com você a devolução ou o crédito.'
+                : 'Sua vaga volta a ficar livre para outra pessoa.'
             : s === 'fila'
             ? 'Você deixa de receber o aviso quando abrir vaga.'
             : !pedido?.pago

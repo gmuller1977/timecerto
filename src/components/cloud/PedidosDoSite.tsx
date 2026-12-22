@@ -43,7 +43,15 @@ interface PedidoDoJogo {
   cadastro?: { id: string; nome: string; tipo: 'mensalista' | 'convidado'; doSite?: boolean } | null;
   /** 069: quem do grupo parece ser esta pessoa (mesmo WhatsApp, nome ou apelido) */
   parecidos?: { id: string; nome: string; apelido: string | null; tipo: 'mensalista' | 'convidado'; motivo: string }[];
+  /** 073: o atleta avisou pelo site que não vai, depois de pagar */
+  naoVaiEm?: string | null;
+  cienteEm?: string | null;
+  /** 073: estava na lista (o Pix já é pagamento dele no Financeiro) */
+  estavaNaLista?: boolean;
 }
+
+/** Avisou que não vai depois de pagar, e o organizador ainda não viu */
+const avisouQueNaoVai = (p: PedidoDoJogo) => p.situacao === 'cancelado' && !!p.naoVaiEm && !p.cienteEm;
 
 const tipoDe = (t: string) => (t === 'convidado' ? 'convidado' : 'mensalista');
 
@@ -76,7 +84,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
     // navegador barra a janela nova
     const novos: Record<string, string> = {};
     for (const p of lista) {
-      if (p.comprovante && p.situacao === 'conferir') {
+      if (p.comprovante && (p.situacao === 'conferir' || avisouQueNaoVai(p))) {
         const r = await supabase.storage.from('comprovantes-rede').createSignedUrl(p.comprovante, 3600);
         if (r.data?.signedUrl) novos[p.id] = r.data.signedUrl;
       }
@@ -93,9 +101,9 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
   }, [ler]);
 
   if (!pedidos) return null;
-  const vivos = pedidos.filter((p) => p.situacao !== 'cancelado');
+  const vivos = pedidos.filter((p) => p.situacao !== 'cancelado' || avisouQueNaoVai(p));
   if (vivos.length === 0) return null;
-  const esperando = vivos.filter((p) => p.situacao === 'aprovacao' || p.situacao === 'conferir').length;
+  const esperando = vivos.filter((p) => p.situacao === 'aprovacao' || p.situacao === 'conferir' || avisouQueNaoVai(p)).length;
 
   async function agir(p: PedidoDoJogo, fn: string, args: Record<string, unknown> = {}) {
     if (!supabase) return;
@@ -146,11 +154,11 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
           const a = p.atleta;
           const nome = a ? a.apelido || a.nome : 'Atleta';
           const vencido = p.situacao === 'vencido';
-          const fechado = p.situacao === 'confirmado' || p.situacao === 'recusado';
+          const fechado = p.situacao === 'confirmado' || p.situacao === 'recusado' || p.situacao === 'cancelado';
           return (
             <li
               key={p.id}
-              className={cn('rounded-xl border p-3', fechado && !p.cadastro?.doSite ? 'border-ink-800 opacity-70' : 'border-ink-700 bg-ink-950/50')}
+              className={cn('rounded-xl border p-3', fechado && !p.cadastro?.doSite && !avisouQueNaoVai(p) ? 'border-ink-800 opacity-70' : 'border-ink-700 bg-ink-950/50')}
             >
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
@@ -166,7 +174,9 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                   <p
                     className={cn(
                       'mt-1 text-xs font-semibold',
-                      p.situacao === 'confirmado'
+                      avisouQueNaoVai(p)
+                        ? 'text-red-300'
+                        : p.situacao === 'confirmado'
                         ? 'text-brand-300'
                         : p.situacao === 'recusado' || vencido
                           ? 'text-red-300'
@@ -182,6 +192,8 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                     {vencido && 'O prazo do Pix venceu'}
                     {p.situacao === 'confirmado' && '✓ Confirmado, está na lista'}
                     {p.situacao === 'recusado' && `Recusado${p.motivo ? `: ${p.motivo}` : ''}`}
+                    {avisouQueNaoVai(p) &&
+                      (p.estavaNaLista ? 'Avisou que não vai poder ir · saiu da lista' : 'Avisou que não vai poder ir')}
                   </p>
                 </div>
                 {a && (
@@ -195,7 +207,32 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                 )}
               </div>
 
-              {p.situacao !== 'recusado' && (p.cadastro !== undefined || p.parecidos) && (
+              {avisouQueNaoVai(p) && (
+                <div className="mt-2 rounded-lg border border-red-400/30 bg-red-400/10 px-2.5 py-2">
+                  <p className="text-xs leading-relaxed text-ink-200">
+                    {p.estavaNaLista
+                      ? `Pagou ${reais(p.valorCents)}, que já está no Financeiro como crédito de ${nome}. Deixe para o próximo jogo ou devolva em Financeiro › Com crédito.`
+                      : `Mandou o comprovante de ${reais(p.valorCents)} e desistiu antes da sua conferência. O valor não entrou no Financeiro: confira o Pix e devolva ou combine o crédito com ${nome}.`}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {links[p.id] && (
+                      <a
+                        href={links[p.id]}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="toque inline-flex h-10 items-center gap-1.5 rounded-xl border border-ink-700 px-3 text-sm font-semibold text-ink-100"
+                      >
+                        <Paperclip size={15} /> Ver comprovante
+                      </a>
+                    )}
+                    <Button size="sm" variant="secondary" disabled={ocupado === p.id} onClick={() => agir(p, 'rede_ciente')}>
+                      Ciente
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {p.situacao !== 'recusado' && p.situacao !== 'cancelado' && (p.cadastro !== undefined || p.parecidos) && (
                 <div className="mt-2 rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-2">
                   {p.cadastro && !p.cadastro.doSite ? (
                     <p className="text-xs text-ink-300">

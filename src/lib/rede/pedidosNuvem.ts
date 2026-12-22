@@ -19,6 +19,7 @@ interface PedidoBanco {
   comprovante: string | null;
   motivo: string | null;
   criadoEm: string;
+  naoVaiEm?: string | null;
   pix?: Pedido['pix'];
   jogo?: Bruto | null;
 }
@@ -40,7 +41,7 @@ function paraPedido(p: PedidoBanco): Pedido {
     case 'recusado':
       return { ...base, situacao: 'recusada' };
     default:
-      return { ...base, situacao: 'desistiu' };
+      return { ...base, situacao: 'desistiu', naoVai: !!p.naoVaiEm };
   }
 }
 
@@ -77,6 +78,20 @@ export async function desistirDoPedido(jogoId: string, pedidoId: string): Promis
   if (!supabase) return 'Sem nuvem';
   const { error } = await supabase.rpc('rede_desistir', { p_id: pedidoId });
   if (error) return mensagem(error);
+  await atualizarMeuPedido(jogoId);
+  void useJogosRede.getState().recarregarJogo(jogoId);
+  return null;
+}
+
+/** Depois de pagar: avisa que não vai (073). Se estava na lista, sai dela */
+export async function naoVouPoderIr(jogoId: string, pedidoId: string): Promise<string | null> {
+  if (!supabase) return 'Sem nuvem';
+  const { error } = await supabase.rpc('rede_nao_vou', { p_id: pedidoId });
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883')
+      return 'Ainda não dá para avisar por aqui. Fale com o organizador.';
+    return mensagem(error);
+  }
   await atualizarMeuPedido(jogoId);
   void useJogosRede.getState().recarregarJogo(jogoId);
   return null;
