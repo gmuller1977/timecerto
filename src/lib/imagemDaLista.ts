@@ -98,7 +98,7 @@ export async function gerarImagemDaLista(d: DadosDaLista, op: Opcoes = {}): Prom
 
   const alturaTopo = 64 + 150 + 120 + 64 + (local ? 52 : 0) + 40 + 170 + 32;
   const alturaListas = secoes.reduce((t, s) => t + alturaDaSecao(s.linhas.length) + 28, 0);
-  const H = alturaTopo + alturaListas + 130;
+  const H = alturaTopo + alturaListas + 190;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -272,6 +272,10 @@ export async function gerarImagemDaLista(d: DadosDaLista, op: Opcoes = {}): Prom
   ctx.fillStyle = COR.suave;
   ctx.font = fonte(600, 30);
   ctx.fillText(cheia ? 'Entre na lista de espera pelo link da mensagem' : 'Confirme sua presença pelo link da mensagem', PAD, y + 90);
+  // O endereço do TimeCerto no rodapé (pedido do Guilherme, 22/12/2026)
+  ctx.fillStyle = COR.marcaClara;
+  ctx.font = fonte(700, 30);
+  ctx.fillText(location.host || 'timecerto-theta.vercel.app', PAD, y + 146);
 
   return new Promise((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error('Não deu para gerar a imagem'))), 'image/png'));
 }
