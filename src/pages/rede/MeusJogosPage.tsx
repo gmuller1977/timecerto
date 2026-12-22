@@ -50,7 +50,7 @@ export function MeusJogosPage() {
             <div className="min-w-0">
               <p className="truncate text-lg font-bold text-ink-50">{conta.apelido || conta.nome}</p>
               <p className="text-sm text-ink-400">
-                {conta.posicao} · {NIVEIS[conta.nivel].nome}
+                {[conta.posicao, conta.nivel ? NIVEIS[conta.nivel].nome : ''].filter(Boolean).join(' · ') || 'Sem posição e nível (opcionais)'}
               </p>
             </div>
           </div>

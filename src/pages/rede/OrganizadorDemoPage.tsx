@@ -96,7 +96,7 @@ function Pedidos() {
             </p>
             <Cabeca
               nome={conta!.apelido || conta!.nome}
-              linha={`${conta!.posicao} · ${NIVEIS[conta!.nivel].nome}`}
+              linha={[conta!.posicao, conta!.nivel ? NIVEIS[conta!.nivel].nome : ''].filter(Boolean).join(' · ')}
               nota={null}
               jogos={0}
               faltas={0}

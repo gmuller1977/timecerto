@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Mail } from 'lucide-react';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/store/useAuth';
-import { lerMinhaFicha, salvarMinhaFicha } from '@/lib/rede/fichaNuvem';
+import { fichaDoGrupo, lerMinhaFicha, salvarMinhaFicha } from '@/lib/rede/fichaNuvem';
 import { Button } from '@/components/ui/Button';
 import { StarRating } from '@/components/ui/StarRating';
 import type { SkillLevel } from '@/types';
@@ -28,7 +28,17 @@ export function EntrarRedePage() {
 }
 
 function vazia(email: string, nome = ''): ContaAtleta {
-  return { email, nome, apelido: '', whatsapp: '', nascimento: '', posicao: '', nivel: 3, pisos: ['quadra'] };
+  return { email, nome, apelido: '', whatsapp: '', nascimento: '', posicao: '', nivel: null, pisos: ['quadra'] };
+}
+
+/** Os dados que o site exige: nome, WhatsApp e nascimento (071) */
+function completa(c: ContaAtleta) {
+  return c.nome.trim().length >= 3 && c.whatsapp.replace(/\D/g, '').length >= 10 && !!c.nascimento;
+}
+
+function menorDeIdade(c: ContaAtleta) {
+  const a = idade(c.nascimento);
+  return a != null && a < 18;
 }
 
 function EntrarDemo({ volta, editar }: { volta: string; editar: boolean }) {
@@ -60,6 +70,8 @@ function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
   const entrar = useRede((s) => s.entrar);
   // undefined = lendo; null = ainda sem ficha
   const [ficha, setFicha] = useState<ContaAtleta | null | undefined>(undefined);
+  // Sem ficha, o que o cadastro do grupo já sabe (para não perguntar de novo)
+  const [doGrupo, setDoGrupo] = useState<ContaAtleta | null>(null);
   const [erroLeitura, setErroLeitura] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
   const [erroLogin, setErroLogin] = useState<string | null>(null);
@@ -70,9 +82,22 @@ function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
   useEffect(() => {
     if (!session) return;
     let vivo = true;
-    lerMinhaFicha(email).then((r) => {
+    lerMinhaFicha(email).then(async (r) => {
       if (!vivo) return;
-      if (r.ok) setFicha(r.valor);
+      if (r.ok && !r.valor) {
+        // Já é de um grupo (conta ligada pelo organizador): a ficha sai do
+        // cadastro do grupo, sem formulário. Falta dado obrigatório (o
+        // nascimento, em geral), o formulário abre já preenchido.
+        const g = await fichaDoGrupo(email);
+        if (!vivo) return;
+        if (g && completa(g) && !menorDeIdade(g)) {
+          const s = await salvarMinhaFicha(g, session.user.id);
+          if (!vivo) return;
+          if (s.ok) return setFicha(g);
+        }
+        setDoGrupo(g);
+        setFicha(null);
+      } else if (r.ok) setFicha(r.valor);
       // Sem a 065 no banco, a ficha fica só no aparelho: começa vazia
       else if (r.semTabela) setFicha(useRede.getState().conta);
       else setErroLeitura('Não foi possível ler sua ficha. Confira a internet.');
@@ -145,7 +170,7 @@ function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
 
   return (
     <Perfil
-      inicial={ficha ?? vazia(email, nomeGoogle)}
+      inicial={ficha ?? doGrupo ?? vazia(email, nomeGoogle)}
       editando={editar}
       onSalvar={async (c) => {
         const r = await salvarMinhaFicha(c, session.user.id);
@@ -258,13 +283,7 @@ function Perfil({ inicial, editando, onSalvar }: {
   const muda = (p: Partial<ContaAtleta>) => setC((x) => ({ ...x, ...p }));
   const anos = idade(c.nascimento);
   const menor = anos != null && anos < 18;
-  const ok =
-    c.nome.trim().length >= 3 &&
-    c.whatsapp.replace(/\D/g, '').length >= 10 &&
-    !!c.nascimento &&
-    !!c.posicao &&
-    c.pisos.length > 0 &&
-    (!menor || (aceite && !!c.responsavel?.trim()));
+  const ok = completa(c) && (!menor || (aceite && !!c.responsavel?.trim()));
 
   const campo = 'mt-1.5 h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none';
 
@@ -297,6 +316,11 @@ function Perfil({ inicial, editando, onSalvar }: {
         {!editando && <p className="text-xs font-semibold tracking-wide text-brand-300 uppercase">Só na primeira vez</p>}
         <h1 className="mt-1 text-2xl font-extrabold text-ink-50">{editando ? 'Editar meu perfil' : 'Seu perfil de atleta'}</h1>
         <p className="mt-1 text-sm text-ink-400">O organizador vê isso no seu pedido. Telefone e nascimento só ele vê.</p>
+        {!editando && (
+          <p className="mt-2 text-sm text-ink-400">
+            Obrigatórios: nome, WhatsApp e nascimento. Já é de um grupo? O organizador completa o resto com o seu cadastro.
+          </p>
+        )}
 
         <div className="mt-6 space-y-4">
           <div>
@@ -339,24 +363,36 @@ function Perfil({ inicial, editando, onSalvar }: {
             </div>
           )}
           <div>
-            <p className="text-sm font-semibold text-ink-200">Posição</p>
+            <p className="text-sm font-semibold text-ink-200">
+              Posição <span className="font-normal text-ink-500">(opcional)</span>
+            </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {POSICOES.map((p) => (
-                <Chip key={p} ativo={c.posicao === p} onClick={() => muda({ posicao: p })}>
+                <Chip key={p} ativo={c.posicao === p} onClick={() => muda({ posicao: c.posicao === p ? '' : p })}>
                   {p}
                 </Chip>
               ))}
             </div>
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink-200">Seu nível</p>
+            <p className="text-sm font-semibold text-ink-200">
+              Seu nível <span className="font-normal text-ink-500">(opcional)</span>
+            </p>
             <div className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
-              <StarRating value={c.nivel} onChange={(n: SkillLevel) => muda({ nivel: n })} size={28} nome="completo" />
+              <StarRating
+                value={(c.nivel ?? 0) as SkillLevel}
+                onChange={(n: SkillLevel) => muda({ nivel: n })}
+                size={28}
+                nome={c.nivel ? 'completo' : undefined}
+              />
+              {!c.nivel && <p className="mt-1.5 text-sm text-ink-400">Toque nas estrelas, se quiser.</p>}
               <p className="mt-2 text-xs text-ink-500">É uma sugestão: o organizador pode ajustar depois do jogo.</p>
             </div>
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink-200">Onde você joga</p>
+            <p className="text-sm font-semibold text-ink-200">
+              Onde você joga <span className="font-normal text-ink-500">(opcional)</span>
+            </p>
             <div className="mt-2 flex gap-2">
               {(['quadra', 'praia'] as Piso[]).map((p) => (
                 <Chip

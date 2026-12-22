@@ -80,7 +80,7 @@ export function PedirVagaPage() {
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-36">
         <h1 className="text-2xl font-extrabold text-ink-50">{lotado ? 'Entrar na fila' : 'Confirmar o pedido'}</h1>
         <p className="mt-1 text-sm text-ink-400">
-          Como {conta.apelido || conta.nome.split(' ')[0]} · {conta.posicao}
+          Como {conta.apelido || conta.nome.split(' ')[0]}{conta.posicao ? ` · ${conta.posicao}` : ''}
         </p>
 
         <section className="mt-5 rounded-2xl border border-ink-800 bg-ink-900 p-4">

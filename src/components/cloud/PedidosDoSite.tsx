@@ -25,8 +25,8 @@ interface Atleta {
   apelido: string | null;
   whatsapp: string;
   idade: number;
-  posicao: string;
-  nivel: number;
+  posicao: string | null;
+  nivel: number | null;
 }
 
 interface PedidoDoJogo {
@@ -160,7 +160,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                   </p>
                   {a && (
                     <p className="text-xs text-ink-400">
-                      {a.posicao} · {nomeDoNivel(a.nivel)} · {a.idade} anos
+                      {[a.posicao, a.nivel ? nomeDoNivel(a.nivel) : null, `${a.idade} anos`].filter(Boolean).join(' · ')}
                     </p>
                   )}
                   <p

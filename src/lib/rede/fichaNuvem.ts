@@ -18,9 +18,9 @@ interface Linha {
   nascimento: string;
   responsavel: string | null;
   aceite_responsavel_em: string | null;
-  posicao: string;
-  nivel: number;
-  pisos: string[];
+  posicao: string | null;
+  nivel: number | null;
+  pisos: string[] | null;
 }
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; semTabela: boolean; erro: string };
@@ -38,9 +38,9 @@ function daLinha(l: Linha, email: string): ContaAtleta {
     whatsapp: l.whatsapp,
     nascimento: l.nascimento,
     responsavel: l.responsavel ?? undefined,
-    posicao: l.posicao,
-    nivel: Math.min(5, Math.max(1, l.nivel)) as SkillLevel,
-    pisos: (l.pisos.filter((p) => p === 'quadra' || p === 'praia') as Piso[]),
+    posicao: l.posicao ?? '',
+    nivel: l.nivel == null ? null : (Math.min(5, Math.max(1, l.nivel)) as SkillLevel),
+    pisos: ((l.pisos ?? []).filter((p) => p === 'quadra' || p === 'praia') as Piso[]),
   };
 }
 
@@ -68,9 +68,9 @@ export async function salvarMinhaFicha(c: ContaAtleta, userId: string): Promise<
       responsavel: c.responsavel?.trim() || null,
       // O banco só guarda o aceite de menor; para adulto ele limpa sozinho
       aceite_responsavel_em: c.responsavel?.trim() ? new Date().toISOString() : null,
-      posicao: c.posicao,
+      posicao: c.posicao || null,
       nivel: c.nivel,
-      pisos: c.pisos,
+      pisos: c.pisos.length ? c.pisos : ['quadra'],
     },
     { onConflict: 'user_id' },
   );
@@ -84,4 +84,31 @@ export async function salvarMinhaFicha(c: ContaAtleta, userId: string): Promise<
     };
   }
   return { ok: true, valor: null };
+}
+
+/**
+ * A ficha que um grupo já tem desta conta (cadastro ligado por "É ele",
+ * migrações 069 e 071). Nula quando nenhum grupo ligou a conta, ou sem a 071.
+ * Com ela, quem já é de um grupo não preenche a ficha do site.
+ */
+export async function fichaDoGrupo(email: string): Promise<ContaAtleta | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('rede_ficha_do_grupo');
+  if (error || !data) return null;
+  const d = data as { nome?: string; apelido?: string | null; whatsapp?: string | null; nascimento?: string | null; posicao?: string | null; nivel?: number | null };
+  if (!d.nome) return null;
+  return daLinha(
+    {
+      nome: d.nome,
+      apelido: d.apelido ?? null,
+      whatsapp: d.whatsapp ?? '',
+      nascimento: d.nascimento ?? '',
+      responsavel: null,
+      aceite_responsavel_em: null,
+      posicao: d.posicao ?? null,
+      nivel: d.nivel ?? null,
+      pisos: ['quadra'],
+    },
+    email,
+  );
 }

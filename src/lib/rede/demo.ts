@@ -280,8 +280,10 @@ export interface ContaAtleta {
   whatsapp: string;
   nascimento: string;
   responsavel?: string;
+  /** '' = não informou (071: opcional) */
   posicao: string;
-  nivel: SkillLevel;
+  /** null = não informou (071: opcional) */
+  nivel: SkillLevel | null;
   pisos: Piso[];
 }
 
