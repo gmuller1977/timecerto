@@ -78,9 +78,6 @@ import { useProStore } from '@/store/useProStore';
 const LinksDoJogo = lazy(() =>
   import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.LinksDoJogo })),
 );
-const JogoNaRede = lazy(() =>
-  import('@/components/cloud/JogoNaRede').then((m) => ({ default: m.JogoNaRede })),
-);
 const CompartilharALista = lazy(() =>
   import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.CompartilharALista })),
 );
@@ -3392,7 +3389,6 @@ function PassoAPasso({
           <Suspense fallback={null}>
             <LinksDoJogo jogo={jogo} proximo={proximo} />
             {/* Vagas para quem é de fora, na busca do site (066) */}
-            <JogoNaRede jogo={jogo} confirmados={dist.mensalistasConfirmados + dist.convidadosComVaga} />
           </Suspense>
         ) : (
           isCloudAvailable && (

@@ -1,0 +1,142 @@
+import { NIVEIS } from '@/lib/nivel';
+import { PRAZOS_DO_PIX, type DadosDaRede } from '@/lib/redeDoJogo';
+import { cn } from '@/lib/utils';
+import type { SkillLevel } from '@/types';
+
+/**
+ * Os campos de "Abrir vagas na rede" (migração 066): no Novo jogo e no cartão
+ * do Convite. Sem o Supabase, para caber no formulário do jogo.
+ */
+export function CamposDaRede({
+  valor: l,
+  muda,
+  vagasDoJogo,
+  confirmados,
+}: {
+  valor: DadosDaRede;
+  muda: (p: Partial<DadosDaRede>) => void;
+  vagasDoJogo: number | null;
+  confirmados?: number;
+}) {
+  return (
+    <>
+      <label className="mt-4 block text-sm font-medium text-ink-200">
+        Cidade
+        <input
+          value={l.cidade}
+          onChange={(e) => muda({ cidade: e.target.value })}
+          maxLength={60}
+          placeholder="Ex.: Curitiba"
+          className="mt-1 h-12 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-base text-ink-50"
+        />
+      </label>
+      <label className="mt-3 block text-sm font-medium text-ink-200">
+        Bairro <span className="font-normal text-ink-500">(opcional)</span>
+        <input
+          value={l.bairro ?? ''}
+          onChange={(e) => muda({ bairro: e.target.value })}
+          maxLength={60}
+          className="mt-1 h-12 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-base text-ink-50"
+        />
+      </label>
+
+      <p className="mt-4 text-sm font-medium text-ink-200">Vagas para quem é de fora</p>
+      <div className="mt-1 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => muda({ vagas: Math.max(1, l.vagas - 1) })}
+          className="size-11 rounded-xl border border-ink-700 text-xl text-ink-100 active:scale-[0.98]"
+          aria-label="Menos uma vaga"
+        >
+          −
+        </button>
+        <span className="min-w-10 text-center text-xl font-bold text-ink-50">{l.vagas}</span>
+        <button
+          type="button"
+          onClick={() => muda({ vagas: Math.min(100, l.vagas + 1) })}
+          className="size-11 rounded-xl border border-ink-700 text-xl text-ink-100 active:scale-[0.98]"
+          aria-label="Mais uma vaga"
+        >
+          +
+        </button>
+      </div>
+      {vagasDoJogo ? (
+        <p className="mt-1 text-xs text-ink-500">
+          O site nunca mostra mais vagas do que as que sobram no jogo{confirmados != null ? ` (${Math.max(0, vagasDoJogo - confirmados)} agora)` : ''}.
+        </p>
+      ) : null}
+
+      <p className="mt-4 text-sm font-medium text-ink-200">Nível do jogo</p>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {([1, 2, 3, 4, 5] as SkillLevel[]).map((n) => (
+          <Pilula key={n} ativo={l.nivel === n} onClick={() => muda({ nivel: n })}>
+            {NIVEIS[n].nome}
+          </Pilula>
+        ))}
+      </div>
+
+      <Grupo titulo="Onde">
+        <Pilula ativo={l.piso === 'quadra'} onClick={() => muda({ piso: 'quadra' })}>
+          Quadra
+        </Pilula>
+        <Pilula ativo={l.piso === 'praia'} onClick={() => muda({ piso: 'praia' })}>
+          Areia
+        </Pilula>
+      </Grupo>
+      <Grupo titulo="Quem joga">
+        {(['misto', 'masculino', 'feminino'] as const).map((p) => (
+          <Pilula key={p} ativo={l.publico === p} onClick={() => muda({ publico: p })}>
+            {p[0].toUpperCase() + p.slice(1)}
+          </Pilula>
+        ))}
+      </Grupo>
+      <Grupo titulo="Formato">
+        {(['6x6', '4x4', '2x2'] as const).map((f) => (
+          <Pilula key={f} ativo={l.formato === f} onClick={() => muda({ formato: f })}>
+            {f}
+          </Pilula>
+        ))}
+      </Grupo>
+      <Grupo titulo="Entrada">
+        <Pilula ativo={l.entrada === 'aprovacao'} onClick={() => muda({ entrada: 'aprovacao' })}>
+          Eu aprovo cada pedido
+        </Pilula>
+        <Pilula ativo={l.entrada === 'direta'} onClick={() => muda({ entrada: 'direta' })}>
+          Entra direto
+        </Pilula>
+      </Grupo>
+      <Grupo titulo="Prazo para pagar o Pix">
+        {PRAZOS_DO_PIX.map((p) => (
+          <Pilula key={p.min} ativo={l.prazo_min === p.min} onClick={() => muda({ prazo_min: p.min })}>
+            {p.rotulo}
+          </Pilula>
+        ))}
+      </Grupo>
+
+    </>
+  );
+}
+
+function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <>
+      <p className="mt-4 text-sm font-medium text-ink-200">{titulo}</p>
+      <div className="mt-1 flex flex-wrap gap-2">{children}</div>
+    </>
+  );
+}
+
+function Pilula({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'min-h-10 rounded-xl border px-3 text-sm active:scale-[0.98]',
+        ativo ? 'border-brand-500 bg-brand-500/15 text-brand-300' : 'border-ink-700 text-ink-300',
+      )}
+    >
+      {children}
+    </button>
+  );
+}

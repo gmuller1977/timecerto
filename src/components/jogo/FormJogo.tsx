@@ -15,6 +15,9 @@ import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import type { Jogo, SportId } from '@/types';
 import { CampoLocal } from '@/components/jogo/CampoLocal';
+import { CamposDaRede } from '@/components/jogo/CamposDaRede';
+import { cidadeDoLocal, conferirDadosDaRede, dadosIniciais, type DadosDaRede } from '@/lib/redeDoJogo';
+import { hasSavedSession } from '@/lib/sessao';
 
 /**
  * Criar ou editar um jogo. Novo vem preenchido: o esporte em que o app está,
@@ -63,6 +66,50 @@ export function FormJogo({
   const settings = useAppStore((s) => s.settings);
   const criarJogo = useJogoStore((s) => s.criarJogo);
   const editarJogo = useJogoStore((s) => s.editarJogo);
+  /*
+   * Vagas na rede (migração 066): no mesmo formulário do jogo, ao criar e ao
+   * editar (Guilherme, 22/12/2026). O pedido fica no jogo e a sincronização
+   * grava em jogos_na_rede. Editando, lê da nuvem como o jogo está hoje.
+   */
+  const [redeNoForm] = useState(() => !pro && hasSavedSession());
+  // undefined = lendo; 'sem' = banco sem a 066 (a seção some)
+  const [redeNaNuvem, setRedeNaNuvem] = useState<DadosDaRede | null | 'sem' | undefined>(
+    !jogo?.remoteId || jogo.redePendente ? null : undefined,
+  );
+  const [naRede, setNaRede] = useState(Boolean(jogo?.redePendente?.aberto));
+  const [rede, setRede] = useState<DadosDaRede>(
+    () => jogo?.redePendente ?? dadosIniciais(jogo?.place, jogo?.vagas ?? 4),
+  );
+  useEffect(() => {
+    if (!redeNoForm || redeNaNuvem !== undefined || !jogo?.remoteId) return;
+    let vivo = true;
+    import('@/lib/redeNaNuvem')
+      .then((m) => m.lerJogoNaRede(jogo.remoteId!))
+      .then((r) => {
+        if (!vivo) return;
+        setRedeNaNuvem(r);
+        if (r && r !== 'sem') {
+          setRede(r);
+          setNaRede(r.aberto);
+        }
+      })
+      .catch(() => vivo && setRedeNaNuvem(null));
+    return () => {
+      vivo = false;
+    };
+  }, [redeNoForm, redeNaNuvem, jogo?.remoteId]);
+  const estavaNaRede = Boolean(jogo?.redePendente?.aberto) || (redeNaNuvem && redeNaNuvem !== 'sem' && redeNaNuvem.aberto);
+  /** O que vai para o jogo: abrir, tirar ou nada a mudar */
+  function redeDoForm(): { ok: true; campos: { redePendente?: DadosDaRede } } | { ok: false } {
+    if (!redeNoForm || redeNaNuvem === 'sem') return { ok: true, campos: {} };
+    if (!naRede) return { ok: true, campos: estavaNaRede ? { redePendente: { ...rede, aberto: false } } : {} };
+    const conf = conferirDadosDaRede(rede);
+    if (!conf.ok) {
+      setError(conf.erro);
+      return { ok: false };
+    }
+    return { ok: true, campos: { redePendente: { ...conf.dados, aberto: true } } };
+  }
   const vagasPadrao = (sp: SportId) => String(SPORTS[sp].defaultTeamSize * settings.numberOfTeams);
   const [sport, setSport] = useState<SportId>(jogo?.sport ?? (pro ? 'volei' : sportDoApp));
   // Só vôlei por enquanto (lib/sports): com uma opção só, a escolha some
@@ -257,6 +304,8 @@ export function FormJogo({
     }
     const cobranca = cobrancaDoForm();
     if (!cobranca.ok) return;
+    const naRedeDoForm = redeDoForm();
+    if (!naRedeDoForm.ok) return;
     if (
       jogo?.convocacaoFinal &&
       entrada === 'convite' &&
@@ -274,6 +323,7 @@ export function FormJogo({
         ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
         ...descricaoDoForm(),
         ...promocaoDoForm(),
+        ...naRedeDoForm.campos,
       };
       editarJogo(jogo.id, patch);
       onDone({ ...jogo, ...patch });
@@ -290,6 +340,7 @@ export function FormJogo({
           ...(pro ? { competicao, convocados: convocadosDoForm(), ...dadosDoConfronto() } : {}),
           ...descricaoDoForm(),
           ...promocaoDoForm(),
+          ...naRedeDoForm.campos,
         }),
       );
     }
@@ -535,6 +586,44 @@ export function FormJogo({
                 : 'Ordem de chegada para todos.'}
             </span>
           </div>
+        </div>
+      )}
+      {redeNoForm && redeNaNuvem !== 'sem' && (
+        <div>
+          <span className="text-sm font-medium text-ink-200">Vagas na rede</span>
+          <Escolha
+            rotulo="Vagas na rede"
+            opcoes={[
+              ['Só o grupo', !naRede, () => setNaRede(false)],
+              ['Abrir no site', naRede, () => {
+                  setNaRede(true);
+                  // Jogo novo: cidade e vagas saem do que já está no formulário
+                  setRede((x) => ({
+                    ...x,
+                    cidade: x.cidade || cidadeDoLocal(place),
+                    ...(!jogo && vagas.trim() ? { vagas: Math.max(1, Math.min(Number(vagas), 100)) } : {}),
+                  }));
+                }],
+            ]}
+          />
+          <span className="mt-1 block text-[13px] leading-snug text-ink-300">
+            {redeNaNuvem === undefined
+              ? 'Conferindo se o jogo já está no site…'
+              : naRede
+                ? 'O jogo aparece na busca do site. Quem vem de fora vê o dia, o local, o nível, o valor do jogo e só as iniciais de quem vai, e paga antes pelo seu Pix.'
+                : estavaNaRede
+                  ? 'Ao salvar, o jogo sai da busca do site.'
+                  : 'Só quem é do grupo vê o jogo, pelos links do WhatsApp.'}
+          </span>
+          {naRede && (
+            <div className="mt-2 rounded-xl bg-ink-800 px-3 pb-4 pt-1">
+              <CamposDaRede
+                valor={rede}
+                muda={(p) => setRede((x) => ({ ...x, ...p }))}
+                vagasDoJogo={vagas.trim() ? Number(vagas) : null}
+              />
+            </div>
+          )}
         </div>
       )}
       {error && <p className="text-sm text-red-300">{error}</p>}

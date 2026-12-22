@@ -41,6 +41,7 @@ type EdicaoDoJogo = Partial<
     | 'promoverEm'
     | 'promovidoEm'
     | 'preferenciaPermanente'
+    | 'redePendente'
   >
 >;
 
@@ -73,6 +74,7 @@ interface JogoState {
     valorCents?: number | null;
     promoverEm?: string | null;
     preferenciaPermanente?: boolean;
+    redePendente?: Jogo['redePendente'];
   }) => Jogo;
   /** Edição do organizador: carimba a hora e vai para a nuvem */
   editarJogo: (id: string, patch: EdicaoDoJogo) => void;

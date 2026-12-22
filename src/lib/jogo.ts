@@ -28,6 +28,7 @@ export function novoJogo(input: {
   valorCents?: number | null;
   promoverEm?: string | null;
   preferenciaPermanente?: boolean;
+  redePendente?: Jogo['redePendente'];
   remoteId?: string;
   migrado?: boolean;
 }): Jogo {

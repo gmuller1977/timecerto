@@ -193,6 +193,11 @@ export interface Jogo {
    * avulso, o de todos. Nulo/ausente = o valor da diária de Ajustes.
    */
   valorCents?: number | null;
+  /**
+   * "Abrir vagas na rede" pedido no Novo jogo (migração 066), guardado até o
+   * jogo subir: a sincronização grava em `jogos_na_rede` e limpa. Só no aparelho
+   */
+  redePendente?: import('@/lib/redeDoJogo').DadosDaRede | null;
   /** Convocação pede confirmação dos atletas (migração 060); nulo = deduzir */
   pedirConfirmacao?: boolean | null;
   /**

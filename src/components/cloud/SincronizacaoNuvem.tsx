@@ -6,6 +6,7 @@ import { useJogoStore } from '@/store/useJogoStore';
 import { useMatchStore } from '@/store/useMatchStore';
 import { anunciarJogo, copiaEDoGrupo, findMyGroup, gerarMensalidades, limparOutrosGrupos, sincronizarDiarias, sincronizarJogos, sincronizarPartidas, syncAmador, promoverVencidos, TrocouDeGrupo } from '@/lib/cloud';
 import { pendentesDeEnvio } from '@/lib/jogo';
+import { enviarJogosParaARede } from '@/lib/redeNaNuvem';
 import { lerGrupoAtivo } from '@/lib/grupoAtivo';
 import { ativarGrupo, esquecerGrupo, lembrarNome, lembrarPerfil } from '@/store/trocarGrupo';
 
@@ -110,6 +111,9 @@ async function rodar(): Promise<void> {
       await syncAmador(grupo);
       seguir();
       await sincronizarJogos(grupo);
+      seguir();
+      // "Abrir vagas na rede" do formulário do jogo (066), depois que o jogo subiu
+      await enviarJogosParaARede(grupo).catch((e) => console.warn('jogos na rede', e));
       seguir();
       await sincronizarPartidas(grupo);
       // O que a troca de grupo no meio da rodada misturou antes de 18/10/2026
@@ -232,7 +236,7 @@ export function SincronizacaoNuvem() {
     });
     const offJogos = useJogoStore.subscribe((s, antes) => {
       if (s.jogos === antes.jogos) return;
-      if (s.jogos.some((j) => naoEnviado(j) || pendentesDeEnvio(j).length > 0)) agendar();
+      if (s.jogos.some((j) => naoEnviado(j) || j.redePendente || pendentesDeEnvio(j).length > 0)) agendar();
     });
     const offPartidas = useMatchStore.subscribe((s, antes) => {
       if (s.matches === antes.matches && s.excluidas === antes.excluidas) return;
