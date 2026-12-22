@@ -14,6 +14,7 @@ import {
   reais,
   situacaoAtual,
   useRede,
+  km,
   type JogoAberto,
   type Pedido,
 } from '@/lib/rede/demo';
@@ -208,6 +209,8 @@ export function TextoDeVagas({ jogo, pedido }: { jogo: JogoAberto; pedido?: Pedi
 }
 
 export function NotaDoGrupo({ jogo }: { jogo: JogoAberto }) {
+  // Grupo ainda sem avaliação de quem veio de fora
+  if (jogo.notaDoGrupo.total === 0) return <span className="text-xs text-ink-400">Grupo novo</span>;
   return (
     <span className="flex items-center gap-1 text-xs text-ink-300">
       <Star size={12} className="fill-amber-400 text-amber-400" aria-hidden />
@@ -243,7 +246,8 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
       <span className="mt-1.5 flex items-center gap-1 text-[13px] text-ink-300">
         <MapPin size={13} className="shrink-0 text-ink-500" aria-hidden />
         <span className="truncate">
-          {jogo.local} · {jogo.distanciaKm.toFixed(1).replace('.', ',')} km
+          {jogo.local}
+          {km(jogo)}
         </span>
       </span>
       <span className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">

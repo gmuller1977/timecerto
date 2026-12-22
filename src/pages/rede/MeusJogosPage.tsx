@@ -1,3 +1,4 @@
+import { useTodosOsJogos } from '@/lib/rede/jogos';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { isCloudAvailable } from '@/lib/sessao';
 import { Heart, LogOut, Star } from 'lucide-react';
@@ -5,9 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
 import {
-  JOGOS,
   JOGO_PASSADO,
-  TODOS_OS_JOGOS,
   passou,
   quandoCurto,
   situacaoAtual,
@@ -22,6 +21,7 @@ import { Pagina, SeloDoPedido, TopoDaRede } from '@/components/rede/Rede';
 export function MeusJogosPage() {
   const navigate = useNavigate();
   const { conta, pedidos, notasDadas, notasDoGrupo, seguindo, sair } = useRede();
+  const TODOS_OS_JOGOS = useTodosOsJogos();
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
   // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
@@ -131,7 +131,7 @@ export function MeusJogosPage() {
             <h2 className="mt-6 mb-2 font-semibold text-ink-50">Grupos que você segue</h2>
             <div className="space-y-2">
               {seguindo.map((g) => {
-                const prox = JOGOS.find((j) => j.grupo === g && !passou(j));
+                const prox = TODOS_OS_JOGOS.find((j) => j.grupo === g && !passou(j));
                 return (
                   <div key={g} className="flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-3">
                     <Heart size={18} className="shrink-0 fill-brand-400 text-brand-400" />

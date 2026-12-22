@@ -1,3 +1,5 @@
+import { useJogoDaRede } from '@/lib/rede/jogos';
+import { isCloudAvailable } from '@/lib/sessao';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { CalendarDays, MapPin, Wallet } from 'lucide-react';
@@ -5,7 +7,6 @@ import { Button } from '@/components/ui/Button';
 import {
   fimDaReserva,
   horario,
-  jogoPorId,
   livres,
   prazoTexto,
   regrasDe,
@@ -25,8 +26,11 @@ export function PedirVagaPage() {
   const navigate = useNavigate();
   const { conta, pedidos, regras, setPedido } = useRede();
   const [aceite, setAceite] = useState(false);
-  const jogo = jogoPorId(id);
+  const jogo = useJogoDaRede(id);
+  if (jogo === undefined) return null;
   if (!jogo) return <Navigate to="/buscar" replace />;
+  // Pedido de vaga pelo site ainda não chega ao organizador (próxima etapa)
+  if (isCloudAvailable) return <Navigate to={`/j/${jogo.id}`} replace />;
   if (!conta) return <Navigate to={`/rede/entrar?volta=/j/${jogo.id}/vaga`} replace />;
 
   const r = regrasDe(jogo, regras);

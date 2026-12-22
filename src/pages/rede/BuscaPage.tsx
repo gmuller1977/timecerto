@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { isCloudAvailable } from '@/lib/sessao';
+import { useJogosDaRede } from '@/lib/rede/jogos';
 import { Bell, List, LocateFixed, Map as MapaIcone, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -7,7 +9,6 @@ import { NIVEIS } from '@/lib/nivel';
 import type { SkillLevel } from '@/types';
 import {
   FILTROS_PADRAO,
-  JOGOS,
   PISO,
   PUBLICO,
   livres,
@@ -43,11 +44,11 @@ function passa(j: JogoAberto, f: Filtros): boolean {
   if (f.cidade) {
     const q = semAcento(f.cidade);
     if (![j.cidade, j.bairro, j.uf, j.local].some((x) => semAcento(x).includes(q))) return false;
-  } else if (j.cidade !== CIDADE_DA_DEMO) {
+  } else if (!isCloudAvailable && j.cidade !== CIDADE_DA_DEMO) {
     // Sem busca, "perto de você" é a cidade de exemplo
     return false;
   }
-  if (f.raioKm != null && j.distanciaKm > f.raioKm) return false;
+  if (f.raioKm != null && j.distanciaKm != null && j.distanciaKm > f.raioKm) return false;
   if (f.hoje && d.toDateString() !== new Date().toDateString()) return false;
   if (f.fimDeSemana && d.getDay() !== 0 && d.getDay() !== 6) return false;
   if (f.dias.length && !f.dias.includes(d.getDay())) return false;
@@ -64,6 +65,7 @@ const alterna = <T,>(lista: T[], v: T) => (lista.includes(v) ? lista.filter((x) 
 
 export function BuscaPage() {
   const { filtros, setFiltros, pedidos, regras, conta } = useRede();
+  const { jogos: JOGOS, carregando } = useJogosDaRede();
   const navigate = useNavigate();
   const [texto, setTexto] = useState(filtros.cidade);
   const [modo, setModo] = useState<'lista' | 'mapa'>('lista');
@@ -78,17 +80,23 @@ export function BuscaPage() {
   const calcular = (f: Filtros) => {
     const todos = abertos
       .filter((j) => passa(j, f))
-      .sort((a, b) => a.distanciaKm - b.distanciaKm || a.quando.localeCompare(b.quando));
+      .sort((a, b) => (a.distanciaKm ?? 0) - (b.distanciaKm ?? 0) || a.quando.localeCompare(b.quando));
     const comVaga = todos.filter((j) => livres(j, pedidos[j.id]) > 0 || pedidos[j.id]);
     const lotados = todos.filter((j) => !comVaga.includes(j));
     return { comVaga, lotados };
   };
-  const { comVaga, lotados } = useMemo(() => calcular(filtros), [filtros, pedidos, regras]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { comVaga, lotados } = useMemo(() => calcular(filtros), [filtros, pedidos, regras, JOGOS]); // eslint-disable-line react-hooks/exhaustive-deps
   const mostrarLotados = !filtros.soComVaga || verLotados;
   const lista = mostrarLotados ? [...comVaga, ...lotados] : comVaga;
 
   const buscar = () => setFiltros({ cidade: texto });
   const minhaLocalizacao = () => {
+    // Sem localização de verdade ainda: no site real mostra tudo
+    if (isCloudAvailable) {
+      setTexto('');
+      setFiltros({ cidade: '', raioKm: null });
+      return;
+    }
     setTexto('Curitiba');
     setFiltros({ cidade: 'Curitiba', raioKm: 10 });
   };
@@ -203,7 +211,10 @@ export function BuscaPage() {
           </button>
         )}
 
-        {lista.length === 0 && (
+        {lista.length === 0 && carregando && (
+          <p className="mt-6 text-center text-sm text-ink-400">Procurando jogos…</p>
+        )}
+        {lista.length === 0 && !carregando && (
           <div className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-5 text-center md:mx-auto md:max-w-md">
             <p className="font-semibold text-ink-50">Nenhum jogo com esses filtros</p>
             <p className="mt-1 text-sm text-ink-400">Aumente o raio ou tire um filtro. Ou deixe um aviso:</p>
@@ -266,12 +277,12 @@ function MapaDeExemplo({ jogos }: { jogos: JogoAberto[] }) {
       }}
     >
       <span className="absolute top-1/2 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 ring-4 ring-sky-400/30" />
-      {jogos.map((j) => (
+      {jogos.filter((j) => j.mapa).map((j) => (
         <Link
           key={j.id}
           to={`/j/${j.id}`}
           className="absolute -translate-x-1/2 -translate-y-full rounded-lg bg-brand-500 px-2 py-1 text-[11px] font-bold whitespace-nowrap text-ink-950 shadow-lg"
-          style={{ left: `${j.mapa.x}%`, top: `${j.mapa.y + 10}%` }}
+          style={{ left: `${j.mapa!.x}%`, top: `${j.mapa!.y + 10}%` }}
         >
           {reais(j.valorCents).replace(',00', '')} · {quandoCurto(j.quando).split(' · ')[0]}
         </Link>

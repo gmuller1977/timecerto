@@ -1,7 +1,8 @@
+import { useJogoDaRede } from '@/lib/rede/jogos';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
-import { ETIQUETAS_DO_JOGO, jogoPorId, quandoCurto, useRede } from '@/lib/rede/demo';
+import { ETIQUETAS_DO_JOGO, quandoCurto, useRede } from '@/lib/rede/demo';
 import { DarNota, EscolherEtiquetas, Pagina, TopoDaRede } from '@/components/rede/Rede';
 
 /**
@@ -14,7 +15,8 @@ export function AvaliarJogoPage() {
   const { conta, avaliarJogo } = useRede();
   const [nota, setNota] = useState(0);
   const [etiquetas, setEtiquetas] = useState<string[]>([]);
-  const jogo = jogoPorId(id);
+  const jogo = useJogoDaRede(id);
+  if (jogo === undefined) return null;
   if (!jogo) return <Navigate to="/meus-jogos" replace />;
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 

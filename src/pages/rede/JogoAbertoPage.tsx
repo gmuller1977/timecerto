@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { isCloudAvailable } from '@/lib/sessao';
+import { useJogoDaRede, useJogosDaRede } from '@/lib/rede/jogos';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   CalendarDays,
@@ -17,11 +19,10 @@ import { Button } from '@/components/ui/Button';
 import { cn, initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
 import {
-  JOGOS,
   PISO,
   PUBLICO,
   horario,
-  jogoPorId,
+  km,
   livres,
   ocupadas,
   passou,
@@ -52,13 +53,24 @@ import {
  */
 export function JogoAbertoPage() {
   const { id } = useParams();
-  const jogo = jogoPorId(id);
-  if (!jogo) return <Navigate to="/buscar" replace />;
+  const jogo = useJogoDaRede(id);
+  if (jogo === undefined) return <Carregando />;
+  if (!jogo) return <Navigate to="/jogos" replace />;
   return <Conteudo key={jogo.id} jogo={jogo} />;
+}
+
+function Carregando() {
+  return (
+    <Pagina>
+      <TopoDaRede voltar="/jogos" />
+      <p className="p-8 text-center text-sm text-ink-400">Carregando o jogo…</p>
+    </Pagina>
+  );
 }
 
 function Conteudo({ jogo }: { jogo: JogoAberto }) {
   const navigate = useNavigate();
+  const { jogos: JOGOS } = useJogosDaRede();
   const { conta, pedidos, regras, seguindo, seguir, setPedido } = useRede();
   const pedido = pedidos[jogo.id];
   const r = regrasDe(jogo, regras);
@@ -103,6 +115,19 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         Próximo jogo deste grupo · {quandoCurto(proximoDoGrupo.quando)}
       </Button>
     ) : null;
+  } else if (isCloudAvailable) {
+    // Jogo de verdade: o pedido de vaga pelo site ainda não chega ao
+    // organizador (próxima etapa). Melhor dizer do que fingir um pedido.
+    rodape = (
+      <>
+        <p className="mb-2 text-center text-xs text-ink-400">
+          Os pedidos de vaga pelo site abrem em breve. Por enquanto, veja os detalhes e compartilhe o jogo.
+        </p>
+        <Button size="lg" className="w-full" disabled>
+          {l > 0 ? `Quero jogar · ${reais(jogo.valorCents)}` : 'Lotado'}
+        </Button>
+      </>
+    );
   } else if (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida') {
     rodape = (
       <>
@@ -154,7 +179,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-brand-300">{jogo.grupo}</p>
+            {jogo.grupo !== jogo.titulo && <p className="text-[13px] font-semibold text-brand-300">{jogo.grupo}</p>}
             <h1 className="mt-0.5 text-2xl leading-tight font-extrabold text-ink-50 lg:text-4xl">{jogo.titulo}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               {jaFoi ? <span className="text-xs font-semibold text-ink-400">Jogo encerrado</span> : <TextoDeVagas jogo={jogo} pedido={pedido} />}
@@ -187,7 +212,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           <Linha icone={<CalendarDays size={18} />}>{horario(jogo)}</Linha>
           <Linha icone={<MapPin size={18} />}>
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${jogo.local}, ${jogo.cidade}`)}`}
+              href={jogo.mapaLink || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${jogo.local}, ${jogo.cidade}`)}`}
               target="_blank"
               rel="noreferrer"
               className="text-ink-50 underline decoration-ink-600 underline-offset-4"
@@ -195,7 +220,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               {jogo.local}
             </a>
             <span className="block text-[13px] text-ink-400">
-              {jogo.bairro}, {jogo.cidade} · {jogo.distanciaKm.toFixed(1).replace('.', ',')} km
+              {[jogo.bairro, jogo.cidade].filter(Boolean).join(', ')}
+              {km(jogo)}
             </span>
           </Linha>
           <Linha icone={<Users size={18} />}>
@@ -235,7 +261,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           </div>
           <p className="mt-3 text-xs text-ink-400">
             Nível médio da turma: <strong className="text-ink-200">{NIVEIS[jogo.nivel].nome}</strong>
-            {conta ? ` · ${jogo.confirmados.slice(0, 4).map((n) => n.split(' ')[0]).join(', ')} e outros` : ' · entre para ver os nomes'}
+            {isCloudAvailable
+              ? ''
+              : conta
+                ? ` · ${jogo.confirmados.slice(0, 4).map((n) => n.split(' ')[0]).join(', ')} e outros`
+                : ' · entre para ver os nomes'}
           </p>
         </section>
 
@@ -255,7 +285,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               <p className="text-xs text-ink-400">Organizador</p>
               <p className="font-semibold text-ink-50">{jogo.organizador.nome}</p>
               <p className="text-xs text-ink-400">
-                {jogo.organizador.jogos} jogos organizados · no TimeCerto desde {jogo.organizador.desde}
+                {jogo.organizador.jogos > 0 && `${jogo.organizador.jogos} jogos organizados · `}no TimeCerto desde{' '}
+                {jogo.organizador.desde}
               </p>
             </div>
           </div>

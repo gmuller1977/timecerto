@@ -28,9 +28,12 @@ export interface JogoAberto {
   cidade: string;
   bairro: string;
   local: string;
-  distanciaKm: number;
-  /** Posição no mapa de exemplo, 0 a 100 */
-  mapa: { x: number; y: number };
+  /** Distância de quem procura; null = não se sabe (jogo do banco) */
+  distanciaKm: number | null;
+  /** Posição no mapa de exemplo, 0 a 100; ausente nos jogos do banco */
+  mapa?: { x: number; y: number };
+  /** Link do mapa que o organizador escolheu no local */
+  mapaLink?: string | null;
   quando: string; // ISO
   duracaoMin: number;
   piso: Piso;
@@ -220,7 +223,6 @@ export const JOGO_PASSADO: JogoAberto = {
 
 export const JOGOS: JogoAberto[] = isCloudAvailable ? [] : JOGOS_DE_EXEMPLO;
 export const TODOS_OS_JOGOS: JogoAberto[] = isCloudAvailable ? [] : [...JOGOS_DE_EXEMPLO, JOGO_PASSADO];
-export const jogoPorId = (id?: string) => TODOS_OS_JOGOS.find((j) => j.id === id);
 
 // ---------------------------------------------------------------------------
 // Textos e formatos
@@ -245,6 +247,11 @@ export function quandoCurto(iso: string): string {
 export function hora(d: Date): string {
   return d.getMinutes() ? `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}` : `${d.getHours()}h`;
 }
+/** "Arena Sul · 2,3 km" ou só o local, quando não se sabe a distância */
+export function km(j: JogoAberto): string {
+  return j.distanciaKm == null ? '' : ` · ${j.distanciaKm.toFixed(1).replace('.', ',')} km`;
+}
+
 export function horario(j: JogoAberto): string {
   const ini = new Date(j.quando);
   const fim = new Date(ini.getTime() + j.duracaoMin * 60_000);

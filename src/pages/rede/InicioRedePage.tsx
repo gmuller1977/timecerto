@@ -1,3 +1,4 @@
+import { useJogosDaRede } from '@/lib/rede/jogos';
 import { BolaDaLogo } from '@/components/ui/Logo';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useState } from 'react';
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
 import {
   FILTROS_PADRAO,
-  JOGOS,
+  km,
   PISO,
   livres,
   quandoCurto,
@@ -45,10 +46,11 @@ const CIDADE = 'Curitiba';
 export function InicioRedePage() {
   const navigate = useNavigate();
   const { setFiltros, pedidos, regras } = useRede();
+  const { jogos: JOGOS } = useJogosDaRede();
   const [texto, setTexto] = useState('');
 
   const daCidade = JOGOS.filter(
-    (j) => j.cidade === CIDADE && regrasDe(j, regras).aberto && new Date(j.quando).getTime() > Date.now() - 3600_000,
+    (j) => (isCloudAvailable || j.cidade === CIDADE) && regrasDe(j, regras).aberto && new Date(j.quando).getTime() > Date.now() - 3600_000,
   );
   const comVaga = daCidade
     .filter((j) => livres(j, pedidos[j.id]) > 0)
@@ -130,7 +132,7 @@ export function InicioRedePage() {
                   {!isCloudAvailable && <Numero valor="4,7" rotulo="nota dos grupos" icone />}
                 </div>
                 <p className="mt-2 text-center text-[11px] text-ink-400 md:max-w-xl lg:max-w-none">
-                  Esta semana em {CIDADE}
+                  {isCloudAvailable ? 'Nos próximos dias' : `Esta semana em ${CIDADE}`}
                   {!isCloudAvailable && ' · dados de exemplo'}
                 </p>
               </>
@@ -146,7 +148,7 @@ export function InicioRedePage() {
           sobretitulo="Esta semana"
           titulo="Jogos com vaga perto de você"
           acao={
-            <button onClick={() => buscar({ cidade: CIDADE })} className="text-sm font-semibold text-brand-300">
+            <button onClick={() => buscar({ cidade: isCloudAvailable ? '' : CIDADE })} className="text-sm font-semibold text-brand-300">
               Ver todos
             </button>
           }
@@ -298,7 +300,7 @@ export function InicioRedePage() {
         <section className="mt-12 text-center">
           <h2 className="text-2xl font-extrabold text-ink-50">Bora jogar?</h2>
           <button
-            onClick={() => buscar({ cidade: CIDADE })}
+            onClick={() => buscar({ cidade: isCloudAvailable ? '' : CIDADE })}
             className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 text-base font-bold text-ink-950 active:scale-[0.98] md:w-auto md:px-12"
           >
             Ver jogos com vaga <ArrowRight size={18} />
@@ -377,7 +379,7 @@ function MiniCartao({ jogo }: { jogo: JogoAberto }) {
       <span className="block p-3">
         <span className="block truncate font-bold text-ink-50">{jogo.titulo}</span>
         <span className="mt-0.5 flex items-center gap-1 text-xs text-ink-400">
-          <MapPin size={12} className="shrink-0" /> <span className="truncate">{jogo.bairro} · {jogo.distanciaKm.toFixed(1).replace('.', ',')} km</span>
+          <MapPin size={12} className="shrink-0" /> <span className="truncate">{jogo.bairro || jogo.cidade}{km(jogo)}</span>
         </span>
         <span className="mt-1 flex items-center gap-1 text-xs text-ink-400">
           <Gauge size={12} className="shrink-0" /> {NIVEIS[jogo.nivel].nome}

@@ -1,9 +1,11 @@
+import { useJogoDaRede } from '@/lib/rede/jogos';
+import { isCloudAvailable } from '@/lib/sessao';
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Check, Clock, Copy, FileCheck2, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { pixCopiaECola } from '@/lib/financeiro';
-import { horario, jogoPorId, reais, situacaoAtual, useRede } from '@/lib/rede/demo';
+import { horario, reais, situacaoAtual, useRede } from '@/lib/rede/demo';
 import { Pagina, TopoDaRede, useAgora } from '@/components/rede/Rede';
 
 /**
@@ -19,8 +21,11 @@ export function PagarVagaPage() {
   const [copiado, setCopiado] = useState(false);
   const [arquivo, setArquivo] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const jogo = jogoPorId(id);
+  const jogo = useJogoDaRede(id);
+  if (jogo === undefined) return null;
   if (!jogo) return <Navigate to="/buscar" replace />;
+  // Pedido de vaga pelo site ainda não chega ao organizador (próxima etapa)
+  if (isCloudAvailable) return <Navigate to={`/j/${jogo.id}`} replace />;
   const pedido = pedidos[jogo.id];
   const s = situacaoAtual(pedido, agora);
   if (s !== 'reservada' && s !== 'conferencia' && s !== 'vencida') return <Navigate to={`/j/${jogo.id}`} replace />;
