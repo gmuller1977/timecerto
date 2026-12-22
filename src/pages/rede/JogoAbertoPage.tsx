@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useJogoDaRede, useJogosDaRede } from '@/lib/rede/jogos';
+import { usePedidoDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   CalendarDays,
@@ -77,6 +78,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
   const agora = useAgora();
   const s = situacaoAtual(pedido, agora);
   const [desistir, setDesistir] = useState(false);
+  const [erroDesistir, setErroDesistir] = useState<string | null>(null);
+  usePedidoDaNuvem(jogo.id, s === 'aguardando' || s === 'conferencia' || s === 'reservada');
   const [copiado, setCopiado] = useState(false);
   const [duvida, setDuvida] = useState(false);
   const jaFoi = passou(jogo);
@@ -115,16 +118,17 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         Próximo jogo deste grupo · {quandoCurto(proximoDoGrupo.quando)}
       </Button>
     ) : null;
-  } else if (isCloudAvailable) {
-    // Jogo de verdade: o pedido de vaga pelo site ainda não chega ao
-    // organizador (próxima etapa). Melhor dizer do que fingir um pedido.
+  } else if (isCloudAvailable && l === 0 && (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida')) {
+    // Pedido de verdade (067): sem vaga, sem fila de espera ainda
     rodape = (
       <>
-        <p className="mb-2 text-center text-xs text-ink-400">
-          Os pedidos de vaga pelo site abrem em breve. Por enquanto, veja os detalhes e compartilhe o jogo.
-        </p>
+        {s === 'recusada' && (
+          <p className="mb-2 text-center text-xs text-red-300">
+            O organizador recusou seu pedido{pedido?.motivo ? `: “${pedido.motivo}”` : '.'}
+          </p>
+        )}
         <Button size="lg" className="w-full" disabled>
-          {l > 0 ? `Quero jogar · ${reais(jogo.valorCents)}` : 'Lotado'}
+          Lotado
         </Button>
       </>
     );
@@ -132,6 +136,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
     rodape = (
       <>
         {s === 'vencida' && <p className="mb-2 text-center text-xs text-red-300">Sua reserva venceu e a vaga foi liberada.</p>}
+        {s === 'recusada' && (
+          <p className="mb-2 text-center text-xs text-red-300">
+            O organizador recusou seu pedido{pedido?.motivo ? `: “${pedido.motivo}”` : '.'}
+          </p>
+        )}
         <Button size="lg" className="w-full" onClick={pedir}>
           {l > 0 ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'} · ${reais(jogo.valorCents)}` : 'Entrar na fila de espera'}
         </Button>
@@ -151,7 +160,10 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           <p className="mt-1 text-xs text-ink-400">
             {s === 'aguardando' && 'O organizador aprova e você recebe o Pix para pagar.'}
             {s === 'conferencia' && 'O organizador está conferindo seu Pix.'}
-            {s === 'confirmada' && 'Te esperamos lá. Chegue 10 min antes.'}
+            {s === 'confirmada' &&
+              (isCloudAvailable
+                ? 'Te esperamos lá. Não vai poder ir? Avise o organizador.'
+                : 'Te esperamos lá. Chegue 10 min antes.')}
             {s === 'fila' && 'Se abrir vaga, você recebe o aviso para pagar.'}
           </p>
         </div>
@@ -159,7 +171,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           <Button variant="secondary" onClick={() => navigate(`/j/${jogo.id}/pagar`)}>
             Ver
           </Button>
-        ) : (
+        ) : isCloudAvailable && s === 'confirmada' ? null : (
           <Button variant="secondary" onClick={() => setDesistir(true)}>
             {s === 'fila' ? 'Sair da fila' : 'Desistir'}
           </Button>
@@ -333,8 +345,13 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             <Button
               variant="danger"
               className="flex-1"
-              onClick={() => {
-                setPedido(jogo.id, { ...pedido!, situacao: 'desistiu' });
+              onClick={async () => {
+                if (isCloudAvailable && pedido?.id) {
+                  const m = await import('@/lib/rede/pedidosNuvem');
+                  const erro = await m.desistirDoPedido(jogo.id, pedido.id);
+                  setErroDesistir(erro);
+                  if (erro) return;
+                } else setPedido(jogo.id, { ...pedido!, situacao: 'desistiu' });
                 setDesistir(false);
               }}
             >
@@ -343,8 +360,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           </div>
         }
       >
+        {erroDesistir && <p className="mb-2 text-sm text-red-300">{erroDesistir}</p>}
         <p className="text-[15px] leading-relaxed text-ink-300">
-          {s === 'fila'
+          {isCloudAvailable
+            ? 'Sua vaga volta a ficar livre para outra pessoa.'
+            : s === 'fila'
             ? 'Você deixa de receber o aviso quando abrir vaga.'
             : !pedido?.pago
               ? 'Sua vaga passa para o primeiro da fila de espera.'

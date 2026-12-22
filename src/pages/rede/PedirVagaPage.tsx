@@ -26,17 +26,32 @@ export function PedirVagaPage() {
   const navigate = useNavigate();
   const { conta, pedidos, regras, setPedido } = useRede();
   const [aceite, setAceite] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const jogo = useJogoDaRede(id);
   if (jogo === undefined) return null;
   if (!jogo) return <Navigate to="/buscar" replace />;
-  // Pedido de vaga pelo site ainda não chega ao organizador (próxima etapa)
-  if (isCloudAvailable) return <Navigate to={`/j/${jogo.id}`} replace />;
   if (!conta) return <Navigate to={`/rede/entrar?volta=/j/${jogo.id}/vaga`} replace />;
 
   const r = regrasDe(jogo, regras);
   const lotado = livres(jogo, pedidos[jogo.id]) === 0;
+  // Pedido de verdade (migração 067): ainda sem fila de espera pelo site
+  if (isCloudAvailable && lotado) return <Navigate to={`/j/${jogo.id}`} replace />;
 
-  const pedir = () => {
+  const pedir = async () => {
+    if (isCloudAvailable) {
+      setEnviando(true);
+      setErro(null);
+      const m = await import('@/lib/rede/pedidosNuvem');
+      const res = await m.pedirVaga(jogo.id);
+      setEnviando(false);
+      if (!res.ok) {
+        setErro(res.erro);
+        return;
+      }
+      navigate(res.pedido.situacao === 'reservada' ? `/j/${jogo.id}/pagar` : `/j/${jogo.id}`, { replace: true });
+      return;
+    }
     const agora = new Date().toISOString();
     if (lotado) {
       setPedido(jogo.id, { situacao: 'fila', criadoEm: agora });
@@ -53,9 +68,12 @@ export function PedirVagaPage() {
   return (
     <Pagina
       rodape={
-        <Button size="lg" className="w-full" disabled={!aceite} onClick={pedir}>
-          {lotado ? 'Entrar na fila de espera' : 'Pedir minha vaga'}
-        </Button>
+        <>
+          {erro && <p className="mb-2 text-center text-sm text-red-300">{erro}</p>}
+          <Button size="lg" className="w-full" disabled={!aceite || enviando} onClick={pedir}>
+            {enviando ? 'Enviando…' : lotado ? 'Entrar na fila de espera' : 'Pedir minha vaga'}
+          </Button>
+        </>
       }
     >
       <TopoDaRede voltar={`/j/${jogo.id}`} />

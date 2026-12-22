@@ -215,7 +215,10 @@ export function SincronizacaoNuvem() {
     const timer = setInterval(aoVoltar, 30_000);
     document.addEventListener('visibilitychange', aoVoltar);
     window.addEventListener('online', rodar);
+    // Pedido de vaga confirmado pelo site (067): a lista do jogo vem agora
+    window.addEventListener('timecerto:sincronizar', rodar);
     return () => {
+      window.removeEventListener('timecerto:sincronizar', rodar);
       clearInterval(timer);
       document.removeEventListener('visibilitychange', aoVoltar);
       window.removeEventListener('online', rodar);

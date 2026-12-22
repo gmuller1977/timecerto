@@ -26,10 +26,10 @@ async function rpc<T>(nome: string, corpo: object = {}): Promise<T> {
   return (await r.json()) as T;
 }
 
-type Bruto = Omit<JogoAberto, 'notaDoGrupo' | 'distanciaKm'> & { aberto?: boolean };
+export type Bruto = Omit<JogoAberto, 'notaDoGrupo' | 'distanciaKm'> & { aberto?: boolean };
 
 /** O banco ainda não tem nota do grupo nem distância: entram vazias */
-function doBanco(b: Bruto): JogoAberto {
+export function doBanco(b: Bruto): JogoAberto {
   return { ...b, notaDoGrupo: { media: 0, total: 0 }, distanciaKm: null };
 }
 
@@ -40,6 +40,8 @@ interface Estado {
   avulsos: Record<string, JogoAberto | null>;
   carregar: () => Promise<void>;
   carregarUm: (id: string) => Promise<void>;
+  /** Relê um jogo (as vagas mudam com o pedido desta conta) */
+  recarregarJogo: (id: string) => Promise<void>;
 }
 
 let ultimaCarga = 0;
@@ -73,6 +75,19 @@ export const useJogosRede = create<Estado>()((set, get) => ({
       set((s) => ({ avulsos: { ...s.avulsos, [id]: b ? doBanco(b) : null } }));
     } catch {
       set((s) => ({ avulsos: { ...s.avulsos, [id]: null } }));
+    }
+  },
+  recarregarJogo: async (id) => {
+    if (!isCloudAvailable) return;
+    try {
+      const b = await rpc<Bruto | null>('rede_jogo', { p_id: id });
+      const j = b ? doBanco(b) : null;
+      set((s) => ({
+        avulsos: id in s.avulsos ? { ...s.avulsos, [id]: j } : s.avulsos,
+        jogos: j ? s.jogos.map((x) => (x.id === id ? j : x)) : s.jogos,
+      }));
+    } catch {
+      /* fica o que tinha */
     }
   },
 }));

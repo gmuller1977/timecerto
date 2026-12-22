@@ -295,6 +295,11 @@ export type SituacaoPedido =
   | 'desistiu';
 
 export interface Pedido {
+  /** Id do pedido no banco (migração 067); ausente na demonstração */
+  id?: string;
+  /** Pix do grupo, só enquanto a vaga está reservada (067) */
+  pix?: { chave: string | null; nome: string | null; cidade: string | null };
+  valorCents?: number;
   situacao: SituacaoPedido;
   criadoEm: string;
   reservadaAte?: string;
@@ -453,7 +458,8 @@ export function situacaoAtual(p: Pedido | undefined, agora = Date.now()): Situac
 /** Quantos vão, contando a vaga desta conta (reservada também ocupa) */
 export function ocupadas(j: JogoAberto, p: Pedido | undefined): number {
   const s = situacaoAtual(p);
-  const minha = s === 'reservada' || s === 'conferencia' || s === 'confirmada' ? 1 : 0;
+  // No banco, a reserva e a confirmação desta conta já vêm nas iniciais
+  const minha = !isCloudAvailable && (s === 'reservada' || s === 'conferencia' || s === 'confirmada') ? 1 : 0;
   return j.confirmados.length + minha;
 }
 

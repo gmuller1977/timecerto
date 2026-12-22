@@ -1,0 +1,114 @@
+import { supabase } from '@/lib/supabase';
+import { useRede, type Pedido } from '@/lib/rede/demo';
+import { doBanco, useJogosRede, type Bruto } from '@/lib/rede/jogos';
+
+/**
+ * Pedido de vaga de verdade (migração 067). Fica fora das páginas: traz o
+ * cliente do Supabase, que só carrega quando a conta do atleta existe.
+ *
+ * O banco é a fonte; o pedido é copiado para `useRede.pedidos` no formato da
+ * demonstração, e as telas seguem lendo de lá.
+ */
+
+interface PedidoBanco {
+  id: string;
+  jogoId: string;
+  situacao: 'aprovacao' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
+  valorCents: number;
+  pagarAte: string | null;
+  comprovante: string | null;
+  motivo: string | null;
+  criadoEm: string;
+  pix?: Pedido['pix'];
+  jogo?: Bruto | null;
+}
+
+function paraPedido(p: PedidoBanco): Pedido {
+  const base = { id: p.id, criadoEm: p.criadoEm, valorCents: p.valorCents, motivo: p.motivo ?? undefined };
+  switch (p.situacao) {
+    case 'aprovacao':
+      return { ...base, situacao: 'aguardando' };
+    case 'pagar':
+      return { ...base, situacao: 'reservada', reservadaAte: p.pagarAte ?? undefined, pix: p.pix };
+    case 'vencido':
+      // Reserva com prazo no passado: a tela mostra "venceu"
+      return { ...base, situacao: 'reservada', reservadaAte: p.pagarAte ?? new Date(0).toISOString() };
+    case 'conferir':
+      return { ...base, situacao: 'conferencia', comprovante: p.comprovante ? 'arquivo recebido' : undefined };
+    case 'confirmado':
+      return { ...base, situacao: 'confirmada', pago: true };
+    case 'recusado':
+      return { ...base, situacao: 'recusada' };
+    default:
+      return { ...base, situacao: 'desistiu' };
+  }
+}
+
+const guardar = (jogoId: string, p: PedidoBanco | null) =>
+  useRede.getState().setPedido(jogoId, p ? paraPedido(p) : null);
+
+/** Mensagem do banco em português (as funções da 067 já falam assim) */
+function mensagem(e: { message?: string; code?: string } | null): string {
+  if (!e) return 'Não deu certo. Tente de novo.';
+  if (e.code === 'PGRST202' || e.code === '42883') return 'Os pedidos pelo site ainda não estão ligados neste servidor.';
+  if (/fetch|network/i.test(e.message ?? '')) return 'Sem internet. Confira a conexão e tente de novo.';
+  return e.message ?? 'Não deu certo. Tente de novo.';
+}
+
+/** Lê o pedido desta conta no jogo e guarda. Falha em silêncio (sem a 067) */
+export async function atualizarMeuPedido(jogoId: string): Promise<void> {
+  if (!supabase) return;
+  const { data, error } = await supabase.rpc('rede_meu_pedido', { p_event: jogoId });
+  if (error) return;
+  guardar(jogoId, (data as PedidoBanco | null) ?? null);
+}
+
+export async function pedirVaga(jogoId: string): Promise<{ ok: true; pedido: Pedido } | { ok: false; erro: string }> {
+  if (!supabase) return { ok: false, erro: 'Sem nuvem' };
+  const { data, error } = await supabase.rpc('rede_pedir_vaga', { p_event: jogoId });
+  if (error) return { ok: false, erro: mensagem(error) };
+  guardar(jogoId, data as PedidoBanco);
+  // As vagas do jogo contam a reserva
+  void useJogosRede.getState().recarregarJogo(jogoId);
+  return { ok: true, pedido: paraPedido(data as PedidoBanco) };
+}
+
+export async function desistirDoPedido(jogoId: string, pedidoId: string): Promise<string | null> {
+  if (!supabase) return 'Sem nuvem';
+  const { error } = await supabase.rpc('rede_desistir', { p_id: pedidoId });
+  if (error) return mensagem(error);
+  await atualizarMeuPedido(jogoId);
+  void useJogosRede.getState().recarregarJogo(jogoId);
+  return null;
+}
+
+/** Sobe o comprovante na pasta do pedido e marca "Já paguei" */
+export async function informarPagamento(jogoId: string, pedidoId: string, arquivo: File): Promise<string | null> {
+  if (!supabase) return 'Sem nuvem';
+  if (arquivo.size > 5 * 1024 * 1024) return 'O arquivo passa de 5 MB. Mande um print da tela.';
+  const ext = (arquivo.name.split('.').pop() ?? 'png').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'png';
+  const caminho = `${pedidoId}/${Date.now()}.${ext}`;
+  const up = await supabase.storage.from('comprovantes-rede').upload(caminho, arquivo, {
+    contentType: arquivo.type || undefined,
+    upsert: false,
+  });
+  if (up.error) return /mime|type/i.test(up.error.message) ? 'Mande uma imagem ou um PDF.' : mensagem(up.error);
+  const { data, error } = await supabase.rpc('rede_informar_pagamento', { p_id: pedidoId, p_comprovante: caminho });
+  if (error) return mensagem(error);
+  guardar(jogoId, data as PedidoBanco);
+  return null;
+}
+
+/** Todos os pedidos da conta, com os jogos (Meus jogos) */
+export async function atualizarMeusPedidos(): Promise<void> {
+  if (!supabase) return;
+  const { data, error } = await supabase.rpc('rede_meus_pedidos');
+  if (error || !Array.isArray(data)) return;
+  const lista = data as PedidoBanco[];
+  useJogosRede.setState((s) => {
+    const avulsos = { ...s.avulsos };
+    for (const p of lista) if (p.jogo) avulsos[p.jogoId] = doBanco(p.jogo);
+    return { avulsos };
+  });
+  for (const p of lista) guardar(p.jogoId, p);
+}

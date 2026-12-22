@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Globe, MessageCircle, Paperclip } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { Button } from '@/components/ui/Button';
+import { nomeDoNivel } from '@/lib/nivel';
+import { abrirWhatsappComTexto } from '@/lib/whatsapp';
+import { cn } from '@/lib/utils';
+import type { Jogo } from '@/types';
+
+/**
+ * Pedidos de vaga que chegaram pela busca do site (migração 067), na página
+ * do jogo. Quem vem de fora paga SEMPRE antes (regra do Guilherme): o
+ * organizador aprova (ou a entrada é direta), o atleta paga o Pix do grupo e
+ * manda o comprovante, e o organizador confere no extrato e confirma. Ao
+ * confirmar, o atleta entra na lista como convidado e o Pix vira pagamento
+ * dele no Financeiro.
+ *
+ * Sem a 067 no banco, ou sem pedido nenhum, não aparece.
+ */
+
+interface Atleta {
+  nome: string;
+  apelido: string | null;
+  whatsapp: string;
+  idade: number;
+  posicao: string;
+  nivel: number;
+}
+
+interface PedidoDoJogo {
+  id: string;
+  situacao: 'aprovacao' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
+  valorCents: number;
+  pagarAte: string | null;
+  pagoInformadoEm: string | null;
+  comprovante: string | null;
+  motivo: string | null;
+  criadoEm: string;
+  atleta?: Atleta;
+}
+
+const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+/** Pede uma rodada da sincronização (a lista do jogo traz quem foi confirmado) */
+const sincronizar = () => window.dispatchEvent(new Event('timecerto:sincronizar'));
+
+export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
+  const id = jogo.remoteId;
+  const [pedidos, setPedidos] = useState<PedidoDoJogo[] | null>(null);
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [motivoDe, setMotivoDe] = useState<{ id: string; tipo: 'recusar' | 'pix' } | null>(null);
+  const [motivo, setMotivo] = useState('');
+
+  const ler = useCallback(async () => {
+    if (!supabase || !id) return;
+    const { data, error } = await supabase.rpc('rede_pedidos_do_jogo', { p_event: id });
+    if (error) return; // sem a 067, ou jogo ainda não subiu
+    const lista = (data ?? []) as PedidoDoJogo[];
+    setPedidos(lista);
+    // O link do comprovante nasce antes do toque: depois de um await o
+    // navegador barra a janela nova
+    const novos: Record<string, string> = {};
+    for (const p of lista) {
+      if (p.comprovante && p.situacao === 'conferir') {
+        const r = await supabase.storage.from('comprovantes-rede').createSignedUrl(p.comprovante, 3600);
+        if (r.data?.signedUrl) novos[p.id] = r.data.signedUrl;
+      }
+    }
+    setLinks(novos);
+  }, [id]);
+
+  useEffect(() => {
+    void ler();
+    const t = setInterval(() => {
+      if (!document.hidden) void ler();
+    }, 30_000);
+    return () => clearInterval(t);
+  }, [ler]);
+
+  if (!pedidos) return null;
+  const vivos = pedidos.filter((p) => p.situacao !== 'cancelado');
+  if (vivos.length === 0) return null;
+  const esperando = vivos.filter((p) => p.situacao === 'aprovacao' || p.situacao === 'conferir').length;
+
+  async function agir(p: PedidoDoJogo, fn: string, args: Record<string, unknown> = {}) {
+    if (!supabase) return;
+    setOcupado(p.id);
+    setErro(null);
+    const { error } = await supabase.rpc(fn, { p_id: p.id, ...args });
+    setOcupado(null);
+    if (error) {
+      setErro(error.message);
+      return;
+    }
+    setMotivoDe(null);
+    setMotivo('');
+    await ler();
+    if (fn === 'rede_confirmar') sincronizar();
+  }
+
+  function falar(p: PedidoDoJogo) {
+    if (!p.atleta) return;
+    const nome = p.atleta.apelido || p.atleta.nome.split(' ')[0];
+    abrirWhatsappComTexto(`Oi, ${nome}! Sobre o seu pedido de vaga no jogo pelo TimeCerto: `, undefined, p.atleta.whatsapp);
+  }
+
+  return (
+    <section className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+      <div className="flex items-center gap-2">
+        <Globe size={18} className="shrink-0 text-brand-400" />
+        <p className="min-w-0 flex-1 font-semibold text-ink-50">Pedidos pelo site</p>
+        {esperando > 0 && (
+          <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
+            {esperando} {esperando === 1 ? 'espera' : 'esperam'} você
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-ink-400">
+        Quem vem pela busca paga antes, pelo Pix do grupo. Confirmado, entra na lista como convidado e o Pix aparece no
+        Financeiro.
+      </p>
+      {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
+      <ul className="mt-3 flex flex-col gap-2">
+        {vivos.map((p) => {
+          const a = p.atleta;
+          const nome = a ? a.apelido || a.nome : 'Atleta';
+          const vencido = p.situacao === 'vencido';
+          const fechado = p.situacao === 'confirmado' || p.situacao === 'recusado';
+          return (
+            <li
+              key={p.id}
+              className={cn('rounded-xl border p-3', fechado ? 'border-ink-800 opacity-70' : 'border-ink-700 bg-ink-950/50')}
+            >
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-ink-50">
+                    {nome}
+                    {a?.apelido && <span className="font-normal text-ink-400"> · {a.nome}</span>}
+                  </p>
+                  {a && (
+                    <p className="text-xs text-ink-400">
+                      {a.posicao} · {nomeDoNivel(a.nivel)} · {a.idade} anos
+                    </p>
+                  )}
+                  <p
+                    className={cn(
+                      'mt-1 text-xs font-semibold',
+                      p.situacao === 'confirmado'
+                        ? 'text-brand-300'
+                        : p.situacao === 'recusado' || vencido
+                          ? 'text-red-300'
+                          : p.situacao === 'conferir'
+                            ? 'text-sky-200'
+                            : 'text-amber-200',
+                    )}
+                  >
+                    {p.situacao === 'aprovacao' && 'Pediu a vaga · aprovar?'}
+                    {p.situacao === 'pagar' && `Aprovado · pagando ${reais(p.valorCents)} até ${hora(p.pagarAte!)}`}
+                    {p.situacao === 'conferir' &&
+                      (p.valorCents > 0 ? `Diz que pagou ${reais(p.valorCents)} · confira no extrato` : 'Jogo sem valor · confirmar?')}
+                    {vencido && 'O prazo do Pix venceu'}
+                    {p.situacao === 'confirmado' && '✓ Confirmado, está na lista'}
+                    {p.situacao === 'recusado' && `Recusado${p.motivo ? `: ${p.motivo}` : ''}`}
+                  </p>
+                </div>
+                {a && (
+                  <button
+                    onClick={() => falar(p)}
+                    className="toque flex size-9 shrink-0 items-center justify-center rounded-lg border border-ink-700 text-brand-300"
+                    aria-label={`Falar com ${nome} no WhatsApp`}
+                  >
+                    <MessageCircle size={17} />
+                  </button>
+                )}
+              </div>
+
+              {links[p.id] && (
+                <a
+                  href={links[p.id]}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ink-700 text-sm text-ink-100"
+                >
+                  <Paperclip size={15} /> Ver o comprovante
+                </a>
+              )}
+
+              {motivoDe?.id === p.id ? (
+                <div className="mt-2">
+                  <input
+                    value={motivo}
+                    onChange={(e) => setMotivo(e.target.value)}
+                    maxLength={200}
+                    placeholder={motivoDe.tipo === 'pix' ? 'Ex.: o Pix não caiu na conta' : 'Motivo (opcional)'}
+                    className="h-11 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-[15px] text-ink-50"
+                  />
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <Button variant="secondary" onClick={() => setMotivoDe(null)}>
+                      Voltar
+                    </Button>
+                    <Button
+                      variant="danger"
+                      disabled={ocupado === p.id}
+                      onClick={() =>
+                        motivoDe.tipo === 'pix'
+                          ? agir(p, 'rede_pix_nao_achado', { p_motivo: motivo })
+                          : agir(p, 'rede_recusar', { p_motivo: motivo })
+                      }
+                    >
+                      {motivoDe.tipo === 'pix' ? 'Avisar o atleta' : 'Recusar'}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                !fechado && (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {p.situacao === 'aprovacao' && (
+                      <Button disabled={ocupado === p.id} onClick={() => agir(p, 'rede_aprovar')}>
+                        Aprovar
+                      </Button>
+                    )}
+                    {(p.situacao === 'conferir' || p.situacao === 'pagar' || vencido) && (
+                      <Button
+                        variant={p.situacao === 'conferir' ? 'primary' : 'secondary'}
+                        disabled={ocupado === p.id}
+                        onClick={() => agir(p, 'rede_confirmar')}
+                      >
+                        {p.valorCents > 0 ? 'Recebi o Pix' : 'Confirmar'}
+                      </Button>
+                    )}
+                    {p.situacao === 'conferir' && p.valorCents > 0 ? (
+                      <Button variant="secondary" disabled={ocupado === p.id} onClick={() => setMotivoDe({ id: p.id, tipo: 'pix' })}>
+                        Não achei o Pix
+                      </Button>
+                    ) : (
+                      <Button variant="secondary" disabled={ocupado === p.id} onClick={() => setMotivoDe({ id: p.id, tipo: 'recusar' })}>
+                        Recusar
+                      </Button>
+                    )}
+                  </div>
+                )
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

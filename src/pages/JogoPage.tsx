@@ -78,6 +78,9 @@ import { useProStore } from '@/store/useProStore';
 const LinksDoJogo = lazy(() =>
   import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.LinksDoJogo })),
 );
+const PedidosDoSite = lazy(() =>
+  import('@/components/cloud/PedidosDoSite').then((m) => ({ default: m.PedidosDoSite })),
+);
 const CompartilharALista = lazy(() =>
   import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.CompartilharALista })),
 );
@@ -3387,8 +3390,9 @@ function PassoAPasso({
         <AumentarVagas jogo={jogo} dist={dist} />
         {comSessao ? (
           <Suspense fallback={null}>
+            {/* Pedidos de vaga pela busca do site (067) */}
+            <PedidosDoSite jogo={jogo} />
             <LinksDoJogo jogo={jogo} proximo={proximo} />
-            {/* Vagas para quem é de fora, na busca do site (066) */}
           </Suspense>
         ) : (
           isCloudAvailable && (
@@ -3489,6 +3493,7 @@ function PassoAPasso({
         </div>
         {hasSavedSession() && isCloudAvailable && (
           <Suspense fallback={null}>
+            <PedidosDoSite jogo={jogo} />
             <CompartilharALista jogo={jogo} />
           </Suspense>
         )}

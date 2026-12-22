@@ -1,4 +1,5 @@
 import { useTodosOsJogos } from '@/lib/rede/jogos';
+import { useMeusPedidosDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { isCloudAvailable } from '@/lib/sessao';
 import { Heart, LogOut, Star } from 'lucide-react';
@@ -22,6 +23,7 @@ export function MeusJogosPage() {
   const navigate = useNavigate();
   const { conta, pedidos, notasDadas, notasDoGrupo, seguindo, sair } = useRede();
   const TODOS_OS_JOGOS = useTodosOsJogos();
+  useMeusPedidosDaNuvem();
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
   // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
