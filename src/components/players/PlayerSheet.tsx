@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { avisoDeLimite } from '@/lib/plano';
 import { usePremium } from '@/store/usePlano';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +18,9 @@ import { cn } from '@/lib/utils';
  * link preenche, editável, mais excluir. Telefone e nascimento só aparecem
  * aqui — nenhum link mostra.
  */
+// A conta do site (070) traz o cliente do Supabase: só carrega com sessão
+const ContaDoSite = lazy(() => import('@/components/cloud/ContaDoSite'));
+
 export function PlayerSheet({ player, onClose }: { player: Player; onClose: () => void }) {
   const navigate = useNavigate();
   const sport = useAppStore((s) => s.sport);
@@ -180,6 +184,12 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
             Estatísticas
           </button>
         </div>
+
+        {player.remoteId && hasSavedSession() && isCloudAvailable && (
+          <Suspense fallback={null}>
+            <ContaDoSite remoteId={player.remoteId} />
+          </Suspense>
+        )}
 
         {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
 
