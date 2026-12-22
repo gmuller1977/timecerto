@@ -1,15 +1,26 @@
-import { useEffect, useState } from 'react';
-import { CampoNascimento } from '@/components/ui/CampoNascimento'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, Mail } from 'lucide-react';
-import { isSupabaseConfigured } from '@/lib/supabase';
-import { useAuth } from '@/store/useAuth';
-import { fichaDoGrupo, lerMinhaFicha, salvarMinhaFicha } from '@/lib/rede/fichaNuvem';
-import { Button } from '@/components/ui/Button';
-import { StarRating } from '@/components/ui/StarRating';
-import type { SkillLevel } from '@/types';
-import { POSICOES, PISO, idade, useRede, type ContaAtleta, type Piso } from '@/lib/rede/demo';
-import { Chip, Pagina, TopoDaRede } from '@/components/rede/Rede';
+import { useEffect, useState } from "react";
+import { CampoNascimento } from "@/components/ui/CampoNascimento";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Loader2, Mail } from "lucide-react";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { useAuth } from "@/store/useAuth";
+import {
+  fichaDoGrupo,
+  lerMinhaFicha,
+  salvarMinhaFicha,
+} from "@/lib/rede/fichaNuvem";
+import { Button } from "@/components/ui/Button";
+import { StarRating } from "@/components/ui/StarRating";
+import type { SkillLevel } from "@/types";
+import {
+  POSICOES,
+  PISO,
+  idade,
+  useRede,
+  type ContaAtleta,
+  type Piso,
+} from "@/lib/rede/demo";
+import { Chip, Pagina, TopoDaRede } from "@/components/rede/Rede";
 
 /**
  * Entrar na rede como atleta. Uma conta só para todo mundo — vira
@@ -23,18 +34,35 @@ import { Chip, Pagina, TopoDaRede } from '@/components/rede/Rede';
  */
 export function EntrarRedePage() {
   const [params] = useSearchParams();
-  const volta = params.get('volta') || '/meus-jogos';
-  const editar = params.get('editar') === '1';
-  return isSupabaseConfigured ? <EntrarComConta volta={volta} editar={editar} /> : <EntrarDemo volta={volta} editar={editar} />;
+  const volta = params.get("volta") || "/meus-jogos";
+  const editar = params.get("editar") === "1";
+  return isSupabaseConfigured ? (
+    <EntrarComConta volta={volta} editar={editar} />
+  ) : (
+    <EntrarDemo volta={volta} editar={editar} />
+  );
 }
 
-function vazia(email: string, nome = ''): ContaAtleta {
-  return { email, nome, apelido: '', whatsapp: '', nascimento: '', posicao: '', nivel: null, pisos: ['quadra'] };
+function vazia(email: string, nome = ""): ContaAtleta {
+  return {
+    email,
+    nome,
+    apelido: "",
+    whatsapp: "",
+    nascimento: "",
+    posicao: "",
+    nivel: null,
+    pisos: ["quadra"],
+  };
 }
 
 /** Os dados que o site exige: nome, WhatsApp e nascimento (071) */
 function completa(c: ContaAtleta) {
-  return c.nome.trim().length >= 3 && c.whatsapp.replace(/\D/g, '').length >= 10 && !!c.nascimento;
+  return (
+    c.nome.trim().length >= 3 &&
+    c.whatsapp.replace(/\D/g, "").length >= 10 &&
+    !!c.nascimento
+  );
 }
 
 function menorDeIdade(c: ContaAtleta) {
@@ -63,6 +91,11 @@ function EntrarDemo({ volta, editar }: { volta: string; editar: boolean }) {
   );
 }
 
+// Código no e-mail: só aparece quando o Supabase manda e-mail de verdade
+// (SMTP próprio e o modelo "Magic Link" com {{ .Token }}); ligado pela
+// variável VITE_ENTRAR_COM_EMAIL=1 na Vercel
+const ENTRAR_COM_EMAIL = import.meta.env.VITE_ENTRAR_COM_EMAIL === "1";
+
 function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
   const navigate = useNavigate();
   const session = useAuth((s) => s.session);
@@ -76,9 +109,16 @@ function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
   const [erroLeitura, setErroLeitura] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
   const [erroLogin, setErroLogin] = useState<string | null>(null);
+  // Sem Gmail: código no e-mail (pedido do Guilherme, 22/12/2026)
+  const [porEmail, setPorEmail] = useState(false);
+  const [emailDigitado, setEmailDigitado] = useState("");
+  const [enviado, setEnviado] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  const email = session?.user.email ?? '';
-  const nomeGoogle = (session?.user.user_metadata?.full_name as string | undefined) ?? '';
+  const email = session?.user.email ?? "";
+  const nomeGoogle =
+    (session?.user.user_metadata?.full_name as string | undefined) ?? "";
 
   useEffect(() => {
     if (!session) return;
@@ -101,7 +141,8 @@ function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
       } else if (r.ok) setFicha(r.valor);
       // Sem a 065 no banco, a ficha fica só no aparelho: começa vazia
       else if (r.semTabela) setFicha(useRede.getState().conta);
-      else setErroLeitura('Não foi possível ler sua ficha. Confira a internet.');
+      else
+        setErroLeitura("Não foi possível ler sua ficha. Confira a internet.");
     });
     return () => {
       vivo = false;
@@ -119,34 +160,173 @@ function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
   if (!ready) return <Carregando />;
 
   if (!session) {
-    const pedindoVaga = volta.endsWith('/vaga');
+    const pedindoVaga = volta.endsWith("/vaga");
     return (
       <Pagina>
         <TopoDaRede voltar={() => history.back()} />
         <main className="mx-auto w-full max-w-sm px-5 pt-10 pb-16">
           <h1 className="text-2xl font-extrabold text-ink-50">
-            {pedindoVaga ? 'Para garantir sua vaga, entre na sua conta' : 'Entre na sua conta de atleta'}
+            {pedindoVaga
+              ? "Para garantir sua vaga, entre na sua conta"
+              : "Entre na sua conta de atleta"}
           </h1>
-          <p className="mt-2 text-sm text-ink-400">É grátis para quem joga. Você paga só o jogo, direto ao organizador.</p>
-          <button
-            disabled={saindo}
-            onClick={async () => {
-              setSaindo(true);
-              setErroLogin(null);
-              const err = await signInWithGoogle(`/rede/entrar?volta=${volta}`);
-              // Sem erro, o navegador já está indo para o Google
-              if (err) {
-                setErroLogin(err);
-                setSaindo(false);
-              }
-            }}
-            className="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-white text-base font-semibold text-[#1f1f1f] active:scale-[0.98] disabled:opacity-70"
-          >
-            {saindo ? <Loader2 size={20} className="animate-spin" /> : <GoogleG />} Continuar com Google
-          </button>
-          {erroLogin && <p className="mt-3 text-sm text-red-300">{erroLogin}</p>}
+          <p className="mt-2 text-sm text-ink-400">
+            É grátis para quem joga. Você paga só o jogo, direto ao organizador.
+          </p>
+          {!porEmail ? (
+            <>
+              <button
+                disabled={saindo}
+                onClick={async () => {
+                  setSaindo(true);
+                  setErroLogin(null);
+                  const err = await signInWithGoogle(
+                    `/rede/entrar?volta=${volta}`,
+                  );
+                  // Sem erro, o navegador já está indo para o Google
+                  if (err) {
+                    setErroLogin(err);
+                    setSaindo(false);
+                  }
+                }}
+                className="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-white text-base font-semibold text-[#1f1f1f] active:scale-[0.98] disabled:opacity-70"
+              >
+                {saindo ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : (
+                  <GoogleG />
+                )}{" "}
+                Continuar com Google
+              </button>
+              {ENTRAR_COM_EMAIL && (
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="mt-3 w-full"
+                  onClick={() => {
+                    setPorEmail(true);
+                    setErroLogin(null);
+                  }}
+                >
+                  <Mail size={18} /> Entrar com outro e-mail
+                </Button>
+              )}
+            </>
+          ) : !enviado ? (
+            <div className="mt-8">
+              <label className="text-sm font-semibold text-ink-200">
+                Seu e-mail
+              </label>
+              <input
+                type="email"
+                inputMode="email"
+                autoFocus
+                value={emailDigitado}
+                onChange={(e) => setEmailDigitado(e.target.value)}
+                placeholder="nome@email.com"
+                className="mt-1.5 h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none"
+              />
+              <Button
+                size="lg"
+                className="mt-4 w-full"
+                disabled={
+                  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailDigitado.trim()) ||
+                  enviando
+                }
+                onClick={async () => {
+                  if (!supabase) return;
+                  setEnviando(true);
+                  setErroLogin(null);
+                  const { error } = await supabase.auth.signInWithOtp({
+                    email: emailDigitado.trim().toLowerCase(),
+                    options: { shouldCreateUser: true },
+                  });
+                  setEnviando(false);
+                  if (error)
+                    return setErroLogin(
+                      error.status === 429
+                        ? "Muitos pedidos de código. Espere alguns minutos e tente de novo."
+                        : "Não foi possível mandar o código. Confira o e-mail e a internet.",
+                    );
+                  setEnviado(true);
+                }}
+              >
+                {enviando ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : (
+                  "Receber o código"
+                )}
+              </Button>
+              <button
+                onClick={() => setPorEmail(false)}
+                className="mt-3 w-full py-2 text-sm text-ink-400"
+              >
+                Voltar
+              </button>
+            </div>
+          ) : (
+            <div className="mt-8">
+              <p className="text-sm text-ink-300">
+                Mandamos um código para{" "}
+                <strong className="text-ink-50">
+                  {emailDigitado.trim().toLowerCase()}
+                </strong>
+                . Olhe também o spam.
+              </p>
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={8}
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
+                placeholder="000000"
+                className="mt-4 h-14 w-full rounded-xl border border-ink-700 bg-ink-900 text-center text-2xl tracking-[0.4em] text-ink-50 placeholder:text-ink-600 focus:outline-none"
+              />
+              <Button
+                size="lg"
+                className="mt-4 w-full"
+                disabled={codigo.length < 6 || enviando}
+                onClick={async () => {
+                  if (!supabase) return;
+                  setEnviando(true);
+                  setErroLogin(null);
+                  const { error } = await supabase.auth.verifyOtp({
+                    email: emailDigitado.trim().toLowerCase(),
+                    token: codigo,
+                    type: "email",
+                  });
+                  setEnviando(false);
+                  // Certo: a sessão chega pelo useAuth e a tela segue sozinha
+                  if (error)
+                    setErroLogin(
+                      "Código errado ou vencido. Confira ou peça outro.",
+                    );
+                }}
+              >
+                {enviando ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : (
+                  "Entrar"
+                )}
+              </Button>
+              <button
+                onClick={() => {
+                  setEnviado(false);
+                  setCodigo("");
+                }}
+                className="mt-3 w-full py-2 text-sm text-ink-400"
+              >
+                Pedir outro código
+              </button>
+            </div>
+          )}
+          {erroLogin && (
+            <p className="mt-3 text-sm text-red-300">{erroLogin}</p>
+          )}
           <p className="mt-4 text-center text-xs leading-relaxed text-ink-500">
-            Uma conta só: a mesma serve para jogar e, se um dia quiser, para organizar o seu grupo.
+            Uma conta só: a mesma serve para jogar e, se um dia quiser, para
+            organizar o seu grupo.
           </p>
         </main>
       </Pagina>
@@ -195,12 +375,18 @@ function Carregando() {
   );
 }
 
-function Entrar({ onEntrou, volta }: { onEntrou: (email: string) => void; volta: string }) {
+function Entrar({
+  onEntrou,
+  volta,
+}: {
+  onEntrou: (email: string) => void;
+  volta: string;
+}) {
   const [porEmail, setPorEmail] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [enviado, setEnviado] = useState(false);
-  const [codigo, setCodigo] = useState('');
-  const pedindoVaga = volta.endsWith('/vaga');
+  const [codigo, setCodigo] = useState("");
+  const pedindoVaga = volta.endsWith("/vaga");
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   return (
@@ -208,28 +394,40 @@ function Entrar({ onEntrou, volta }: { onEntrou: (email: string) => void; volta:
       <TopoDaRede voltar={() => history.back()} />
       <main className="mx-auto w-full max-w-sm px-5 pt-10 pb-16">
         <h1 className="text-2xl font-extrabold text-ink-50">
-          {pedindoVaga ? 'Para garantir sua vaga, entre na sua conta' : 'Entre na sua conta de atleta'}
+          {pedindoVaga
+            ? "Para garantir sua vaga, entre na sua conta"
+            : "Entre na sua conta de atleta"}
         </h1>
-        <p className="mt-2 text-sm text-ink-400">É grátis para quem joga. Você paga só o jogo, direto ao organizador.</p>
+        <p className="mt-2 text-sm text-ink-400">
+          É grátis para quem joga. Você paga só o jogo, direto ao organizador.
+        </p>
 
         {!porEmail ? (
           <div className="mt-8 space-y-3">
             <button
-              onClick={() => onEntrou('voce@gmail.com')}
+              onClick={() => onEntrou("voce@gmail.com")}
               className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-white text-base font-semibold text-[#1f1f1f] active:scale-[0.98]"
             >
               <GoogleG /> Continuar com Google
             </button>
-            <Button variant="secondary" size="lg" className="w-full" onClick={() => setPorEmail(true)}>
+            <Button
+              variant="secondary"
+              size="lg"
+              className="w-full"
+              onClick={() => setPorEmail(true)}
+            >
               <Mail size={18} /> Continuar com e-mail
             </Button>
             <p className="pt-2 text-center text-xs text-ink-500">
-              Na demonstração, nada é enviado: o Google entra com uma conta de exemplo.
+              Na demonstração, nada é enviado: o Google entra com uma conta de
+              exemplo.
             </p>
           </div>
         ) : !enviado ? (
           <div className="mt-8">
-            <label className="text-sm font-semibold text-ink-200">Seu e-mail</label>
+            <label className="text-sm font-semibold text-ink-200">
+              Seu e-mail
+            </label>
             <input
               type="email"
               autoFocus
@@ -238,31 +436,47 @@ function Entrar({ onEntrou, volta }: { onEntrou: (email: string) => void; volta:
               placeholder="nome@email.com"
               className="mt-1.5 h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none"
             />
-            <Button size="lg" className="mt-4 w-full" disabled={!emailOk} onClick={() => setEnviado(true)}>
+            <Button
+              size="lg"
+              className="mt-4 w-full"
+              disabled={!emailOk}
+              onClick={() => setEnviado(true)}
+            >
               Receber o código
             </Button>
-            <button onClick={() => setPorEmail(false)} className="mt-3 w-full py-2 text-sm text-ink-400">
+            <button
+              onClick={() => setPorEmail(false)}
+              className="mt-3 w-full py-2 text-sm text-ink-400"
+            >
               Voltar
             </button>
           </div>
         ) : (
           <div className="mt-8">
             <p className="text-sm text-ink-300">
-              Mandamos um código de 6 números para <strong className="text-ink-50">{email}</strong>.
+              Mandamos um código de 6 números para{" "}
+              <strong className="text-ink-50">{email}</strong>.
             </p>
             <input
               inputMode="numeric"
               autoFocus
               maxLength={6}
               value={codigo}
-              onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
               placeholder="000000"
               className="mt-4 h-14 w-full rounded-xl border border-ink-700 bg-ink-900 text-center text-2xl tracking-[0.4em] text-ink-50 placeholder:text-ink-600 focus:outline-none"
             />
-            <Button size="lg" className="mt-4 w-full" disabled={codigo.length !== 6} onClick={() => onEntrou(email)}>
+            <Button
+              size="lg"
+              className="mt-4 w-full"
+              disabled={codigo.length !== 6}
+              onClick={() => onEntrou(email)}
+            >
               Entrar
             </Button>
-            <p className="mt-3 text-center text-xs text-ink-500">Na demonstração, qualquer código de 6 números serve.</p>
+            <p className="mt-3 text-center text-xs text-ink-500">
+              Na demonstração, qualquer código de 6 números serve.
+            </p>
           </div>
         )}
       </main>
@@ -270,7 +484,11 @@ function Entrar({ onEntrou, volta }: { onEntrou: (email: string) => void; volta:
   );
 }
 
-function Perfil({ inicial, editando, onSalvar }: {
+function Perfil({
+  inicial,
+  editando,
+  onSalvar,
+}: {
   inicial: ContaAtleta;
   editando: boolean;
   /** Devolve a mensagem de erro, ou null quando salvou */
@@ -286,13 +504,16 @@ function Perfil({ inicial, editando, onSalvar }: {
   const menor = anos != null && anos < 18;
   const ok = completa(c) && (!menor || (aceite && !!c.responsavel?.trim()));
 
-  const campo = 'mt-1.5 h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none';
+  const campo =
+    "mt-1.5 h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none";
 
   return (
     <Pagina
       rodape={
         <div>
-          {erro && <p className="mb-2 text-center text-sm text-red-300">{erro}</p>}
+          {erro && (
+            <p className="mb-2 text-center text-sm text-red-300">{erro}</p>
+          )}
           <Button
             size="lg"
             className="w-full"
@@ -300,42 +521,77 @@ function Perfil({ inicial, editando, onSalvar }: {
             onClick={async () => {
               setSalvando(true);
               setErro(null);
-              const e = await onSalvar({ ...c, nome: c.nome.trim(), apelido: c.apelido.trim(), responsavel: menor ? c.responsavel : undefined });
+              const e = await onSalvar({
+                ...c,
+                nome: c.nome.trim(),
+                apelido: c.apelido.trim(),
+                responsavel: menor ? c.responsavel : undefined,
+              });
               if (e) {
                 setErro(e);
                 setSalvando(false);
               }
             }}
           >
-            {salvando ? 'Salvando…' : editando ? 'Salvar' : 'Salvar e continuar'}
+            {salvando
+              ? "Salvando…"
+              : editando
+                ? "Salvar"
+                : "Salvar e continuar"}
           </Button>
         </div>
       }
     >
       <TopoDaRede voltar={editando ? () => history.back() : undefined} />
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-36">
-        {!editando && <p className="text-xs font-semibold tracking-wide text-brand-300 uppercase">Só na primeira vez</p>}
-        <h1 className="mt-1 text-2xl font-extrabold text-ink-50">{editando ? 'Editar meu perfil' : 'Seu perfil de atleta'}</h1>
-        <p className="mt-1 text-sm text-ink-400">O organizador vê isso no seu pedido. Telefone e nascimento só ele vê.</p>
+        {!editando && (
+          <p className="text-xs font-semibold tracking-wide text-brand-300 uppercase">
+            Só na primeira vez
+          </p>
+        )}
+        <h1 className="mt-1 text-2xl font-extrabold text-ink-50">
+          {editando ? "Editar meu perfil" : "Seu perfil de atleta"}
+        </h1>
+        <p className="mt-1 text-sm text-ink-400">
+          O organizador vê isso no seu pedido. Telefone e nascimento só ele vê.
+        </p>
         {!editando && (
           <p className="mt-2 text-sm text-ink-400">
-            Obrigatórios: nome, WhatsApp e nascimento. Já é de um grupo? O organizador completa o resto com o seu cadastro.
+            Obrigatórios: nome, WhatsApp e nascimento. Já é de um grupo? O
+            organizador completa o resto com o seu cadastro.
           </p>
         )}
 
         <div className="mt-6 space-y-4">
           <div>
-            <label className="text-sm font-semibold text-ink-200">Nome completo</label>
-            <input value={c.nome} onChange={(e) => muda({ nome: e.target.value })} className={campo} autoComplete="name" />
+            <label className="text-sm font-semibold text-ink-200">
+              Nome completo
+            </label>
+            <input
+              value={c.nome}
+              onChange={(e) => muda({ nome: e.target.value })}
+              className={campo}
+              autoComplete="name"
+            />
           </div>
           <div>
             <label className="text-sm font-semibold text-ink-200">
-              Apelido <span className="font-normal text-ink-500">(aparece nas listas)</span>
+              Apelido{" "}
+              <span className="font-normal text-ink-500">
+                (aparece nas listas)
+              </span>
             </label>
-            <input value={c.apelido} maxLength={20} onChange={(e) => muda({ apelido: e.target.value })} className={campo} />
+            <input
+              value={c.apelido}
+              maxLength={20}
+              onChange={(e) => muda({ apelido: e.target.value })}
+              className={campo}
+            />
           </div>
           <div>
-            <label className="text-sm font-semibold text-ink-200">WhatsApp</label>
+            <label className="text-sm font-semibold text-ink-200">
+              WhatsApp
+            </label>
             <input
               value={c.whatsapp}
               inputMode="tel"
@@ -345,31 +601,50 @@ function Perfil({ inicial, editando, onSalvar }: {
             />
           </div>
           <div>
-            <label className="text-sm font-semibold text-ink-200">Data de nascimento</label>
-            <CampoNascimento value={c.nascimento} onChange={(v) => muda({ nascimento: v })} className={campo} />
+            <label className="text-sm font-semibold text-ink-200">
+              Data de nascimento
+            </label>
+            <CampoNascimento
+              value={c.nascimento}
+              onChange={(v) => muda({ nascimento: v })}
+              className={campo}
+            />
           </div>
           {menor && (
             <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
-              <p className="text-sm font-semibold text-amber-200">Menor de idade: precisa do aceite do responsável</p>
+              <p className="text-sm font-semibold text-amber-200">
+                Menor de idade: precisa do aceite do responsável
+              </p>
               <input
-                value={c.responsavel ?? ''}
+                value={c.responsavel ?? ""}
                 onChange={(e) => muda({ responsavel: e.target.value })}
                 placeholder="Nome do responsável"
                 className={campo}
               />
               <label className="mt-3 flex items-start gap-2 text-sm text-ink-200">
-                <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 size-5" />
-                Sou o responsável e autorizo a participação e o uso destes dados.
+                <input
+                  type="checkbox"
+                  checked={aceite}
+                  onChange={(e) => setAceite(e.target.checked)}
+                  className="mt-0.5 size-5"
+                />
+                Sou o responsável e autorizo a participação e o uso destes
+                dados.
               </label>
             </div>
           )}
           <div>
             <p className="text-sm font-semibold text-ink-200">
-              Posição <span className="font-normal text-ink-500">(opcional)</span>
+              Posição{" "}
+              <span className="font-normal text-ink-500">(opcional)</span>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {POSICOES.map((p) => (
-                <Chip key={p} ativo={c.posicao === p} onClick={() => muda({ posicao: c.posicao === p ? '' : p })}>
+                <Chip
+                  key={p}
+                  ativo={c.posicao === p}
+                  onClick={() => muda({ posicao: c.posicao === p ? "" : p })}
+                >
                   {p}
                 </Chip>
               ))}
@@ -377,29 +652,43 @@ function Perfil({ inicial, editando, onSalvar }: {
           </div>
           <div>
             <p className="text-sm font-semibold text-ink-200">
-              Seu nível <span className="font-normal text-ink-500">(opcional)</span>
+              Seu nível{" "}
+              <span className="font-normal text-ink-500">(opcional)</span>
             </p>
             <div className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
               <StarRating
                 value={(c.nivel ?? 0) as SkillLevel}
                 onChange={(n: SkillLevel) => muda({ nivel: n })}
                 size={28}
-                nome={c.nivel ? 'completo' : undefined}
+                nome={c.nivel ? "completo" : undefined}
               />
-              {!c.nivel && <p className="mt-1.5 text-sm text-ink-400">Toque nas estrelas, se quiser.</p>}
-              <p className="mt-2 text-xs text-ink-500">É uma sugestão: o organizador pode ajustar depois do jogo.</p>
+              {!c.nivel && (
+                <p className="mt-1.5 text-sm text-ink-400">
+                  Toque nas estrelas, se quiser.
+                </p>
+              )}
+              <p className="mt-2 text-xs text-ink-500">
+                É uma sugestão: o organizador pode ajustar depois do jogo.
+              </p>
             </div>
           </div>
           <div>
             <p className="text-sm font-semibold text-ink-200">
-              Onde você joga <span className="font-normal text-ink-500">(opcional)</span>
+              Onde você joga{" "}
+              <span className="font-normal text-ink-500">(opcional)</span>
             </p>
             <div className="mt-2 flex gap-2">
-              {(['quadra', 'praia'] as Piso[]).map((p) => (
+              {(["quadra", "praia"] as Piso[]).map((p) => (
                 <Chip
                   key={p}
                   ativo={c.pisos.includes(p)}
-                  onClick={() => muda({ pisos: c.pisos.includes(p) ? c.pisos.filter((x) => x !== p) : [...c.pisos, p] })}
+                  onClick={() =>
+                    muda({
+                      pisos: c.pisos.includes(p)
+                        ? c.pisos.filter((x) => x !== p)
+                        : [...c.pisos, p],
+                    })
+                  }
                 >
                   {PISO[p]}
                 </Chip>
@@ -415,10 +704,22 @@ function Perfil({ inicial, editando, onSalvar }: {
 export function GoogleG() {
   return (
     <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+      <path
+        fill="#FFC107"
+        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+      />
+      <path
+        fill="#FF3D00"
+        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+      />
     </svg>
   );
 }
