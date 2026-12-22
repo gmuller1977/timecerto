@@ -66,7 +66,7 @@ export function NovoAtletaPage() {
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-2xl md:px-8">
       <header className="safe-top flex items-center gap-3 pt-6 pb-4">
         <button
-          onClick={() => navigate('/elenco')}
+          onClick={() => navigate('/atleta')}
           className="toque -ml-1 p-1 text-ink-400"
           aria-label="Voltar para Atletas"
         >
@@ -130,7 +130,7 @@ export function NovoAtletaPage() {
             {adicionados.length === 1 ? '1 adicionado' : `${adicionados.length} adicionados`}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-ink-300">{adicionados.join(', ')}</p>
-          <Button variant="secondary" className="mt-3 w-full" onClick={() => navigate('/elenco')}>
+          <Button variant="secondary" className="mt-3 w-full" onClick={() => navigate('/atleta')}>
             Ver a lista de atletas
           </Button>
         </div>

@@ -48,8 +48,8 @@ export const TABS: Aba[] = [
     id: 'elenco',
     label: 'Atletas',
     icon: Users,
-    root: '/elenco',
-    prefixes: ['/elenco', '/jogador'],
+    root: '/atleta',
+    prefixes: ['/atleta', '/elenco', '/jogador'],
   },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet, root: '/financeiro', prefixes: ['/financeiro'] },
   // Ajustes virou o menu ☰ (11/12/2026): continua na barra, como "Menu", e abre

@@ -194,8 +194,8 @@ Definido pelo Guilherme em 23/09/2026. A tela Convites deixou de existir no
 amador em 24/09/2026 (etapa 3 de `docs/telas-amador.md`); o fluxo é o mesmo,
 em dois lugares:
 
-- **Atletas** (a aba se chamava Elenco; a rota continua `/elenco`): 1. **Novo atleta** no cabeçalho abre
-  `/elenco/novo` (`NovoAtletaPage`): cadastro na hora (aceita colar vários nomes) e, embaixo, o link de
+- **Atletas** (a aba se chamava Elenco; a rota é `/atleta` desde 22/12/2026, pedido do Guilherme, e `/elenco` redireciona): 1. **Novo atleta** no cabeçalho abre
+  `/atleta/novo` (`NovoAtletaPage`): cadastro na hora (aceita colar vários nomes) e, embaixo, o link de
   cadastro/convidado (`ConvidarParaOGrupo`). Um botão só desde 11/12/2026 (pedido do Guilherme: "Adicionar"
   e "Convidar" pesavam sobre a lista). No profissional, o mesmo: "Novo atleta" no cabeçalho abre
   `/profissional/atletas/novo` (`ProNovoAtletaPage`, o `ProPlayerSheet` como tela) com "Enviar link de

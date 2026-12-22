@@ -142,7 +142,7 @@ function ElencoDaPelada() {
 function ElencoDoTime() {
   const mode = useAppStore((s) => s.mode);
   return mode === "amador" ? (
-    <Navigate to="/elenco" replace />
+    <Navigate to="/atleta" replace />
   ) : (
     <ProPlayersPage />
   );
@@ -160,7 +160,7 @@ function NovoAtletaDaPelada() {
 function NovoAtletaDoTime() {
   const mode = useAppStore((s) => s.mode);
   return mode === "amador" ? (
-    <Navigate to="/elenco/novo" replace />
+    <Navigate to="/atleta/novo" replace />
   ) : (
     <ProNovoAtletaPage />
   );
@@ -297,9 +297,12 @@ export default function App() {
                 <Route path="/ao-vivo/:id" element={<AoVivoPage />} />
                 <Route path="/historico" element={<HistoryPage />} />
                 {/* Cada modo com a sua tela de atletas: a da pelada nunca abre num time, e vice-versa */}
-                <Route path="/elenco" element={<ElencoDaPelada />} />
+                <Route path="/atleta" element={<ElencoDaPelada />} />
+                {/* Endereço antigo (até 22/12/2026), para links e favoritos salvos */}
+                <Route path="/elenco" element={<Navigate to="/atleta" replace />} />
                 {/* Novo atleta: cadastro na hora e o link de cadastro (11/12/2026) */}
-                <Route path="/elenco/novo" element={<NovoAtletaDaPelada />} />
+                <Route path="/atleta/novo" element={<NovoAtletaDaPelada />} />
+                <Route path="/elenco/novo" element={<Navigate to="/atleta/novo" replace />} />
                 <Route path="/jogador/:id" element={<PlayerProfilePage />} />
                 <Route
                   path="/financeiro"

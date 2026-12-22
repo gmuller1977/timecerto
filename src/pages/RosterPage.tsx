@@ -123,7 +123,7 @@ export function RosterPage() {
         {/* Um botão só (pedido do Guilherme, 11/12/2026): "Adicionar" e
             "Convidar" lado a lado pesavam sobre a lista. A tela Novo atleta
             tem o cadastro na hora e o link para a pessoa preencher */}
-        <Button size="sm" className="min-h-10 shrink-0" onClick={() => navigate('/elenco/novo')}>
+        <Button size="sm" className="min-h-10 shrink-0" onClick={() => navigate('/atleta/novo')}>
           <UserPlus size={16} />
           Novo atleta
         </Button>
@@ -214,7 +214,7 @@ export function RosterPage() {
             <br />
             para sortear os times.
           </p>
-          <Button size="lg" className="mx-auto mt-5" onClick={() => navigate('/elenco/novo')}>
+          <Button size="lg" className="mx-auto mt-5" onClick={() => navigate('/atleta/novo')}>
             <UserPlus size={18} />
             Cadastrar atletas
           </Button>

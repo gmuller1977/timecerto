@@ -97,7 +97,7 @@ export function ConvidarParaOGrupo() {
           Só quem organiza precisa de conta. O grupo recebe um link e se cadastra sem
           criar nada.
         </p>
-        <Button size="lg" className="mt-4 w-full" onClick={() => navigate('/entrar?volta=/elenco')}>
+        <Button size="lg" className="mt-4 w-full" onClick={() => navigate('/entrar?volta=/atleta')}>
           Entrar com Google
         </Button>
       </>
