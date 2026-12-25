@@ -66,7 +66,7 @@ export function ApresentacaoPage() {
           <p className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink-50">
             <LogoIcon className="size-8" />
             <span>
-              Time <span className="text-brand-400">Fácil</span>
+              Time<span className="text-brand-400">Fácil</span>
             </span>
           </p>
           <div className="flex items-center gap-4">

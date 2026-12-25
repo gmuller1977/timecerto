@@ -20,7 +20,7 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 
 let logo: Promise<HTMLImageElement | null> | null = null;
 export function prepararImagemDoJogo() {
-  logo ??= carregarImagem(`${import.meta.env.BASE_URL}icon-192.png`);
+  logo ??= carregarImagem(`${import.meta.env.BASE_URL}logo-192.png`);
 }
 
 /** Quebra o texto em até `max` linhas que cabem na largura */
@@ -97,18 +97,14 @@ export async function gerarImagemDoJogo(j: DivulgacaoDoJogo, livres: number | nu
   // Topo: logo e "Jogo aberto"
   let y = 80;
   if (img) {
-    retangulo(ctx, PAD, y, 92, 92, 22);
-    ctx.save();
-    ctx.clip();
     ctx.drawImage(img, PAD, y, 92, 92);
-    ctx.restore();
   }
   ctx.font = fonte(800, 42);
   ctx.textBaseline = 'middle';
   ctx.fillStyle = COR.texto;
   ctx.fillText('Time', PAD + 112, y + 46);
   ctx.fillStyle = COR.marca;
-  ctx.fillText('Fácil', PAD + 112 + ctx.measureText('Time ').width, y + 46);
+  ctx.fillText('Fácil', PAD + 112 + ctx.measureText('Time').width, y + 46);
   ctx.textBaseline = 'alphabetic';
   ctx.font = fonte(800, 28);
   const selo = 'JOGO ABERTO';

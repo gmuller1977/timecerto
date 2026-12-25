@@ -57,7 +57,7 @@ function logoDoGrupoEmCache(url: string) {
   return p;
 }
 export function prepararImagemDaLista(logoDoGrupo?: string | null) {
-  logoApp ??= carregarImagem(`${import.meta.env.BASE_URL}icon-192.png`);
+  logoApp ??= carregarImagem(`${import.meta.env.BASE_URL}logo-192.png`);
   if (logoDoGrupo) void logoDoGrupoEmCache(logoDoGrupo);
 }
 
@@ -125,17 +125,13 @@ export async function gerarImagemDaLista(d: DadosDaLista, op: Opcoes = {}): Prom
   // ── Cabeçalho: logo do app e logo (ou iniciais) do grupo ──
   let y = 64;
   if (logo) {
-    retangulo(ctx, PAD, y, 84, 84, 20);
-    ctx.save();
-    ctx.clip();
     ctx.drawImage(logo, PAD, y, 84, 84);
-    ctx.restore();
   }
   ctx.fillStyle = COR.texto;
   ctx.font = fonte(800, 40);
   ctx.textBaseline = 'middle';
   ctx.fillText('Time', PAD + 104, y + 42);
-  const larguraTime = ctx.measureText('Time ').width;
+  const larguraTime = ctx.measureText('Time').width;
   ctx.fillStyle = COR.marca;
   ctx.fillText('Fácil', PAD + 104 + larguraTime, y + 42);
 

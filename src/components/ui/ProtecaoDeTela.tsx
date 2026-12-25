@@ -40,7 +40,7 @@ function recarregarDeVez() {
 function Moldura({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-      <img src="/favicon.svg" alt="" aria-hidden="true" className="h-14 w-14 rounded-[22%]" />
+      <img src="/logo.svg" alt="" aria-hidden="true" className="h-14 w-14" />
       {children}
     </div>
   );

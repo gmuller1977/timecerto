@@ -5,7 +5,8 @@ Esportes: futebol, vôlei, basquete. O vôlei é o mais desenvolvido.
 
 **Nome: Time Fácil** (decisão do Guilherme, 25/12/2026, no lugar de TimeCerto).
 Nas telas, mensagens, PDF, imagens e app instalado é "Time Fácil" (logo em
-duas cores: "Time" claro e "Fácil" em `brand-400`). Ficaram como estavam, de
+duas cores, junto: "Time" claro e "Fácil" em `brand-400`, sem espaço; nos
+textos corridos segue "Time Fácil"). Ficaram como estavam, de
 propósito: as chaves do aparelho (`timecerto:*`, mudar apagaria dados e
 sessão), `timecerto.via_link` do banco, o repositório, o endereço da Vercel
 (`timecerto-theta.vercel.app`, o domínio novo ainda não existe) e o texto
@@ -70,7 +71,12 @@ seguem funcionando. Para voltar, recoloque os esportes ali. Cores: azul-marinho
 (`ink-*`) e laranja terracota, fosco (`brand-*`, 500 #d17c52; o laranja vivo cansava a leitura) em `index.css`, inspiradas na bola de vôlei.
 Logo: bola laranja (#d17c52) com costuras brancas e três traços de movimento
 à esquerda, no quadrado azul ("Bola rápida", opção B escolhida pelo Guilherme
-em 25/12/2026 com o nome Time Fácil; `public/favicon.svg`, ícones PNG,
+em 25/12/2026 com o nome Time Fácil). Nas telas e nas imagens da lista e de
+divulgação a bola vai SEM o quadrado (`public/logo.svg`, `logo-192.png`,
+também o favicon) e o nome escrito junto, "Time" + "Fácil" laranja, sem espaço
+(pedido do Guilherme: "Time fácil junto e a bola não precisa de fundo
+quadrado"); só os ícones do app instalado (icon-192/512, maskable,
+apple-touch) têm o quadrado azul, que Android e iPhone pedem;
 `components/ui/Logo.tsx`; opções em mockups/logo-time-facil no projeto). O PDF do scout manteve as cores dele.
 
 O app roda offline, em `localStorage`. **Desde 25/09/2026 ele abre no login**, como o

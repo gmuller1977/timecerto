@@ -2,11 +2,14 @@ import { cn } from '@/lib/utils';
 
 /**
  * O símbolo do Time Fácil: bola de vôlei laranja com traços de movimento, no
- * azul (opção B "Bola rápida", escolhida pelo Guilherme em 25/12/2026). O mesmo desenho de public/favicon.svg e dos
+ * azul (opção B "Bola rápida", escolhida pelo Guilherme em 25/12/2026). Sem o quadrado nas telas (pedido do Guilherme, 25/12/2026: "a bola não
+ * precisa de fundo quadrado"): public/logo.svg. Os ícones do app instalado
+ * (icon-192, icon-512, maskable, apple-touch) seguem com o fundo azul, que o
+ * Android e o iPhone exigem. Antes era o mesmo desenho de public/favicon.svg e dos
  * ícones do app (icon-192, icon-512, maskable, apple-touch).
  */
 export function LogoIcon({ className }: { className?: string }) {
-  return <img src="/favicon.svg" alt="" aria-hidden="true" className={cn('shrink-0 rounded-[22%]', className)} />;
+  return <img src="/logo.svg" alt="" aria-hidden="true" className={cn('shrink-0', className)} />;
 }
 
 /**

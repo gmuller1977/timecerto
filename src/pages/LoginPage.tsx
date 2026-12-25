@@ -83,7 +83,7 @@ export function LoginPage() {
       <main className="flex flex-1 flex-col justify-center pb-16">
         <LogoIcon className="mx-auto mb-4 size-20" />
         <p className="text-center text-5xl font-extrabold tracking-tight text-ink-50">
-          Time <span className="text-brand-400">Fácil</span>
+          Time<span className="text-brand-400">Fácil</span>
         </p>
         <h1 className="mt-8 text-center text-2xl font-bold text-ink-50">Bem-vindo!</h1>
         <p className="mt-1 text-center text-sm text-ink-400">
@@ -156,7 +156,7 @@ function Shell({ children, onBack }: { children: React.ReactNode; onBack: () => 
           <ArrowLeft size={22} />
         </button>
         <h1 className="text-2xl font-bold tracking-tight">
-          Entrar no Time <span className="text-brand-400">Fácil</span>
+          Entrar no Time<span className="text-brand-400">Fácil</span>
         </h1>
       </header>
       {children}
