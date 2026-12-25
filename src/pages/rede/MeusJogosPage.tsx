@@ -6,6 +6,7 @@ import { Heart, LogOut, Star } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
+import { SPORTS } from '@/lib/sports';
 import {
   JOGO_PASSADO,
   passou,
@@ -50,7 +51,14 @@ export function MeusJogosPage() {
             <div className="min-w-0">
               <p className="truncate text-lg font-bold text-ink-50">{conta.apelido || conta.nome}</p>
               <p className="text-sm text-ink-400">
-                {[conta.posicao, conta.nivel ? NIVEIS[conta.nivel].nome : ''].filter(Boolean).join(' · ') || 'Sem posição e nível (opcionais)'}
+                {/* 087: os esportes do perfil, cada um com o nível */}
+                {conta.esportes?.length
+                  ? conta.esportes.map((e) => (
+                      <span key={e.esporte} className="block">
+                        {`${SPORTS[e.esporte].emoji} ${SPORTS[e.esporte].name}${e.nivel ? ` · ${NIVEIS[e.nivel].nome}` : ''}`}
+                      </span>
+                    ))
+                  : [conta.posicao, conta.nivel ? NIVEIS[conta.nivel].nome : ''].filter(Boolean).join(' · ') || 'Sem posição e nível (opcionais)'}
               </p>
             </div>
           </div>

@@ -295,6 +295,18 @@ checagens de `groups.sport`, `events.sport` e `jogos_na_rede.formato` e põe
 `esporte` em `rede_jogo_json`. Sem a 085, grupo ou jogo de raquete não grava
 na nuvem e o site trata todo jogo como vôlei. O vôlei não muda.
 
+### Ficha do atleta com esportes (site, migração 087) — EM BRANCH
+
+Pedido do Guilherme (25/12/2026), na branch `cadastro-atleta-esportes`, ainda
+não na main. A ficha do site (`/rede/entrar`, `Perfil` em
+`EntrarRedePage`) pede nome, WhatsApp, nascimento, **sexo** e **pelo menos um
+esporte**; cada esporte marcado abre o nível dele (vôlei 1–5, raquete as 3
+opções) e, só no vôlei, posição e quadra/areia. `atletas.sexo` e
+`atletas.esportes` (jsonb `[{esporte, nivel}]`); `posicao`/`nivel` continuam
+sendo os do vôlei (é o que o organizador recebe). Ficha nova sem `?volta=`
+cai em `/jogos` com o filtro nos esportes dela, e a busca mostra "Mostrando
+os seus esportes" com "Ver todos". Sem a 087, a ficha grava sem as colunas novas.
+
 ### Fila de espera com confirmação (amador)
 
 Feito em 25/09/2026, migração 015, com o desenho aprovado pelo Guilherme.

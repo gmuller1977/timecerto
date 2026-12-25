@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CampoNascimento } from "@/components/ui/CampoNascimento";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, Mail } from "lucide-react";
@@ -10,15 +10,21 @@ import {
   salvarMinhaFicha,
 } from "@/lib/rede/fichaNuvem";
 import { Button } from "@/components/ui/Button";
-import { StarRating } from "@/components/ui/StarRating";
-import type { SkillLevel } from "@/types";
+import { NIVEIS } from "@/lib/nivel";
+import { ESPORTES_DA_BUSCA } from "@/lib/rede/esportes";
+import { SPORTS, soBusca } from "@/lib/sports";
+import type { SkillLevel, SportId } from "@/types";
 import {
   POSICOES,
+  FILTROS_PADRAO,
   PISO,
+  SEXO,
   idade,
   useRede,
   type ContaAtleta,
+  type EsportePreferido,
   type Piso,
+  type Sexo,
 } from "@/lib/rede/demo";
 import { Chip, Pagina, TopoDaRede } from "@/components/rede/Rede";
 
@@ -36,11 +42,25 @@ export function EntrarRedePage() {
   const [params] = useSearchParams();
   const volta = params.get("volta") || "/meus-jogos";
   const editar = params.get("editar") === "1";
+  // Ficha nova sem destino (veio pelo "Entrar"): a busca já nos esportes dela
+  const semDestino = !params.get("volta") && !editar;
   return isSupabaseConfigured ? (
-    <EntrarComConta volta={volta} editar={editar} />
+    <EntrarComConta volta={volta} editar={editar} semDestino={semDestino} />
   ) : (
-    <EntrarDemo volta={volta} editar={editar} />
+    <EntrarDemo volta={volta} editar={editar} semDestino={semDestino} />
   );
+}
+
+/**
+ * Para onde vai quem acabou de salvar a ficha. Pedido do Guilherme
+ * (25/12/2026): depois do cadastro, os filtros, com os jogos dos esportes
+ * que a pessoa marcou em destaque. Quem ia pedir uma vaga segue para ela.
+ */
+function destinoDaFicha(c: ContaAtleta, volta: string, semDestino: boolean): string {
+  const meus = (c.esportes ?? []).map((e) => e.esporte);
+  if (!semDestino || !meus.length) return volta;
+  useRede.getState().setFiltros({ ...FILTROS_PADRAO, esportes: meus });
+  return "/jogos";
 }
 
 function vazia(email: string, nome = ""): ContaAtleta {
@@ -70,12 +90,14 @@ function menorDeIdade(c: ContaAtleta) {
   return a != null && a < 18;
 }
 
-function EntrarDemo({ volta, editar }: { volta: string; editar: boolean }) {
+function EntrarDemo({ volta, editar, semDestino }: { volta: string; editar: boolean; semDestino: boolean }) {
   const navigate = useNavigate();
   const conta = useRede((s) => s.conta);
   const entrar = useRede((s) => s.entrar);
   const [email, setEmail] = useState<string | null>(null);
-  if (conta && !editar) return <Navigate to={volta} replace />;
+  // Salvou a ficha: quem decide o destino é o onSalvar, não o <Navigate>
+  const salvou = useRef(false);
+  if (conta && !editar) return salvou.current ? null : <Navigate to={volta} replace />;
   const inicial = editar && conta ? conta : email ? vazia(email) : null;
   if (!inicial) return <Entrar onEntrou={setEmail} volta={volta} />;
   return (
@@ -83,8 +105,9 @@ function EntrarDemo({ volta, editar }: { volta: string; editar: boolean }) {
       inicial={inicial}
       editando={editar}
       onSalvar={async (c) => {
+        salvou.current = true;
         entrar(c, true);
-        navigate(volta, { replace: true });
+        navigate(destinoDaFicha(c, volta, semDestino), { replace: true });
         return null;
       }}
     />
@@ -96,7 +119,7 @@ function EntrarDemo({ volta, editar }: { volta: string; editar: boolean }) {
 // variável VITE_ENTRAR_COM_EMAIL=1 na Vercel
 const ENTRAR_COM_EMAIL = import.meta.env.VITE_ENTRAR_COM_EMAIL === "1";
 
-function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
+function EntrarComConta({ volta, editar, semDestino }: { volta: string; editar: boolean; semDestino: boolean }) {
   const navigate = useNavigate();
   const session = useAuth((s) => s.session);
   const ready = useAuth((s) => s.ready);
@@ -357,7 +380,7 @@ function EntrarComConta({ volta, editar }: { volta: string; editar: boolean }) {
         const r = await salvarMinhaFicha(c, session.user.id);
         if (!r.ok && !r.semTabela) return r.erro;
         entrar(c);
-        navigate(volta, { replace: true });
+        navigate(destinoDaFicha(c, volta, semDestino), { replace: true });
         return null;
       }}
     />
@@ -494,7 +517,16 @@ function Perfil({
   /** Devolve a mensagem de erro, ou null quando salvou */
   onSalvar: (c: ContaAtleta) => Promise<string | null>;
 }) {
-  const [c, setC] = useState<ContaAtleta>(inicial);
+  const [c, setC] = useState<ContaAtleta>(() => ({
+    ...inicial,
+    // Ficha de antes da 087 (só vôlei): posição ou nível = joga vôlei
+    esportes:
+      inicial.esportes && inicial.esportes.length
+        ? inicial.esportes
+        : inicial.posicao || inicial.nivel
+          ? [{ esporte: "volei", nivel: inicial.nivel }]
+          : [],
+  }));
   // Quem já tinha responsável salvo já deu o aceite
   const [aceite, setAceite] = useState(!!inicial.responsavel);
   const [salvando, setSalvando] = useState(false);
@@ -502,7 +534,25 @@ function Perfil({
   const muda = (p: Partial<ContaAtleta>) => setC((x) => ({ ...x, ...p }));
   const anos = idade(c.nascimento);
   const menor = anos != null && anos < 18;
-  const ok = completa(c) && (!menor || (aceite && !!c.responsavel?.trim()));
+  const esportes = c.esportes ?? [];
+  const ok =
+    completa(c) &&
+    !!c.sexo &&
+    esportes.length > 0 &&
+    (!menor || (aceite && !!c.responsavel?.trim()));
+  function alternarEsporte(id: SportId) {
+    const tem = esportes.some((e) => e.esporte === id);
+    muda({
+      esportes: tem
+        ? esportes.filter((e) => e.esporte !== id)
+        : [...esportes, { esporte: id, nivel: null }],
+    });
+  }
+  function mudaEsporte(id: SportId, p: Partial<EsportePreferido>) {
+    muda({
+      esportes: esportes.map((e) => (e.esporte === id ? { ...e, ...p } : e)),
+    });
+  }
 
   const campo =
     "mt-1.5 h-12 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none";
@@ -521,11 +571,21 @@ function Perfil({
             onClick={async () => {
               setSalvando(true);
               setErro(null);
+              // `nivel` e `posicao` seguem sendo os do vôlei (o que o organizador
+              // recebe ao confirmar a vaga); sem vôlei, ficam vazios
+              const volei = esportes.find((x) => x.esporte === "volei");
               const e = await onSalvar({
                 ...c,
                 nome: c.nome.trim(),
                 apelido: c.apelido.trim(),
                 responsavel: menor ? c.responsavel : undefined,
+                nivel: volei ? volei.nivel : null,
+                posicao: volei ? c.posicao : "",
+                pisos: volei
+                  ? c.pisos
+                  : esportes.some((x) => x.esporte === "beach_tenis")
+                    ? ["praia"]
+                    : ["quadra"],
               });
               if (e) {
                 setErro(e);
@@ -557,8 +617,9 @@ function Perfil({
         </p>
         {!editando && (
           <p className="mt-2 text-sm text-ink-400">
-            Obrigatórios: nome, WhatsApp e nascimento. Já é de um grupo? O
-            organizador completa o resto com o seu cadastro.
+            Obrigatórios: nome, WhatsApp, nascimento, sexo e pelo menos um
+            esporte. Já é de um grupo? O organizador completa o resto com o
+            seu cadastro.
           </p>
         )}
 
@@ -633,68 +694,124 @@ function Perfil({
               </label>
             </div>
           )}
+          {/* Sexo (087, pedido do Guilherme, 25/12/2026): a busca destaca os
+              jogos do público certo */}
+          <div>
+            <p className="text-sm font-semibold text-ink-200">Sexo</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(["feminino", "masculino", "nao_informado"] as Sexo[]).map((s) => (
+                <Chip key={s} ativo={c.sexo === s} onClick={() => muda({ sexo: s })}>
+                  {SEXO[s]}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          {/* Esportes de preferência (087): cada um com o seu nível; posição e
+              quadra/areia só no vôlei */}
           <div>
             <p className="text-sm font-semibold text-ink-200">
-              Posição{" "}
-              <span className="font-normal text-ink-500">(opcional)</span>
+              Esportes que você joga
+            </p>
+            <p className="mt-0.5 text-xs text-ink-500">
+              Marque um ou mais. A busca mostra primeiro os jogos deles.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {POSICOES.map((p) => (
+              {ESPORTES_DA_BUSCA.map((sp) => (
                 <Chip
-                  key={p}
-                  ativo={c.posicao === p}
-                  onClick={() => muda({ posicao: c.posicao === p ? "" : p })}
+                  key={sp.id}
+                  ativo={esportes.some((e) => e.esporte === sp.id)}
+                  onClick={() => alternarEsporte(sp.id)}
                 >
-                  {p}
+                  {sp.emoji} {sp.name}
                 </Chip>
               ))}
             </div>
           </div>
-          <div>
-            <p className="text-sm font-semibold text-ink-200">
-              Seu nível{" "}
-              <span className="font-normal text-ink-500">(opcional)</span>
-            </p>
-            <div className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
-              <StarRating
-                value={(c.nivel ?? 0) as SkillLevel}
-                onChange={(n: SkillLevel) => muda({ nivel: n })}
-                size={28}
-                nome={c.nivel ? "completo" : undefined}
-              />
-              {!c.nivel && (
-                <p className="mt-1.5 text-sm text-ink-400">
-                  Toque nas estrelas, se quiser.
+
+          {esportes.map((e) => {
+            const sp = SPORTS[e.esporte];
+            const raquete = soBusca(e.esporte);
+            const niveis: SkillLevel[] = raquete ? [2, 3, 4] : [1, 2, 3, 4, 5];
+            return (
+              <div
+                key={e.esporte}
+                className="rounded-2xl border border-ink-800 bg-ink-900 p-4"
+              >
+                <p className="font-semibold text-ink-50">
+                  {sp.emoji} {sp.name}
                 </p>
-              )}
-              <p className="mt-2 text-xs text-ink-500">
-                É uma sugestão: o organizador pode ajustar depois do jogo.
-              </p>
-            </div>
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-ink-200">
-              Onde você joga{" "}
-              <span className="font-normal text-ink-500">(opcional)</span>
+                <p className="mt-3 text-sm text-ink-300">
+                  Seu nível{" "}
+                  <span className="text-ink-500">(opcional)</span>
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {niveis.map((n) => (
+                    <Chip
+                      key={n}
+                      ativo={e.nivel === n}
+                      onClick={() =>
+                        mudaEsporte(e.esporte, { nivel: e.nivel === n ? null : n })
+                      }
+                    >
+                      {NIVEIS[n].nome}
+                    </Chip>
+                  ))}
+                </div>
+                {e.nivel && (
+                  <p className="mt-1.5 text-xs text-ink-400">
+                    {NIVEIS[e.nivel].descricao}
+                  </p>
+                )}
+                {e.esporte === "volei" && (
+                  <>
+                    <p className="mt-4 text-sm text-ink-300">
+                      Posição <span className="text-ink-500">(opcional)</span>
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {POSICOES.map((p) => (
+                        <Chip
+                          key={p}
+                          ativo={c.posicao === p}
+                          onClick={() =>
+                            muda({ posicao: c.posicao === p ? "" : p })
+                          }
+                        >
+                          {p}
+                        </Chip>
+                      ))}
+                    </div>
+                    <p className="mt-4 text-sm text-ink-300">
+                      Onde você joga{" "}
+                      <span className="text-ink-500">(opcional)</span>
+                    </p>
+                    <div className="mt-1.5 flex gap-2">
+                      {(["quadra", "praia"] as Piso[]).map((p) => (
+                        <Chip
+                          key={p}
+                          ativo={c.pisos.includes(p)}
+                          onClick={() =>
+                            muda({
+                              pisos: c.pisos.includes(p)
+                                ? c.pisos.filter((x) => x !== p)
+                                : [...c.pisos, p],
+                            })
+                          }
+                        >
+                          {PISO[p]}
+                        </Chip>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+          {esportes.length > 0 && (
+            <p className="text-xs text-ink-500">
+              O nível é uma sugestão: o organizador pode ajustar depois do jogo.
             </p>
-            <div className="mt-2 flex gap-2">
-              {(["quadra", "praia"] as Piso[]).map((p) => (
-                <Chip
-                  key={p}
-                  ativo={c.pisos.includes(p)}
-                  onClick={() =>
-                    muda({
-                      pisos: c.pisos.includes(p)
-                        ? c.pisos.filter((x) => x !== p)
-                        : [...c.pisos, p],
-                    })
-                  }
-                >
-                  {PISO[p]}
-                </Chip>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
       </main>
     </Pagina>

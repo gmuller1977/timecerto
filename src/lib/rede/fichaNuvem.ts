@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { SkillLevel } from '@/types';
-import type { ContaAtleta, Piso } from '@/lib/rede/demo';
+import type { ContaAtleta, EsportePreferido, Piso, Sexo } from '@/lib/rede/demo';
+import { SPORTS } from '@/lib/sports';
 
 /**
  * Ficha do atleta na nuvem (migração 065, tabela `atletas`). Só a própria
@@ -21,6 +22,22 @@ interface Linha {
   posicao: string | null;
   nivel: number | null;
   pisos: string[] | null;
+  /** 087 */
+  sexo?: string | null;
+  esportes?: { esporte?: string; nivel?: number | null }[] | null;
+}
+
+const COLUNAS = 'nome, apelido, whatsapp, nascimento, responsavel, aceite_responsavel_em, posicao, nivel, pisos';
+/** Banco sem a 087: coluna que não existe */
+const semColuna = (code?: string) => code === '42703' || code === 'PGRST204';
+
+function esportesDaLinha(l: Linha): EsportePreferido[] {
+  return (l.esportes ?? [])
+    .filter((e): e is { esporte: string; nivel?: number | null } => !!e?.esporte && e.esporte in SPORTS)
+    .map((e) => ({
+      esporte: e.esporte as EsportePreferido['esporte'],
+      nivel: e.nivel == null ? null : (Math.min(5, Math.max(1, e.nivel)) as SkillLevel),
+    }));
 }
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; semTabela: boolean; erro: string };
@@ -41,16 +58,17 @@ function daLinha(l: Linha, email: string): ContaAtleta {
     posicao: l.posicao ?? '',
     nivel: l.nivel == null ? null : (Math.min(5, Math.max(1, l.nivel)) as SkillLevel),
     pisos: ((l.pisos ?? []).filter((p) => p === 'quadra' || p === 'praia') as Piso[]),
+    sexo: (l.sexo as Sexo | null | undefined) ?? null,
+    esportes: esportesDaLinha(l),
   };
 }
 
 /** A ficha da conta logada; `null` quando ainda não preencheu */
 export async function lerMinhaFicha(email: string): Promise<Resultado<ContaAtleta | null>> {
   if (!supabase) return { ok: false, semTabela: true, erro: 'Sem nuvem' };
-  const { data, error } = await supabase
-    .from('atletas')
-    .select('nome, apelido, whatsapp, nascimento, responsavel, aceite_responsavel_em, posicao, nivel, pisos')
-    .maybeSingle();
+  let { data, error } = await supabase.from('atletas').select(`${COLUNAS}, sexo, esportes`).maybeSingle();
+  // Sem a 087: lê sem sexo e esportes
+  if (error && semColuna(error.code)) ({ data, error } = await supabase.from('atletas').select(COLUNAS).maybeSingle());
   if (error) return { ok: false, semTabela: semTabela(error.code), erro: error.message };
   return { ok: true, valor: data ? daLinha(data as Linha, email) : null };
 }
@@ -58,8 +76,7 @@ export async function lerMinhaFicha(email: string): Promise<Resultado<ContaAtlet
 /** Cria ou atualiza a ficha da conta logada */
 export async function salvarMinhaFicha(c: ContaAtleta, userId: string): Promise<Resultado<null>> {
   if (!supabase) return { ok: false, semTabela: true, erro: 'Sem nuvem' };
-  const { error } = await supabase.from('atletas').upsert(
-    {
+  const base = {
       user_id: userId,
       nome: c.nome.trim(),
       apelido: c.apelido.trim() || null,
@@ -71,9 +88,17 @@ export async function salvarMinhaFicha(c: ContaAtleta, userId: string): Promise<
       posicao: c.posicao || null,
       nivel: c.nivel,
       pisos: c.pisos.length ? c.pisos : ['quadra'],
-    },
-    { onConflict: 'user_id' },
-  );
+  };
+  // 087: sexo e esportes. Ficha que veio do cadastro do grupo não traz: não apaga o que havia
+  const novos = {
+    ...(c.sexo !== undefined ? { sexo: c.sexo } : {}),
+    ...(c.esportes !== undefined ? { esportes: c.esportes } : {}),
+  };
+  let { error } = await supabase.from('atletas').upsert({ ...base, ...novos }, { onConflict: 'user_id' });
+  // Sem a 087 no banco: grava o resto
+  if (error && semColuna(error.code) && Object.keys(novos).length) {
+    ({ error } = await supabase.from('atletas').upsert(base, { onConflict: 'user_id' }));
+  }
   if (error) {
     if (semTabela(error.code)) return { ok: false, semTabela: true, erro: error.message };
     const menor = /responsável/i.test(error.message);
