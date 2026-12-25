@@ -98,6 +98,24 @@ export function soBusca(sport: SportId | null | undefined): boolean {
   return Boolean(sport && SPORTS[sport]?.soBusca);
 }
 
+/**
+ * Lado do padel (pedido do Guilherme, 25/12/2026: "no padel precisa colocar a
+ * posição"). Só no cadastro (ficha do site e do administrador): não entra em
+ * `SPORTS.padel.positions`, que ligaria posição obrigatória nos links e no
+ * sorteio, coisas que a raquete não tem.
+ */
+export const LADOS_DO_PADEL = [
+  { id: 'direita', label: 'Direita (drive)' },
+  { id: 'esquerda', label: 'Esquerda (revés)' },
+  { id: 'ambos', label: 'Os dois lados' },
+] as const;
+
+/** As posições que o cadastro do atleta oferece em cada esporte */
+export function posicoesDoCadastro(sport: SportId): { id: string; label: string }[] {
+  if (sport === 'padel') return [...LADOS_DO_PADEL];
+  return SPORTS[sport]?.positions ?? [];
+}
+
 export const SPORT_LIST_ATIVOS = SPORT_LIST.filter((s) => ESPORTES_ATIVOS.includes(s.id));
 
 /** Os esportes ativos e, se não for um deles, o esporte já em uso (jogo ou grupo antigo) */
@@ -111,13 +129,17 @@ export function getSport(id: SportId): SportConfig {
 
 export function getPositionLabel(sport: SportId, positionId?: string): string {
   if (!positionId) return '—';
-  return SPORTS[sport].positions.find((p) => p.id === positionId)?.short ?? '—';
+  const pos = SPORTS[sport].positions.find((p) => p.id === positionId);
+  if (pos) return pos.short;
+  // Lado do padel: "Direita", "Esquerda", "Os dois"
+  const lado = sport === 'padel' && LADOS_DO_PADEL.find((l) => l.id === positionId);
+  return lado ? lado.label.replace(/ \(.*\)$/, '').replace(' lados', '') : '—';
 }
 
 /** O nome inteiro da posição ("Ponteiro"); getPositionLabel dá a sigla */
 export function nomeDaPosicao(sport: SportId, positionId?: string): string {
   if (!positionId) return '';
-  return SPORTS[sport].positions.find((p) => p.id === positionId)?.label ?? '';
+  return posicoesDoCadastro(sport).find((p) => p.id === positionId)?.label ?? '';
 }
 
 /** Posição que funciona como "goleiro" (distribuída 1 por time) */

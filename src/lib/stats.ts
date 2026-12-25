@@ -1,5 +1,5 @@
 import type { Match, Player, PlayerStats, SkillLevel, SportId } from '@/types';
-import { SPORTS } from '@/lib/sports';
+import { posicoesDoCadastro } from '@/lib/sports';
 import { nomeDeExibicao } from '@/lib/nome';
 
 /** Resultado de um confronto do ponto de vista de um time */
@@ -169,7 +169,7 @@ export function topAttendance(all: PlayerStats[], limit = 5): RankingEntry[] {
 
 export function positionLabel(sport: SportId, positionId?: string): string {
   if (!positionId) return 'Sem posição';
-  return SPORTS[sport].positions.find((p) => p.id === positionId)?.label ?? 'Sem posição';
+  return posicoesDoCadastro(sport).find((p) => p.id === positionId)?.label ?? 'Sem posição';
 }
 
 export function streakLabel(streak: number): string | null {

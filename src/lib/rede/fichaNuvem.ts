@@ -24,7 +24,7 @@ interface Linha {
   pisos: string[] | null;
   /** 087 */
   sexo?: string | null;
-  esportes?: { esporte?: string; nivel?: number | null }[] | null;
+  esportes?: { esporte?: string; nivel?: number | null; posicao?: string | null }[] | null;
 }
 
 const COLUNAS = 'nome, apelido, whatsapp, nascimento, responsavel, aceite_responsavel_em, posicao, nivel, pisos';
@@ -33,10 +33,11 @@ const semColuna = (code?: string) => code === '42703' || code === 'PGRST204';
 
 function esportesDaLinha(l: Linha): EsportePreferido[] {
   return (l.esportes ?? [])
-    .filter((e): e is { esporte: string; nivel?: number | null } => !!e?.esporte && e.esporte in SPORTS)
+    .filter((e): e is { esporte: string; nivel?: number | null; posicao?: string | null } => !!e?.esporte && e.esporte in SPORTS)
     .map((e) => ({
       esporte: e.esporte as EsportePreferido['esporte'],
       nivel: e.nivel == null ? null : (Math.min(5, Math.max(1, e.nivel)) as SkillLevel),
+      ...(e.posicao ? { posicao: e.posicao } : {}),
     }));
 }
 

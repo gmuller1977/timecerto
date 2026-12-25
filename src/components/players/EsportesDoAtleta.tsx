@@ -1,7 +1,7 @@
 import { StarRating } from '@/components/ui/StarRating';
 import { NIVEIS } from '@/lib/nivel';
 import { SEXO } from '@/lib/sexo';
-import { ESPORTES_ATIVOS, SPORTS, soBusca } from '@/lib/sports';
+import { ESPORTES_ATIVOS, SPORTS, posicoesDoCadastro, soBusca } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import type { Player, Sexo, SkillLevel, SportId } from '@/types';
 
@@ -70,7 +70,7 @@ export function EsportesDoAtleta({
       </div>
       {marcados.map((s) => {
         const nivel = (skills[s] ?? 3) as SkillLevel;
-        const posicoes = SPORTS[s].positions;
+        const posicoes = posicoesDoCadastro(s);
         return (
           <div key={s} className="mt-3 rounded-2xl border border-ink-800 bg-ink-950 p-3">
             <p className="text-sm font-semibold text-ink-100">
@@ -99,7 +99,7 @@ export function EsportesDoAtleta({
             </div>
             {posicoes.length > 0 && (
               <>
-                <p className="mt-3 text-xs font-medium text-ink-400">Posição</p>
+                <p className="mt-3 text-xs font-medium text-ink-400">{s === 'padel' ? 'Lado' : 'Posição'}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {posicoes.map((p) => (
                     <button

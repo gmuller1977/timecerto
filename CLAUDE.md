@@ -324,6 +324,13 @@ Para o administrador só o nome e um esporte são obrigatórios. Colando vários
 nomes, valem tipo, esportes e nível; os dados pessoais somem da tela.
 `players.sexo` e `salvar_jogadores` com o sexo na 087 (antes dela o banco
 ignora o campo; a leitura cai para as colunas sem ele em 42703).
+**Lado no padel** (Guilherme, 25/12/2026: "no padel precisa colocar a
+posição"): Direita (drive), Esquerda (revés) ou Os dois lados
+(`LADOS_DO_PADEL`, `posicoesDoCadastro` em `lib/sports.ts`), na ficha do site
+(`atletas.esportes[].posicao`, sem migração) e no cadastro do administrador
+(`Player.positions.padel`). Fica fora de `SPORTS.padel.positions` de
+propósito: ali ligaria posição obrigatória nos links e no sorteio. Tênis e
+beach tennis seguem sem posição.
 
 ### Fila de espera com confirmação (amador)
 

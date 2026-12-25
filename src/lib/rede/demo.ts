@@ -347,6 +347,8 @@ export interface EsportePreferido {
   esporte: SportId;
   /** null = não informou; raquete de 2 a 4, vôlei de 1 a 5 */
   nivel: SkillLevel | null;
+  /** Lado do padel (`LADOS_DO_PADEL`). A posição do vôlei segue em `ContaAtleta.posicao` */
+  posicao?: string;
 }
 
 export type SituacaoPedido =

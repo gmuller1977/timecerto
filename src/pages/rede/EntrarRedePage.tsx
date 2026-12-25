@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { NIVEIS } from "@/lib/nivel";
 import { ESPORTES_DA_BUSCA } from "@/lib/rede/esportes";
-import { SPORTS, soBusca } from "@/lib/sports";
+import { LADOS_DO_PADEL, SPORTS, soBusca } from "@/lib/sports";
 import type { SkillLevel, SportId } from "@/types";
 import {
   POSICOES,
@@ -784,6 +784,29 @@ function Perfil({
                   <p className="mt-1.5 text-xs text-ink-400">
                     {NIVEIS[e.nivel].descricao}
                   </p>
+                )}
+                {e.esporte === "padel" && (
+                  <>
+                    <p className="mt-4 text-sm text-ink-300">
+                      Lado em que joga{" "}
+                      <span className="text-ink-500">(opcional)</span>
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {LADOS_DO_PADEL.map((l) => (
+                        <Chip
+                          key={l.id}
+                          ativo={e.posicao === l.id}
+                          onClick={() =>
+                            mudaEsporte(e.esporte, {
+                              posicao: e.posicao === l.id ? undefined : l.id,
+                            })
+                          }
+                        >
+                          {l.label}
+                        </Chip>
+                      ))}
+                    </div>
+                  </>
                 )}
                 {e.esporte === "volei" && (
                   <>
