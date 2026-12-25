@@ -721,6 +721,10 @@ ficou no grátis não precisa guardar").
   `/amador?novo=1`, ou avulso).
 - **Meus jogos**: "Criar jogo sem grupo" (assinante) ou "Criar jogo"
   (atleta), e "Jogos que publiquei".
+- **Meus jogos é a tela central da conta** (Guilherme, 25/12/2026): "Entrar"
+  sem destino leva a ela (conta nova depois da ficha, conta antiga direto),
+  com Buscar jogos, Criar jogo, Jogos que criei, Jogos em que me inscrevi,
+  Editar meu perfil e Sair. O topo do site sem conta mostra só "Entrar".
 - **Conta sem grupo no app** (`/modo`): não vai mais sozinha ao cadastro do
   grupo; mostra "Procurar jogos" e o convite. Vendas e planos usam
   `/entrar?volta=/grupos/novo`.

@@ -45,7 +45,9 @@ export function EntrarRedePage() {
   const editar = params.get("editar") === "1";
   // Ficha nova sem destino (veio pelo "Entrar"): a busca já nos esportes dela
   // (ou mandada à ficha ao abrir a lista de jogos, que agora exige cadastro)
-  const semDestino = (!params.get("volta") || volta === "/jogos") && !editar;
+  // Sem destino, a tela central da conta, Meus jogos (Guilherme, 25/12/2026);
+  // só quem veio da lista de jogos volta para ela, já nos esportes da ficha
+  const semDestino = volta === "/jogos" && !editar;
   return isSupabaseConfigured ? (
     <EntrarComConta volta={volta} editar={editar} semDestino={semDestino} />
   ) : (

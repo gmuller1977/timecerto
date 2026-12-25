@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { lerGruposGuardados } from '@/lib/grupoAtivo';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
-import { CalendarPlus, Heart, LogOut, Star } from 'lucide-react';
+import { CalendarPlus, Heart, LogOut, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
 import { SPORTS } from '@/lib/sports';
 import {
+  FILTROS_PADRAO,
   JOGO_PASSADO,
   passou,
   quandoCurto,
@@ -83,11 +84,23 @@ export function MeusJogosPage() {
         {/* 091: jogo avulso, fora dos grupos, para todo mundo (Guilherme,
             25/12/2026: "criar jogos fora dos grupos para quem é administrador
             e para quem é atleta"). Os publicados ficam em Minha agenda */}
+        {/* Tela central da conta (Guilherme, 25/12/2026): buscar, jogos
+            inscritos, criar jogo, jogos criados, editar perfil e sair */}
+        <button
+          onClick={() => {
+            const meus = (conta.esportes ?? []).map((e) => e.esporte);
+            if (meus.length) useRede.getState().setFiltros({ ...FILTROS_PADRAO, esportes: meus });
+            navigate('/jogos');
+          }}
+          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
+        >
+          <Search size={19} /> Buscar jogos
+        </button>
         {isCloudAvailable && (
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2">
             <Link
               to="/publicar"
-              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
+              className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-700 font-semibold text-ink-100 active:scale-[0.98]"
             >
               <CalendarPlus size={19} /> {administra ? 'Criar jogo sem grupo' : 'Criar jogo'}
             </Link>
@@ -95,13 +108,13 @@ export function MeusJogosPage() {
               to="/minha-agenda"
               className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100"
             >
-              Jogos que publiquei
+              Jogos que criei
             </Link>
           </div>
         )}
 
         {/* Próximos */}
-        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
+        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Jogos em que me inscrevi</h2>
         {proximos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center">
             <p className="text-sm text-ink-400">Nenhum jogo marcado.</p>
