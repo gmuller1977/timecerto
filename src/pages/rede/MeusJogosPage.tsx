@@ -3,6 +3,7 @@ import { useMeusPedidosDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
+import type { Retrospecto } from '@/lib/rede/agendaNuvem';
 import { lerGruposGuardados } from '@/lib/grupoAtivo';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
 import { CalendarPlus, Heart, LogOut, Search, Star } from 'lucide-react';
@@ -33,6 +34,20 @@ export function MeusJogosPage() {
   const [resumo, setResumo] = useState(lerResumoDaConta);
   useEffect(() => ouvirResumoDaConta(() => setResumo(lerResumoDaConta())), []);
   const administra = resumo?.administra ?? lerGruposGuardados().length > 0;
+  // 095: jogos, vitórias e derrotas pelo placar dado ao finalizar o jogo
+  const [retro, setRetro] = useState<Retrospecto | null>(null);
+  const email = conta?.email;
+  useEffect(() => {
+    if (!isCloudAvailable || !email) return;
+    let vivo = true;
+    void import('@/lib/rede/agendaNuvem')
+      .then((m) => m.lerMeuRetrospecto())
+      .then((r) => vivo && setRetro(r))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [email]);
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
   // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
@@ -72,9 +87,9 @@ export function MeusJogosPage() {
           {/* Sem avaliação na conta (Guilherme, 25/12/2026): jogos, vitórias e
               derrotas. Vitória e derrota chegam com o placar ao finalizar */}
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <Numero valor={String(feitos.length)} rotulo="jogos" />
-            <Numero valor="—" rotulo="vitórias" />
-            <Numero valor="—" rotulo="derrotas" />
+            <Numero valor={String(retro ? Math.max(retro.jogos, feitos.length) : feitos.length)} rotulo="jogos" />
+            <Numero valor={retro ? String(retro.vitorias) : '—'} rotulo="vitórias" />
+            <Numero valor={retro ? String(retro.derrotas) : '—'} rotulo="derrotas" />
           </div>
         </section>
 
