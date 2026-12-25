@@ -26,6 +26,7 @@ const NomeDoGrupo = lazy(() => import('@/components/cloud/NomeDoGrupo').then((m)
 const LinkDoGrupoWhatsapp = lazy(() =>
   import('@/components/cloud/LinkDoGrupoWhatsapp').then((m) => ({ default: m.LinkDoGrupoWhatsapp })),
 );
+const LogoDoGrupo = lazy(() => import('@/components/cloud/LogoDoGrupo').then((m) => ({ default: m.LogoDoGrupo })));
 const PerfilDoTime = lazy(() => import('@/components/cloud/PerfilDoTime').then((m) => ({ default: m.PerfilDoTime })));
 const PlanoDoGrupo = lazy(() => import('@/components/cloud/PlanoDoGrupo').then((m) => ({ default: m.PlanoDoGrupo })));
 const BloqueioPorPendencia = lazy(() =>
@@ -75,12 +76,13 @@ const SECOES: Secao[] = [
   {
     id: 'grupo',
     titulo: 'Grupo',
-    resumo: 'Nome, administradores e excluir o grupo',
+    resumo: 'Nome, logo, administradores e excluir o grupo',
     icone: Users,
     conta: true,
     conteudo: () => (
       <>
         <NomeDoGrupo />
+        <LogoDoGrupo />
         <LinkDoGrupoWhatsapp />
         <PerfilDoTime />
         <Administradores />

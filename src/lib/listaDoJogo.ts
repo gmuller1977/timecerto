@@ -54,6 +54,8 @@ export interface DadosDaLista {
   /** Lista fechada: só resta a lista de espera */
   fechada: boolean;
   link?: string;
+  /** Logo do grupo (migração 083), no lugar das iniciais na imagem */
+  logo?: string | null;
 }
 
 export function textoDaLista(p: DadosDaLista): string {

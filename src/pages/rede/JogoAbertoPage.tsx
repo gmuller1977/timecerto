@@ -544,7 +544,10 @@ function CompartilharAListaDoSite({ jogoId }: { jogoId: string }) {
     import('@/lib/rede/pedidosNuvem')
       .then((m) => m.listaDoJogoNoSite(jogoId))
       .then((g) => {
-        if (vivo && g) setDados(dadosDaListaDoLink(g, `${location.origin}${location.pathname}#/j/${jogoId}`));
+        if (!vivo || !g) return;
+        const d = dadosDaListaDoLink(g, `${location.origin}${location.pathname}#/j/${jogoId}`);
+        prepararImagemDaLista(d?.logo);
+        setDados(d);
       })
       .catch(() => {});
     return () => {

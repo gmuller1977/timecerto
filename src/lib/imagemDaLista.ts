@@ -46,8 +46,19 @@ export function carregarImagem(src: string): Promise<HTMLImageElement | null> {
     img.src = src;
   });
 }
-export function prepararImagemDaLista() {
+/** Logos de grupo já pedidas, pelo endereço (carregadas antes do toque, como a do app) */
+const logosDeGrupo = new Map<string, Promise<HTMLImageElement | null>>();
+function logoDoGrupoEmCache(url: string) {
+  let p = logosDeGrupo.get(url);
+  if (!p) {
+    p = carregarImagem(url);
+    logosDeGrupo.set(url, p);
+  }
+  return p;
+}
+export function prepararImagemDaLista(logoDoGrupo?: string | null) {
   logoApp ??= carregarImagem(`${import.meta.env.BASE_URL}icon-192.png`);
+  if (logoDoGrupo) void logoDoGrupoEmCache(logoDoGrupo);
 }
 
 function iniciais(nome: string) {
@@ -79,10 +90,11 @@ const colunas = (n: number) => (n > 10 ? 2 : 1);
 const alturaDaSecao = (n: number) => 70 + Math.max(1, Math.ceil(n / colunas(n))) * LINHA + 24;
 
 export async function gerarImagemDaLista(d: DadosDaLista, op: Opcoes = {}): Promise<Blob> {
-  prepararImagemDaLista();
+  const urlDaLogo = op.logoDoGrupo ?? d.logo ?? null;
+  prepararImagemDaLista(urlDaLogo);
   const [logo, logoGrupo] = await Promise.all([
     logoApp!,
-    op.logoDoGrupo ? carregarImagem(op.logoDoGrupo) : Promise.resolve(null),
+    urlDaLogo ? logoDoGrupoEmCache(urlDaLogo) : Promise.resolve(null),
   ]);
 
   const local = nomeDoLocal(d.local);
@@ -133,8 +145,22 @@ export async function gerarImagemDaLista(d: DadosDaLista, op: Opcoes = {}): Prom
   ctx.arc(gx + 48, y + 42, 48, 0, Math.PI * 2);
   ctx.closePath();
   if (logoGrupo) {
+    // Fundo claro atrás (logo com transparência) e a imagem cobrindo o
+    // círculo sem deformar: o lado menor ocupa os 96 px, o resto é cortado
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
     ctx.clip();
-    ctx.drawImage(logoGrupo, gx, y - 6, 96, 96);
+    const lado = Math.min(logoGrupo.naturalWidth, logoGrupo.naturalHeight) || 1;
+    const sx = (logoGrupo.naturalWidth - lado) / 2;
+    const sy = (logoGrupo.naturalHeight - lado) / 2;
+    ctx.drawImage(logoGrupo, sx, sy, lado, lado, gx, y - 6, 96, 96);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(gx + 48, y + 42, 48, 0, Math.PI * 2);
+    ctx.strokeStyle = COR.borda;
+    ctx.lineWidth = 3;
+    ctx.stroke();
   } else {
     ctx.fillStyle = COR.cartao;
     ctx.fill();

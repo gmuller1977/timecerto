@@ -41,5 +41,6 @@ export function dadosDaListaDoLink(data: GuestGroup, link: string): DadosDaLista
     livres: dist.livres,
     fechada: Boolean(event.listClosed),
     link,
+    logo: data.group.logo ?? null,
   };
 }

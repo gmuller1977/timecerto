@@ -2044,7 +2044,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
 function ListaEmImagem({ dados }: { dados: DadosDaLista }) {
   const [busy, setBusy] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  useEffect(() => prepararImagemDaLista(), []);
+  useEffect(() => prepararImagemDaLista(dados.logo), [dados.logo]);
   return (
     <>
       <button

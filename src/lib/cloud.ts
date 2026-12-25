@@ -558,6 +558,70 @@ export async function salvarLinkDoGrupoWhatsapp(groupId: string, link: string | 
   if (!data || data.length === 0) throw new Error('Só o dono ou um administrador do grupo pode trocar o link.');
 }
 
+/**
+ * A logo do grupo (migração 083): endereço público no bucket
+ * `logos-dos-grupos`, pasta = id do grupo. Lida à parte, como o link do
+ * WhatsApp: sem a 083, a coluna não existe e a imagem da lista segue com as
+ * iniciais.
+ */
+export async function logoDoGrupo(groupId: string): Promise<string | null> {
+  try {
+    const { data, error } = await db().from('groups').select('logo_url').eq('id', groupId).maybeSingle();
+    if (error) return null;
+    return (data?.logo_url as string | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const BUCKET_DAS_LOGOS = 'logos-dos-grupos';
+
+/** Sobe a logo (já reduzida), grava o endereço e apaga as anteriores */
+export async function salvarLogoDoGrupo(groupId: string, imagem: Blob): Promise<string> {
+  const ext = imagem.type === 'image/webp' ? 'webp' : imagem.type === 'image/jpeg' ? 'jpg' : 'png';
+  // Nome novo a cada envio: o cache do navegador e da CDN nunca mostra a antiga
+  const caminho = `${groupId}/logo-${Date.now()}.${ext}`;
+  const { error: errSubir } = await db()
+    .storage.from(BUCKET_DAS_LOGOS)
+    .upload(caminho, imagem, { contentType: imagem.type, cacheControl: '31536000', upsert: false });
+  if (errSubir) {
+    if (/bucket not found/i.test(errSubir.message)) {
+      throw new Error('Falta rodar a migração 083 no Supabase para enviar a logo.');
+    }
+    if (/row-level security|unauthorized|403/i.test(errSubir.message)) {
+      throw new Error('Só o dono ou um administrador do grupo, com a assinatura em dia, pode trocar a logo.');
+    }
+    throw errSubir;
+  }
+  const url = db().storage.from(BUCKET_DAS_LOGOS).getPublicUrl(caminho).data.publicUrl;
+  const { data, error } = await db().from('groups').update({ logo_url: url }).eq('id', groupId).select('id');
+  if (error) {
+    await db().storage.from(BUCKET_DAS_LOGOS).remove([caminho]);
+    throw error;
+  }
+  if (!data || data.length === 0) throw new Error('Só o dono ou um administrador do grupo pode trocar a logo.');
+  await apagarLogosAntigas(groupId, caminho);
+  return url;
+}
+
+/** Tira a logo: a imagem da lista volta às iniciais */
+export async function tirarLogoDoGrupo(groupId: string): Promise<void> {
+  const { data, error } = await db().from('groups').update({ logo_url: null }).eq('id', groupId).select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('Só o dono ou um administrador do grupo pode tirar a logo.');
+  await apagarLogosAntigas(groupId, null);
+}
+
+async function apagarLogosAntigas(groupId: string, manter: string | null) {
+  try {
+    const { data } = await db().storage.from(BUCKET_DAS_LOGOS).list(groupId);
+    const antigas = (data ?? []).map((f) => `${groupId}/${f.name}`).filter((c) => c !== manter);
+    if (antigas.length) await db().storage.from(BUCKET_DAS_LOGOS).remove(antigas);
+  } catch {
+    // Sobra de arquivo não atrapalha nada: só ocupa espaço
+  }
+}
+
 export async function guestLinkDoGrupoWhatsapp(code: string): Promise<string | null> {
   try {
     const { data, error } = await db().rpc('guest_link_do_grupo', { code });
@@ -1099,7 +1163,8 @@ export function shareOnWhatsApp(text: string) {
 export interface GuestGroup {
   /** Por qual link a pessoa entrou */
   via: 'mensalistas' | 'convidados';
-  group: { name: string; sport: string; mode: AppMode };
+  /** logo: endereço da logo do grupo (migração 083); ausente sem ela */
+  group: { name: string; sport: string; mode: AppMode; logo?: string | null };
   event: CloudEvent | null;
   players: {
     id: string;
