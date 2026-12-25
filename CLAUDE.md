@@ -746,7 +746,7 @@ e conversar deve ser na tela do jogo"): para o dono da agenda, `/j/:id`
 mostra `InscritosDoJogo` (`rede_inscritos_do_jogo`) com "Confirmar"/"Desfazer"
 (`rede_confirmar_inscrito`, `pedidos_de_vaga.confirmado_em`; a situação segue
 'contato') e o botão da conversa. O atleta vê "Confirmado pelo organizador"
-(`rede_pedido_json.confirmadoEm`). Sem a 097, o cartão não aparece. O dono aparece primeiro como "Organizador · você", sem confirmar nem conversa, e o banco recusa que ele se inscreva no próprio jogo (098, gatilho `pedido_do_dono_da_agenda`; as inscrições dele que já existiam foram canceladas). A
+(`rede_pedido_json.confirmadoEm`). Sem a 097, o cartão não aparece. O dono aparece primeiro como "Organizador · você", sem confirmar nem conversa, e o banco recusa que ele se inscreva no próprio jogo (098, gatilho `pedido_do_dono_da_agenda`; as inscrições dele que já existiam foram canceladas). **Uma página só por jogo** (Guilherme: "tem 2 páginas de jogos"): em `/minha-agenda` cada próximo jogo é uma linha que abre `/j/:id`; Lotou, Editar, Finalizar com placar e Cancelar ficam no cartão "Seu jogo" da página do jogo (`GerenciarJogoDaAgenda` → `AcoesDoJogoDaAgenda`). A
 conversa mostra "Você" ou o nome do outro lado em cada sequência; o nome da
 agenda segue o nome da ficha (096).
 

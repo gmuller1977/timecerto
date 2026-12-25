@@ -24,7 +24,7 @@ import {
   type JogoDaAgenda,
   type MinhaAgenda,
 } from '@/lib/rede/agendaNuvem';
-import { conversasDoJogo, type ContatoDoSite, type ResumoDaConversa } from '@/lib/rede/conversaNuvem';
+import type { ContatoDoSite } from '@/lib/rede/conversaNuvem';
 import type { SportId } from '@/types';
 
 // Avisos no celular (093): o mesmo cartão do app, ligado à agenda. Traz o
@@ -61,7 +61,7 @@ function useAgenda() {
 
 export function MinhaAgendaPage() {
   const conta = useRede((s) => s.conta);
-  const { carregando, erro, semConta, a, ler } = useAgenda();
+  const { carregando, erro, semConta, a } = useAgenda();
   if (!conta || semConta) return <Navigate to="/rede/entrar?volta=/minha-agenda" replace />;
 
   const proximos = (a?.jogos ?? []).filter((j) => j.status === 'programado').sort((x, y) => x.quando.localeCompare(y.quando));
@@ -109,7 +109,7 @@ export function MinhaAgendaPage() {
             ) : (
               <ul className="space-y-3">
                 {proximos.map((j) => (
-                  <CartaoDaAgenda key={j.id} jogo={j} contato={a?.agenda?.contato ?? 'whatsapp'} mudou={ler} />
+                  <CartaoDaAgenda key={j.id} jogo={j} contato={a?.agenda?.contato ?? 'whatsapp'} />
                 ))}
               </ul>
             )}
@@ -183,19 +183,46 @@ function ConviteDoAmador() {
   );
 }
 
-function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; contato: ContatoDoSite; mudou: () => void }) {
-  const [confirmar, setConfirmar] = useState<null | 'finalizar' | 'cancelar'>(null);
-  const [conversas, setConversas] = useState<ResumoDaConversa[] | null>(null);
-  const [erro, setErro] = useState('');
+/** Linha do próximo jogo: abre a página do jogo, onde estão inscritos, conversas e as ações
+ *  (Guilherme, 25/12/2026: "tem 2 páginas de jogos"; uma página só por jogo) */
+function CartaoDaAgenda({ jogo: j, contato }: { jogo: JogoDaAgenda; contato: ContatoDoSite }) {
   const { nome: local } = separarLocal(j.local);
-  useEffect(() => {
-    if (contato !== 'chat') return;
-    let vivo = true;
-    void conversasDoJogo(j.id).then((c) => vivo && setConversas(c));
-    return () => {
-      vivo = false;
-    };
-  }, [j.id, contato]);
+  return (
+    <li>
+      <Link to={`/j/${j.id}`} className="flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-4 active:scale-[0.99]">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-[13px] font-semibold text-brand-300">
+            {quandoCurto(j.quando)}
+            {j.lotado && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-bold text-red-300">Lotado</span>}
+          </span>
+          <span className="mt-0.5 block text-base leading-snug font-bold text-ink-50">
+            {SPORTS[j.esporte]?.emoji} {j.titulo || SPORTS[j.esporte]?.name}
+          </span>
+          <span className="mt-1 flex items-center gap-1 text-[13px] text-ink-300">
+            <MapPin size={14} className="shrink-0" /> <span className="truncate">{local}</span>
+          </span>
+          <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-100">
+            <span className="flex items-center gap-1">
+              <Users size={15} className="text-brand-400" /> {j.inscritos} {j.inscritos === 1 ? 'inscrito' : 'inscritos'}
+            </span>
+            {contato === 'chat' && j.naoLidas > 0 && (
+              <span className="flex items-center gap-1 font-semibold text-brand-300">
+                <MessageCircle size={15} /> {j.naoLidas} {j.naoLidas === 1 ? 'mensagem nova' : 'mensagens novas'}
+              </span>
+            )}
+          </span>
+        </span>
+        <ChevronRight size={20} className="shrink-0 text-ink-500" />
+      </Link>
+    </li>
+  );
+}
+
+/** As ações do jogo da agenda, na página do jogo (GerenciarJogoDaAgenda):
+ *  Lotou, Editar, Finalizar com placar e Cancelar */
+export function AcoesDoJogoDaAgenda({ jogo: j, mudou, saiu }: { jogo: JogoDaAgenda; mudou: () => void; saiu: () => void }) {
+  const [confirmar, setConfirmar] = useState<null | 'finalizar' | 'cancelar'>(null);
+  const [erro, setErro] = useState('');
   const [lotando, setLotando] = useState(false);
   async function lotar() {
     setLotando(true);
@@ -209,83 +236,31 @@ function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; conta
     const e = await fecharJogoDaAgenda(j.id, cancelar);
     if (e) return setErro(e);
     setConfirmar(null);
-    mudou();
+    saiu();
   }
   return (
-    <li className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
-      <p className="flex items-center gap-2 text-[13px] font-semibold text-brand-300">
-        {quandoCurto(j.quando)}
-        {j.lotado && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-bold text-red-300">Lotado</span>}
-      </p>
-      <p className="mt-0.5 text-base leading-snug font-bold text-ink-50">
-        {SPORTS[j.esporte]?.emoji} {j.titulo || SPORTS[j.esporte]?.name}
-      </p>
-      <p className="mt-1 flex items-center gap-1 text-[13px] text-ink-300">
-        <MapPin size={14} className="shrink-0" /> <span className="truncate">{local}</span>
-        {j.valorCents ? <span className="shrink-0">· R$ {centavosParaCampo(j.valorCents)} por pessoa</span> : null}
-      </p>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-100">
-        <span className="flex items-center gap-1">
-          <Users size={15} className="text-brand-400" /> {j.inscritos} {j.inscritos === 1 ? 'inscrito' : 'inscritos'}
-        </span>
-        {j.naoLidas > 0 && (
-          <span className="flex items-center gap-1 font-semibold text-brand-300">
-            <MessageCircle size={15} /> {j.naoLidas} {j.naoLidas === 1 ? 'mensagem nova' : 'mensagens novas'}
-          </span>
-        )}
-      </p>
-      <p className="mt-1 text-xs text-ink-400">
-        {contato === 'chat'
-          ? 'Quem se inscreve conversa com você aqui pelo site.'
-          : 'Quem se inscreve chama você no WhatsApp.'}
-      </p>
-
-      {conversas && conversas.length > 0 && (
-        <ul className="mt-3 divide-y divide-ink-800 rounded-xl bg-ink-800/60">
-          {conversas.map((c) => (
-            <li key={c.pedidoId}>
-              <Link to={`/conversa/${c.pedidoId}?volta=/minha-agenda`} className="flex items-center gap-2 px-3 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink-50">{c.nome}</span>
-                  <span className="block truncate text-xs text-ink-400">{c.ultimaMinha ? `Você: ${c.ultima}` : c.ultima}</span>
-                </span>
-                {c.naoLidas > 0 && (
-                  <span className="rounded-full bg-brand-500 px-2 py-0.5 text-xs font-bold text-ink-950">{c.naoLidas}</span>
-                )}
-                <ChevronRight size={16} className="text-ink-500" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+      <h2 className="font-semibold text-ink-50">Seu jogo</h2>
+      {j.lotado && (
+        <p className="mt-1 text-sm text-red-300">Lotado: o site não aceita inscrição nova. Quem já está continua.</p>
       )}
-
-      {/* "Lotou" (093): o site para de aceitar inscrição; quem já está continua */}
-      {j.lotado !== undefined && (
+      {!confirmar && j.lotado !== undefined && (
         <button
           onClick={lotar}
           disabled={lotando}
           className={cn(
-            'mt-3 flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold disabled:opacity-60',
-            j.lotado ? 'border border-ink-700 text-ink-100' : 'bg-ink-800 text-ink-100',
+            'mt-3 h-11 w-full rounded-xl border text-sm font-semibold',
+            j.lotado ? 'border-brand-500/50 text-brand-200' : 'border-ink-700 text-ink-100',
           )}
         >
           {j.lotado ? 'Reabrir as inscrições' : 'Lotou: parar as inscrições'}
         </button>
       )}
       {!confirmar && erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
-
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Link to={`/j/${j.id}`} className="flex h-11 items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100">
-          Ver no site
-        </Link>
-        <Link to={`/publicar/${j.id}`} className="flex h-11 items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100">
-          Editar
-        </Link>
-      </div>
       {confirmar === 'finalizar' ? (
         <FinalizarComPlacar jogo={j} voltar={() => setConfirmar(null)} fechar={() => fechar(false)} pronto={() => {
           setConfirmar(null);
-          mudou();
+          saiu();
         }} />
       ) : confirmar ? (
         <div className="mt-3 rounded-xl bg-ink-800 p-3">
@@ -303,16 +278,21 @@ function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; conta
           </div>
         </div>
       ) : (
-        <div className="mt-2 flex gap-2">
-          <button onClick={() => setConfirmar('finalizar')} className="h-11 flex-1 rounded-xl bg-ink-800 text-sm font-semibold text-ink-100">
-            Finalizar o jogo
+        <>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Link to={`/publicar/${j.id}`} className="flex h-11 items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100">
+              Editar
+            </Link>
+            <button onClick={() => setConfirmar('finalizar')} className="h-11 rounded-xl bg-ink-800 text-sm font-semibold text-ink-100">
+              Finalizar o jogo
+            </button>
+          </div>
+          <button onClick={() => setConfirmar('cancelar')} className="mt-2 h-11 w-full rounded-xl text-sm font-semibold text-red-300">
+            Cancelar o jogo
           </button>
-          <button onClick={() => setConfirmar('cancelar')} className="h-11 flex-1 rounded-xl text-sm font-semibold text-red-300">
-            Cancelar
-          </button>
-        </div>
+        </>
       )}
-    </li>
+    </section>
   );
 }
 
