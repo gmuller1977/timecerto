@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
 import { nomeDeExibicao } from '@/lib/nome';
 import type { Jogo } from '@/types';
+import { SeloDaNota } from '@/components/jogo/NotaDoConvidado';
 
 /**
  * Pedidos de vaga que chegaram pela busca do site (migração 067), na página
@@ -236,9 +237,12 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
               {p.situacao !== 'recusado' && p.situacao !== 'cancelado' && (p.cadastro !== undefined || p.parecidos) && (
                 <div className="mt-2 rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-2">
                   {p.cadastro && !p.cadastro.doSite ? (
+                    <>
                     <p className="text-xs text-ink-300">
                       No grupo: <strong className="text-ink-100">{p.cadastro.nome}</strong> ({tipoDe(p.cadastro.tipo)})
                     </p>
+                    <SeloDaNota remoteId={p.cadastro.id} mostrarSemNota={p.cadastro.tipo === 'convidado'} className="mt-0.5" />
+                    </>
                   ) : (
                     <>
                       <p className="text-xs text-ink-300">
@@ -246,6 +250,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                           ? 'Entrou como convidado novo. Já é do grupo? Toque em "É ele" para juntar no cadastro dele.'
                           : 'Já é do grupo? Ligue ao cadastro dele: da próxima vez, a conta já é reconhecida.'}
                       </p>
+                      {p.cadastro?.doSite && <SeloDaNota remoteId={p.cadastro.id} className="mt-0.5" />}
                       {(p.parecidos ?? []).map((c) => (
                         <div key={c.id} className="mt-1.5 flex items-center gap-2">
                           <p className="min-w-0 flex-1 text-sm text-ink-100">
@@ -254,6 +259,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                               {' '}
                               · {tipoDe(c.tipo)} · {c.motivo}
                             </span>
+                            <SeloDaNota remoteId={c.id} className="mt-0.5" />
                           </p>
                           <Button
                             size="sm"

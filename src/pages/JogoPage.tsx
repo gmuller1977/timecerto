@@ -73,6 +73,7 @@ import { cn, formatBRL, initials } from '@/lib/utils';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
 import type { Jogo, Match, Player, SportId } from '@/types';
 import { LocalComMapa } from '@/components/jogo/CampoLocal';
+import { SeloDaNota } from '@/components/jogo/NotaDoConvidado';
 import { comecarComEscalacao, escalacaoValida } from '@/lib/escalacaoDoJogo';
 import { useProStore } from '@/store/useProStore';
 
@@ -88,6 +89,9 @@ const CompartilharALista = lazy(() =>
 );
 const LancarDiarias = lazy(() =>
   import('@/components/cloud/LancarDiarias').then((m) => ({ default: m.LancarDiarias })),
+);
+const AvaliarConvidados = lazy(() =>
+  import('@/components/cloud/AvaliarConvidados').then((m) => ({ default: m.AvaliarConvidados })),
 );
 const CobrarODia = lazy(() => import('@/components/cloud/CobrarODia').then((m) => ({ default: m.CobrarODia })));
 
@@ -968,6 +972,12 @@ function Pagina({
           <CobrarODia jogo={jogo} players={players} onFechar={() => setCobrando(false)} />
         </Suspense>
       )}
+      {/* Nota do convidado (084): depois do jogo, avaliar quem veio de fora */}
+      {!pro && jogo.status === 'encerrado' && jogo.remoteId && comSessao && (
+        <Suspense fallback={null}>
+          <AvaliarConvidados jogo={jogo} players={players} />
+        </Suspense>
+      )}
 
       {passoAPasso && (
         <PassoAPasso
@@ -1793,6 +1803,7 @@ function ListaDeEspera({
                     {nivel ? <StarRating value={nivel} readOnly size={12} /> : <span>Sem nível</span>}
                     {posicao && <span className="truncate">· {posicao}</span>}
                   </span>
+                  {p.kind === 'convidado' && <SeloDaNota remoteId={p.remoteId} className="mt-0.5" />}
                 </button>
                 <button
                   type="button"

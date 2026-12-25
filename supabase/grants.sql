@@ -37,3 +37,6 @@ grant select, insert, update, delete on public.comprovantes_plano to service_rol
 -- Campeonatos (057): o app lê e grava direto, a RLS decide a linha
 grant select, insert, update on public.campeonatos to authenticated;
 grant select, insert, update, delete on public.campeonatos to service_role;
+
+-- Nota do convidado (084): sem política, só as funções mexem
+grant select, insert, update, delete on public.avaliacoes_de_convidado to service_role;

@@ -249,8 +249,25 @@ aprovado conta como o mensalista que confirma (`distribuirVagas`,
 `convidados_com_vaga`, `fila_ao_fechar`), e some quando a resposta deixa de
 ser 'vou' (gatilho). Na nuvem é uma chamada só, `aprovar_na_lista` (resposta
 antes da vaga a mais, senão o gatilho da vaga chamaria o primeiro da espera).
-Sem a 068, aprovar mostra o aviso de rodar a migração. A "nota" do atleta
-entra quando existir a avaliação dos convidados.
+Sem a 068, aprovar mostra o aviso de rodar a migração. A nota do convidado
+(084) aparece embaixo do nome, ver a seção seguinte.
+
+### Nota do convidado (amador, migração 084)
+
+Pedido do Guilherme (25/12/2026). No jogo ENCERRADO, o cartão "Avaliar os
+convidados" (`components/cloud/AvaliarConvidados.tsx`) lista os convidados que
+tinham vaga: nota de 1 a 5 e etiquetas (`ETIQUETAS_DO_CONVIDADO` em
+`lib/notaDoConvidado.ts`), ou "Não veio" (falta, sem nota). Dá para mudar ou
+tirar depois. A média, quantas avaliações, as faltas e as etiquetas mais
+marcadas aparecem (`SeloDaNota`, `components/jogo/NotaDoConvidado.tsx`) na
+fila/espera da Confirmação e nos pedidos do site (cadastro ligado e
+parecidos). **Só os administradores do MESMO grupo veem** (leitura por
+`e_admin_do_grupo`, gravação por `can_manage_group`); nem o atleta, nem o
+site, nem outros grupos. Tabela `avaliacoes_de_convidado` sem grant para o
+app: só as funções `avaliar_convidado`, `tirar_avaliacao_de_convidado`,
+`avaliacoes_do_jogo` e `notas_dos_convidados`. Sempre na nuvem, sem cópia no
+aparelho. Sem a 084, o cartão avisa para rodar a migração e a nota não
+aparece.
 
 ### Fila de espera com confirmação (amador)
 
