@@ -725,6 +725,22 @@ ficou no grátis não precisa guardar").
   grupo; mostra "Procurar jogos" e o convite. Vendas e planos usam
   `/entrar?volta=/grupos/novo`.
 
+### Excluir a conta pelo perfil (migração 092, 25/12/2026)
+
+Pedido do Guilherme: "um botão dentro do perfil de excluir perfil". No fim do
+"Editar meu perfil" do site (`Perfil` com `onExcluir`, só com a nuvem),
+"Excluir minha conta" abre `/rede/excluir-conta` (`ExcluirContaPage`): mostra
+o que é apagado e o que fica (`o_que_some_com_a_conta`), pede o "Entendi" e
+chama `excluir_minha_conta`, que apaga a conta em `auth.users` (o resto sai
+pelas chaves em cascade: ficha `atletas`, pedidos e conversas, administração
+de grupos dos outros, avisos). Regras: conta DONA de grupo de verdade não é
+excluída (o grupo iria junto, `groups.owner_id` em cascade), nem o
+superadmin, nem quem tem Pix em `conferir`; a agenda do site (`so_agenda`)
+vai junto; inscrição confirmada pelo site em jogo futuro vira "não vou"
+antes; o cadastro nos grupos dos outros fica (presenças e pagamentos), só sem
+`user_id` e `conta_email`. Depois, o aparelho é limpo (`timecerto:*` e
+`sb-*`) e o mesmo e-mail entra de novo do zero. Sem a 092, a tela avisa.
+
 ### Jornada do administrador de vôlei (11/12/2026)
 
 Correções pedidas pelo Guilherme depois de uma jornada completa como
