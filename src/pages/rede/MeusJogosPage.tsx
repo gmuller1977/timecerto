@@ -73,6 +73,20 @@ export function MeusJogosPage() {
           </p>
         </section>
 
+        {/* 091: quem organiza no Grátis publica e acompanha os jogos aqui */}
+        {isCloudAvailable && (
+          <Link
+            to="/minha-agenda"
+            className="mt-4 flex items-center justify-between rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3"
+          >
+            <span>
+              <span className="block text-sm font-semibold text-ink-50">Organizo jogos</span>
+              <span className="block text-xs text-ink-400">Publicar um jogo e ver quem se inscreveu</span>
+            </span>
+            <span className="text-sm font-semibold text-brand-300">Minha agenda</span>
+          </Link>
+        )}
+
         {/* Próximos */}
         <h2 className="mt-6 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
         {proximos.length === 0 ? (

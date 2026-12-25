@@ -22,6 +22,7 @@ export function CamposDaRede({
   onde = 'manual',
   corrigir,
   gratis: gratisNoJogo,
+  doSite = false,
 }: {
   valor: DadosDaRede;
   muda: (p: Partial<DadosDaRede>) => void;
@@ -36,6 +37,8 @@ export function CamposDaRede({
   corrigir?: () => void;
   /** Grátis no jogo (useGratisNoJogo do formulário); sem ele, o do grupo */
   gratis?: boolean;
+  /** Publicado pela agenda do site (091): sem as notas que falam do app */
+  doSite?: boolean;
 }) {
   const n = l.vagas ?? 4;
   const raquete = soBusca(esporte);
@@ -81,7 +84,7 @@ export function CamposDaRede({
       )}
 
       {semLimite ? (
-        <p className="mt-4 text-xs leading-relaxed text-ink-400">
+        !doSite && <p className="mt-4 text-xs leading-relaxed text-ink-400">
           {gratis ? 'O site mostra "Vagas abertas": todos se inscrevem do mesmo jeito.' : 'Lista aberta: quem vem pelo site entra sem limite de vagas, pela ordem do pedido.'}
         </p>
       ) : (
@@ -154,7 +157,7 @@ export function CamposDaRede({
               </Pilula>
             ))}
       </Grupo>
-      {gratis ? (
+      {doSite ? null : gratis ? (
         /* Grátis (086): sem entrada nem prazo do Pix; tudo direto com o
            organizador, pelo WhatsApp ou pela conversa no site (090) */
         <p className="mt-3 text-[13px] leading-snug text-ink-400">

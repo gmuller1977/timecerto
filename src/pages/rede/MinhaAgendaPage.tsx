@@ -1,0 +1,545 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { CalendarPlus, Check, ChevronRight, MapPin, MessageCircle, Sparkles, Users } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { CampoData, CampoHorario } from '@/components/ui/Seletores';
+import { CampoLocal } from '@/components/jogo/CampoLocal';
+import { CamposDaRede, type SituacaoDoOnde } from '@/components/jogo/CamposDaRede';
+import { Pagina, TopoDaRede } from '@/components/rede/Rede';
+import { useRede, quandoCurto } from '@/lib/rede/demo';
+import { SPORTS, esportesParaEscolher } from '@/lib/sports';
+import { centavosParaCampo, reaisParaCentavos } from '@/lib/financeiro';
+import { camposDaRedePorEsporte, cidadeDoLocal, dadosIniciais, type DadosDaRede } from '@/lib/redeDoJogo';
+import { acharOnde, guardarOnde, ondeGuardado, separarLocal } from '@/lib/mapa';
+import { cn } from '@/lib/utils';
+import {
+  fecharJogoDaAgenda,
+  lerMinhaAgenda,
+  publicarJogoDaAgenda,
+  type JogoDaAgenda,
+  type MinhaAgenda,
+} from '@/lib/rede/agendaNuvem';
+import { conversasDoJogo, type ContatoDoSite, type ResumoDaConversa } from '@/lib/rede/conversaNuvem';
+import type { SportId } from '@/types';
+
+/*
+ * Agenda do site (migração 091), o plano Grátis sem grupo. Guilherme,
+ * 25/12/2026: "eu quero jogar algum esporte mas não tem grupo ou amigos,
+ * entro no site, e faço o cadastro do jogo (...) o adm que cadastrou o jogo
+ * recebe mensagem pelo whatsapp ou chat (...) só faz a ponte"; "não precisa
+ * criar um grupo, somente uma agenda; grupo é para os assinantes". Depois do
+ * jogo, o convite para conhecer o Amador e testar 30 dias.
+ */
+
+const input = 'w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-400 outline-none';
+
+function useAgenda() {
+  const [estado, setEstado] = useState<{ carregando: boolean; erro?: string; semConta?: boolean; a?: MinhaAgenda }>({
+    carregando: true,
+  });
+  const ler = useCallback(async () => {
+    const r = await lerMinhaAgenda();
+    setEstado(r.ok ? { carregando: false, a: r.v } : { carregando: false, erro: r.erro, semConta: r.semConta });
+  }, []);
+  useEffect(() => {
+    void ler();
+  }, [ler]);
+  return { ...estado, ler };
+}
+
+export function MinhaAgendaPage() {
+  const conta = useRede((s) => s.conta);
+  const { carregando, erro, semConta, a, ler } = useAgenda();
+  if (!conta || semConta) return <Navigate to="/rede/entrar?volta=/minha-agenda" replace />;
+
+  const proximos = (a?.jogos ?? []).filter((j) => j.status === 'programado').sort((x, y) => x.quando.localeCompare(y.quando));
+  const anteriores = (a?.jogos ?? []).filter((j) => j.status !== 'programado');
+
+  return (
+    <Pagina>
+      <TopoDaRede voltar="/meus-jogos" />
+      <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-16 md:max-w-2xl md:px-6">
+        <h1 className="text-2xl font-extrabold text-ink-50">Minha agenda</h1>
+        <p className="mt-1 text-sm leading-relaxed text-ink-300">
+          Publique o seu jogo e quem procura jogo perto de você se inscreve pelo site. Você combina a vaga e o pagamento
+          direto com cada um. É grátis.
+        </p>
+
+        {carregando ? (
+          <p className="mt-6 text-sm text-ink-400">Carregando…</p>
+        ) : erro ? (
+          <p className="mt-6 rounded-xl bg-red-500/10 px-3 py-3 text-sm text-red-300">{erro}</p>
+        ) : a?.temGrupo && !a.agenda ? (
+          <section className="mt-6 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+            <p className="font-semibold text-ink-50">Você já tem um grupo</p>
+            <p className="mt-1 text-sm text-ink-300">Publique os jogos pelo app do grupo, em Agenda › Novo jogo.</p>
+            <Link to="/modo" className="mt-3 inline-flex h-11 items-center rounded-xl bg-brand-500 px-4 font-bold text-ink-950">
+              Ir para os meus grupos
+            </Link>
+          </section>
+        ) : (
+          <>
+            <Link
+              to="/publicar"
+              className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
+            >
+              <CalendarPlus size={20} /> Publicar um jogo
+            </Link>
+
+            {a?.agenda?.jaJogou && <ConviteDoAmador />}
+
+            <h2 className="mt-7 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
+            {proximos.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center text-sm text-ink-400">
+                Nenhum jogo publicado.
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {proximos.map((j) => (
+                  <CartaoDaAgenda key={j.id} jogo={j} contato={a?.agenda?.contato ?? 'whatsapp'} mudou={ler} />
+                ))}
+              </ul>
+            )}
+
+            {anteriores.length > 0 && (
+              <>
+                <h2 className="mt-7 mb-2 font-semibold text-ink-50">Anteriores</h2>
+                <ul className="divide-y divide-ink-800 rounded-2xl border border-ink-800 bg-ink-900">
+                  {anteriores.map((j) => (
+                    <li key={j.id} className="flex items-center gap-3 px-4 py-3">
+                      <span className="text-lg" aria-hidden>{SPORTS[j.esporte]?.emoji ?? '🏐'}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-ink-100">{j.titulo || SPORTS[j.esporte]?.name}</span>
+                        <span className="block text-xs text-ink-400">
+                          {quandoCurto(j.quando)} · {j.inscritos} {j.inscritos === 1 ? 'inscrito' : 'inscritos'}
+                        </span>
+                      </span>
+                      <span className={cn('text-xs font-semibold', j.status === 'cancelado' ? 'text-red-300' : 'text-emerald-300')}>
+                        {j.status === 'cancelado' ? 'Cancelado' : '✓ Finalizado'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+      </main>
+    </Pagina>
+  );
+}
+
+/** Depois do jogo: o convite para o Amador (Guilherme: "o adm entenda que se assinar, a gestão ficará mais fácil").
+ *  Aceitar é criar um grupo do zero, com os 30 dias de teste ("o que ficou no grátis não precisa guardar") */
+function ConviteDoAmador() {
+  return (
+    <section className="mt-5 overflow-hidden rounded-2xl border border-brand-500/40 bg-gradient-to-br from-brand-500/25 via-brand-500/10 to-transparent p-4">
+      <p className="flex items-center gap-1.5 text-xs font-bold tracking-widest text-brand-300 uppercase">
+        <Sparkles size={14} /> Seu jogo aconteceu
+      </p>
+      <h2 className="mt-1 text-lg leading-snug font-extrabold text-ink-50">Quer que o próximo dê menos trabalho?</h2>
+      <p className="mt-1 text-sm text-ink-300">Com um grupo no plano Amador, o app faz a gestão por você:</p>
+      <ul className="mt-2 space-y-1.5 text-sm text-ink-100">
+        {[
+          'Lista de presença: cada um confirma sozinho, sem você anotar',
+          'Vagas, fila e lista de espera que andam sozinhas',
+          'Pix e cobrança de quem vai, com quem pagou e quem deve',
+          'Mensalistas e convidados, com aviso no celular',
+          'Sorteio dos times equilibrado e placar',
+        ].map((t) => (
+          <li key={t} className="flex gap-2">
+            <Check size={16} className="mt-0.5 shrink-0 text-brand-400" /> {t}
+          </li>
+        ))}
+      </ul>
+      <Link
+        to="/grupos/novo"
+        className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
+      >
+        Criar meu grupo e testar 30 dias grátis
+      </Link>
+      <p className="mt-2 text-center text-xs text-ink-400">
+        Sem cartão. Depois, R$ 19,90 por mês.{' '}
+        <Link to="/planos/amador" className="font-semibold text-brand-300">Ver o plano</Link>
+      </p>
+    </section>
+  );
+}
+
+function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; contato: ContatoDoSite; mudou: () => void }) {
+  const [confirmar, setConfirmar] = useState<null | 'finalizar' | 'cancelar'>(null);
+  const [conversas, setConversas] = useState<ResumoDaConversa[] | null>(null);
+  const [erro, setErro] = useState('');
+  const { nome: local } = separarLocal(j.local);
+  useEffect(() => {
+    if (contato !== 'chat') return;
+    let vivo = true;
+    void conversasDoJogo(j.id).then((c) => vivo && setConversas(c));
+    return () => {
+      vivo = false;
+    };
+  }, [j.id, contato]);
+  async function fechar(cancelar: boolean) {
+    const e = await fecharJogoDaAgenda(j.id, cancelar);
+    if (e) return setErro(e);
+    setConfirmar(null);
+    mudou();
+  }
+  return (
+    <li className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
+      <p className="text-[13px] font-semibold text-brand-300">{quandoCurto(j.quando)}</p>
+      <p className="mt-0.5 text-base leading-snug font-bold text-ink-50">
+        {SPORTS[j.esporte]?.emoji} {j.titulo || SPORTS[j.esporte]?.name}
+      </p>
+      <p className="mt-1 flex items-center gap-1 text-[13px] text-ink-300">
+        <MapPin size={14} className="shrink-0" /> <span className="truncate">{local}</span>
+        {j.valorCents ? <span className="shrink-0">· R$ {centavosParaCampo(j.valorCents)} por pessoa</span> : null}
+      </p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-100">
+        <span className="flex items-center gap-1">
+          <Users size={15} className="text-brand-400" /> {j.inscritos} {j.inscritos === 1 ? 'inscrito' : 'inscritos'}
+        </span>
+        {j.naoLidas > 0 && (
+          <span className="flex items-center gap-1 font-semibold text-brand-300">
+            <MessageCircle size={15} /> {j.naoLidas} {j.naoLidas === 1 ? 'mensagem nova' : 'mensagens novas'}
+          </span>
+        )}
+      </p>
+      <p className="mt-1 text-xs text-ink-400">
+        {contato === 'chat'
+          ? 'Quem se inscreve conversa com você aqui pelo site.'
+          : 'Quem se inscreve chama você no WhatsApp.'}
+      </p>
+
+      {conversas && conversas.length > 0 && (
+        <ul className="mt-3 divide-y divide-ink-800 rounded-xl bg-ink-800/60">
+          {conversas.map((c) => (
+            <li key={c.pedidoId}>
+              <Link to={`/conversa/${c.pedidoId}?volta=/minha-agenda`} className="flex items-center gap-2 px-3 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-ink-50">{c.nome}</span>
+                  <span className="block truncate text-xs text-ink-400">{c.ultimaMinha ? `Você: ${c.ultima}` : c.ultima}</span>
+                </span>
+                {c.naoLidas > 0 && (
+                  <span className="rounded-full bg-brand-500 px-2 py-0.5 text-xs font-bold text-ink-950">{c.naoLidas}</span>
+                )}
+                <ChevronRight size={16} className="text-ink-500" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Link to={`/j/${j.id}`} className="flex h-11 items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100">
+          Ver no site
+        </Link>
+        <Link to={`/publicar/${j.id}`} className="flex h-11 items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100">
+          Editar
+        </Link>
+      </div>
+      {confirmar ? (
+        <div className="mt-3 rounded-xl bg-ink-800 p-3">
+          <p className="text-sm text-ink-100">
+            {confirmar === 'finalizar'
+              ? 'Finalizar o jogo? Ele sai do site e vai para Anteriores.'
+              : 'Cancelar o jogo? Ele sai do site. Avise quem se inscreveu.'}
+          </p>
+          {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
+          <div className="mt-2 flex gap-2">
+            <Button variant="secondary" size="sm" className="flex-1" onClick={() => setConfirmar(null)}>
+              Voltar
+            </Button>
+            <Button
+              variant={confirmar === 'cancelar' ? 'danger' : 'primary'}
+              size="sm"
+              className="flex-1"
+              onClick={() => fechar(confirmar === 'cancelar')}
+            >
+              {confirmar === 'finalizar' ? 'Finalizar' : 'Cancelar o jogo'}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-2 flex gap-2">
+          <button onClick={() => setConfirmar('finalizar')} className="h-11 flex-1 rounded-xl bg-ink-800 text-sm font-semibold text-ink-100">
+            Finalizar o jogo
+          </button>
+          <button onClick={() => setConfirmar('cancelar')} className="h-11 flex-1 rounded-xl text-sm font-semibold text-red-300">
+            Cancelar
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+// ── Publicar / editar ─────────────────────────────────────────
+
+const doisDigitos = (n: number) => String(n).padStart(2, '0');
+const dataLocal = (d: Date) => `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+const horaLocal = (d: Date) => `${doisDigitos(d.getHours())}:${doisDigitos(d.getMinutes())}`;
+
+export function PublicarJogoPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const conta = useRede((s) => s.conta);
+  const { carregando, erro: erroDaAgenda, semConta, a } = useAgenda();
+  if (!conta || semConta) return <Navigate to={`/rede/entrar?volta=/publicar${id ? `/${id}` : ''}`} replace />;
+  const jogo = id ? a?.jogos.find((j) => j.id === id) : undefined;
+  return (
+    <Pagina>
+      <TopoDaRede voltar={() => navigate(-1)} />
+      <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-16 md:px-6">
+        <h1 className="text-2xl font-extrabold text-ink-50">{id ? 'Editar o jogo' : 'Publicar um jogo'}</h1>
+        {carregando ? (
+          <p className="mt-6 text-sm text-ink-400">Carregando…</p>
+        ) : erroDaAgenda ? (
+          <p className="mt-6 rounded-xl bg-red-500/10 px-3 py-3 text-sm text-red-300">{erroDaAgenda}</p>
+        ) : a?.temGrupo && !a.agenda ? (
+          <Navigate to="/minha-agenda" replace />
+        ) : id && !jogo ? (
+          <p className="mt-6 text-sm text-ink-400">Jogo não encontrado.</p>
+        ) : (
+          <FormDaAgenda agenda={a!} jogo={jogo} />
+        )}
+      </main>
+    </Pagina>
+  );
+}
+
+function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgenda }) {
+  const navigate = useNavigate();
+  const conta = useRede((s) => s.conta);
+  const inicio = jogo ? new Date(jogo.quando) : (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(19, 0, 0, 0);
+    return d;
+  })();
+  const [esporte, setEsporte] = useState<SportId>(jogo?.esporte ?? conta?.esportes?.[0]?.esporte ?? 'volei');
+  const [titulo, setTitulo] = useState(jogo?.titulo ?? '');
+  const [data, setData] = useState(dataLocal(inicio));
+  const [hora, setHora] = useState(horaLocal(inicio));
+  const [local, setLocal] = useState(jogo?.local ?? '');
+  const [descricao, setDescricao] = useState(jogo?.descricao ?? '');
+  const [valor, setValor] = useState(centavosParaCampo(jogo?.valorCents));
+  const [rede, setRede] = useState<DadosDaRede>(() => ({
+    ...dadosIniciais(jogo?.local, 4, jogo?.esporte ?? 'volei'),
+    ...(jogo?.rede ?? {}),
+    vagas: null,
+  }));
+  const [onde, setOnde] = useState<SituacaoDoOnde>(jogo?.rede ? 'achou' : 'manual');
+  const [contato, setContato] = useState<ContatoDoSite>(agenda.agenda?.contato ?? 'whatsapp');
+  const [nome, setNome] = useState(agenda.agenda?.nome ?? conta?.nome ?? '');
+  const [zap, setZap] = useState(agenda.agenda?.whatsapp ?? conta?.whatsapp ?? '');
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  const primeiraVez = useRef(true);
+
+  // Cidade e bairro saem do local, como no app (pedido do Guilherme, 25/12/2026)
+  useEffect(() => {
+    if (primeiraVez.current && jogo?.rede) {
+      primeiraVez.current = false;
+      return;
+    }
+    primeiraVez.current = false;
+    const p = local.trim();
+    if (p.length < 3) return setOnde('manual');
+    const guardado = ondeGuardado(p);
+    if (guardado) {
+      setRede((x) => ({ ...x, ...guardado }));
+      return setOnde('achou');
+    }
+    setOnde('buscando');
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      acharOnde(p, ctrl.signal)
+        .catch(() => null)
+        .then((r) => {
+          if (ctrl.signal.aborted) return;
+          const doNome = cidadeDoLocal(p);
+          const achado = r ?? (doNome ? { cidade: doNome, bairro: null } : null);
+          if (!achado) return setOnde('nao');
+          guardarOnde(p, achado);
+          setRede((x) => ({ ...x, ...achado }));
+          setOnde('achou');
+        });
+    }, 600);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [local]);
+
+  function escolherEsporte(s: SportId) {
+    setEsporte(s);
+    setRede((x) => ({ ...x, ...camposDaRedePorEsporte(s) }));
+  }
+
+  async function publicar() {
+    setErro('');
+    if (local.trim().length < 2) return setErro('Escreva o local do jogo.');
+    if (rede.cidade.trim().length < 2) return setErro('Escreva a cidade: é por ela que o atleta procura.');
+    if (!nome.trim()) return setErro('Escreva o seu nome.');
+    const centavos = valor.trim() ? reaisParaCentavos(valor) : null;
+    if (valor.trim() && centavos == null) return setErro('Valor inválido.');
+    const quando = new Date(`${data}T${hora}:00`);
+    setEnviando(true);
+    const r = await publicarJogoDaAgenda({
+      id: jogo?.id,
+      esporte,
+      titulo: titulo.trim(),
+      quando: quando.toISOString(),
+      local: local.trim(),
+      descricao: descricao.trim(),
+      valorCents: centavos,
+      nome: nome.trim(),
+      whatsapp: zap,
+      contato,
+      cidade: rede.cidade.trim(),
+      bairro: rede.bairro,
+      nivel: rede.nivel,
+      piso: rede.piso,
+      publico: rede.publico,
+      formato: rede.formato,
+    });
+    setEnviando(false);
+    if (!r.ok) return setErro(r.erro);
+    navigate('/minha-agenda', { replace: true });
+  }
+
+  return (
+    <div className="mt-4 space-y-4">
+      <div>
+        <span className="text-sm font-medium text-ink-200">Esporte</span>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          {esportesParaEscolher(jogo?.esporte).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => escolherEsporte(s.id)}
+              className={cn(
+                'flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-[15px]',
+                esporte === s.id ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 bg-ink-800 text-ink-100',
+              )}
+            >
+              <span aria-hidden>{s.emoji}</span> {s.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="block">
+        <span className="text-sm font-medium text-ink-200">Nome do jogo (opcional)</span>
+        <input
+          value={titulo}
+          onChange={(e) => setTitulo(e.target.value)}
+          maxLength={60}
+          placeholder={`Ex.: ${SPORTS[esporte].name} de quinta`}
+          className={`${input} mt-1`}
+        />
+      </label>
+      <div className="grid grid-cols-[1fr_auto] gap-3">
+        <div>
+          <span className="text-sm font-medium text-ink-200">Data</span>
+          <CampoData value={data} onChange={setData} className="mt-1" />
+        </div>
+        <div>
+          <span className="text-sm font-medium text-ink-200">Horário</span>
+          <CampoHorario value={hora} onChange={setHora} className="mt-1" />
+        </div>
+      </div>
+      <CampoLocal value={local} onChange={setLocal} input={input} />
+      <label className="block">
+        <span className="text-sm font-medium text-ink-200">Descrição (opcional)</span>
+        <textarea
+          value={descricao}
+          onChange={(e) => setDescricao(e.target.value)}
+          maxLength={200}
+          rows={2}
+          placeholder="Ex.: trazer bola, quadra coberta"
+          className={`${input} mt-1 resize-none`}
+        />
+      </label>
+      <label className="block">
+        <span className="text-sm font-medium text-ink-200">Valor por pessoa (R$)</span>
+        <input
+          value={valor}
+          onChange={(e) => setValor(e.target.value)}
+          inputMode="decimal"
+          placeholder="Em branco, sem cobrança"
+          className={`${input} mt-1`}
+        />
+        <span className="mt-1 block text-[13px] text-ink-300">Você cobra cada um direto; nada é pago pelo site.</span>
+      </label>
+
+      <div className="rounded-2xl bg-ink-900 px-3 pb-3">
+        <CamposDaRede
+          valor={rede}
+          muda={(p) => setRede((x) => ({ ...x, ...p }))}
+          vagasDoJogo={null}
+          semLimite
+          esporte={esporte}
+          onde={onde}
+          corrigir={() => setOnde('manual')}
+          gratis
+          doSite
+        />
+      </div>
+
+      <div>
+        <span className="text-sm font-medium text-ink-200">Como os inscritos falam com você</span>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          {(
+            [
+              ['whatsapp', 'WhatsApp'],
+              ['chat', 'Conversa no site'],
+            ] as const
+          ).map(([v, rotulo]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setContato(v)}
+              className={cn(
+                'rounded-xl border px-3 py-3 text-[15px] font-semibold',
+                contato === v ? 'border-brand-500 bg-brand-500/15 text-brand-200' : 'border-ink-700 bg-ink-800 text-ink-100',
+              )}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+        <span className="mt-1 block text-[13px] text-ink-300">
+          {contato === 'chat'
+            ? 'O seu número não aparece: quem se inscreve escreve para você aqui no site.'
+            : 'Quem se inscreve recebe o seu WhatsApp para combinar a vaga.'}
+        </span>
+      </div>
+      <label className="block">
+        <span className="text-sm font-medium text-ink-200">Seu nome</span>
+        <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} className={`${input} mt-1`} />
+      </label>
+      {contato === 'whatsapp' && (
+        <label className="block">
+          <span className="text-sm font-medium text-ink-200">Seu WhatsApp</span>
+          <input
+            value={zap}
+            onChange={(e) => setZap(e.target.value)}
+            inputMode="tel"
+            placeholder="(41) 99999-0000"
+            className={`${input} mt-1`}
+          />
+        </label>
+      )}
+
+      {erro && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{erro}</p>}
+      <Button size="lg" className="w-full" disabled={enviando} onClick={publicar}>
+        {enviando ? 'Publicando…' : jogo ? 'Salvar' : 'Publicar no site'}
+      </Button>
+      <p className="text-center text-xs text-ink-400">
+        O jogo aparece na busca do site. Lista de presença, sorteio e cobrança pelo app são do plano Amador.
+      </p>
+    </div>
+  );
+}

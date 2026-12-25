@@ -1,0 +1,93 @@
+import { supabase } from '@/lib/supabase';
+import type { DadosDaRede } from '@/lib/redeDoJogo';
+import type { SportId } from '@/types';
+import type { ContatoDoSite } from '@/lib/rede/conversaNuvem';
+
+/**
+ * Agenda do site (migração 091): no Grátis a pessoa publica o jogo no site
+ * sem criar grupo ("grupo é para os assinantes", Guilherme, 25/12/2026). Por
+ * baixo há um grupo marcado `so_agenda`, invisível; quem testa o Amador cria
+ * um grupo novo, do zero. Traz o cliente do Supabase: só as telas da
+ * agenda carregam este arquivo.
+ */
+
+export interface JogoDaAgenda {
+  id: string;
+  titulo: string;
+  quando: string;
+  local: string;
+  esporte: SportId;
+  descricao: string;
+  valorCents: number | null;
+  status: 'programado' | 'encerrado' | 'cancelado';
+  passou: boolean;
+  rede: Pick<DadosDaRede, 'cidade' | 'bairro' | 'nivel' | 'piso' | 'publico' | 'formato'> | null;
+  inscritos: number;
+  naoLidas: number;
+}
+
+export interface MinhaAgenda {
+  /** A conta já administra um grupo: publica pelo app */
+  temGrupo: boolean;
+  agenda: {
+    nome: string | null;
+    whatsapp: string | null;
+    contato: ContatoDoSite;
+    /** Algum jogo já aconteceu: hora do convite para o Amador */
+    jaJogou: boolean;
+  } | null;
+  jogos: JogoDaAgenda[];
+}
+
+export interface JogoParaPublicar {
+  id?: string;
+  esporte: SportId;
+  titulo: string;
+  /** ISO com fuso */
+  quando: string;
+  local: string;
+  descricao: string;
+  valorCents: number | null;
+  nome: string;
+  whatsapp: string;
+  contato: ContatoDoSite;
+  cidade: string;
+  bairro: string | null;
+  nivel: number;
+  piso: DadosDaRede['piso'];
+  publico: DadosDaRede['publico'];
+  formato: DadosDaRede['formato'];
+}
+
+const semFuncao = (code?: string) => code === 'PGRST202' || code === '42883';
+
+function mensagem(e: { message?: string; code?: string } | null): string {
+  if (!e) return 'Não deu certo. Tente de novo.';
+  if (semFuncao(e.code)) return 'A agenda do site ainda não está ligada neste servidor (migração 091).';
+  if (/fetch|network/i.test(e.message ?? '')) return 'Sem internet. Confira a conexão e tente de novo.';
+  return e.message ?? 'Não deu certo. Tente de novo.';
+}
+
+type Resultado<T> = { ok: true; v: T } | { ok: false; erro: string; semConta?: boolean };
+
+export async function lerMinhaAgenda(): Promise<Resultado<MinhaAgenda>> {
+  if (!supabase) return { ok: false, erro: 'Sem nuvem' };
+  const { data: s } = await supabase.auth.getSession();
+  if (!s.session) return { ok: false, erro: 'Entre com a sua conta.', semConta: true };
+  const { data, error } = await supabase.rpc('rede_minha_agenda');
+  if (error) return { ok: false, erro: mensagem(error) };
+  return { ok: true, v: data as MinhaAgenda };
+}
+
+export async function publicarJogoDaAgenda(p: JogoParaPublicar): Promise<Resultado<string>> {
+  if (!supabase) return { ok: false, erro: 'Sem nuvem' };
+  const { data, error } = await supabase.rpc('rede_salvar_jogo_da_agenda', { p });
+  if (error) return { ok: false, erro: mensagem(error) };
+  return { ok: true, v: data as string };
+}
+
+export async function fecharJogoDaAgenda(id: string, cancelar: boolean): Promise<string | null> {
+  if (!supabase) return 'Sem nuvem';
+  const { error } = await supabase.rpc('rede_fechar_jogo_da_agenda', { p_event: id, p_cancelar: cancelar });
+  return error ? mensagem(error) : null;
+}

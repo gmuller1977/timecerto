@@ -284,6 +284,10 @@ export function InicioRedePage() {
             Conhecer os planos <ArrowRight size={18} />
           </Link>
           <p className="mt-3 text-xs text-ink-400">30 dias grátis para testar.</p>
+          {/* 091: publicar um jogo pelo site, sem grupo (Grátis) */}
+          <Link to="/publicar" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-300">
+            Só quer achar gente para um jogo? Publique grátis <ArrowRight size={16} />
+          </Link>
         </section>
 
         {/* Perguntas */}

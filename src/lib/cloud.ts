@@ -289,13 +289,18 @@ const paraMeuGrupo = (g: LinhaMeuGrupo, papel: MeuGrupo['papel']): MeuGrupo => (
 
 export async function meusGrupos(): Promise<MeuGrupo[]> {
   const eu = await uid();
-  const [donos, membros] = await Promise.all([
+  const [donos, membros, agendas] = await Promise.all([
     db().from('groups').select(MEUS_GRUPOS_COLS).eq('owner_id', eu).order('created_at'),
     db().from('group_members').select('group_id').eq('user_id', eu).eq('role', 'organizador'),
+    // 091: a agenda do site (Grátis sem grupo) não é grupo; sem a coluna, nada a tirar
+    db().from('groups').select('id').eq('owner_id', eu).eq('so_agenda', true),
   ]);
   if (donos.error) throw donos.error;
   if (membros.error) throw membros.error;
-  const lista: MeuGrupo[] = ((donos.data ?? []) as LinhaMeuGrupo[]).map((g) => paraMeuGrupo(g, 'dono'));
+  const soAgenda = new Set(agendas.error ? [] : (agendas.data ?? []).map((g) => g.id as string));
+  const lista: MeuGrupo[] = ((donos.data ?? []) as LinhaMeuGrupo[])
+    .filter((g) => !soAgenda.has(g.id))
+    .map((g) => paraMeuGrupo(g, 'dono'));
   const outros = (membros.data ?? []).map((m) => m.group_id).filter((id) => !lista.some((g) => g.id === id));
   if (outros.length) {
     const { data, error } = await db().from('groups').select(MEUS_GRUPOS_COLS).in('id', outros);
