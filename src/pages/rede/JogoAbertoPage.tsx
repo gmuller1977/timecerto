@@ -182,7 +182,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
     // Quem publicou não se inscreve no próprio jogo: vai ao painel dele
     rodape = (
       <>
-        <p className="mb-2 text-center text-xs text-ink-300">Você organiza este jogo. É assim que os atletas o veem.</p>
+        <p className="mb-2 text-center text-xs text-ink-300">Você organiza este jogo.</p>
         <Button size="lg" className="w-full" onClick={() => navigate(souOrganizador === 'agenda' ? '/minha-agenda' : '/modo')}>
           {souOrganizador === 'agenda' ? 'Jogos que criei' : 'Abrir o grupo no app'}
         </Button>
@@ -467,6 +467,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               </>
             )}
           </Linha>
+          {!(souOrganizador && jogo.soContato) && (
           <Linha icone={<Clock size={18} />}>
             {mensalista
               ? 'Mensalista entra direto: toque em Vou'
@@ -478,6 +479,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
                 ? 'Entrada direta: pagou, está dentro'
                 : 'O organizador aprova cada pedido'}
           </Linha>
+          )}
         </ul>
         {rodape && <div className="mt-4 hidden lg:block">{rodape}</div>}
         </aside>
@@ -491,6 +493,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         )}
         {/* Quem vai. No Grátis (086) não há lista no app: só o nível da turma */}
         {jogo.soContato ? (
+          // Quem organiza não precisa da orientação de como entrar
+          !souOrganizador && (
           <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
             <p className="font-semibold text-ink-50">Como entrar</p>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-300">
@@ -503,6 +507,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               Nível médio da turma: <strong className="text-ink-200">{NIVEIS[jogo.nivel].nome}</strong>
             </p>
           </section>
+          )
         ) : (
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <div className="flex items-center justify-between gap-2">
@@ -533,7 +538,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           </section>
         )}
 
-        {/* Organizador */}
+        {/* Organizador (quem organiza não vê o próprio cartão) */}
+        {!souOrganizador && (
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <div className="flex items-center gap-3">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ink-700 text-sm font-bold text-ink-100">
@@ -575,6 +581,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             </p>
           )}
         </section>
+        )}
 
         {outrosDoGrupo.length > 0 && (
           <section className="mt-6">
