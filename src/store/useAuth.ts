@@ -69,12 +69,27 @@ export const oauthError: string | null = new URLSearchParams(location.search).ge
   'error_description',
 );
 
+/**
+ * A ficha do site (useRede) vive à parte da sessão. Quando o Supabase diz que
+ * não há sessão (expirou e não renovou, saiu em outra aba) ou que a conta é
+ * outra, a ficha sai também: senão o topo do site mostrava a bolinha da conta
+ * e o "Agendar" pedia login (Guilherme, 25/12/2026).
+ */
+function conferirFichaDoSite(session: Session | null) {
+  const conta = useRede.getState().conta;
+  if (!conta) return;
+  const email = session?.user.email?.trim().toLowerCase();
+  if (!email || conta.email?.trim().toLowerCase() !== email) useRede.getState().sair();
+}
+
 if (supabase) {
   supabase.auth.getSession().then(({ data }) => {
     useAuth.setState({ session: data.session, ready: true });
+    conferirFichaDoSite(data.session);
     cleanAuthParams();
   });
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
     useAuth.setState({ session, ready: true });
+    if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && session)) conferirFichaDoSite(session);
   });
 }

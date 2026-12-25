@@ -45,6 +45,9 @@ function useAgenda() {
   });
   const ler = useCallback(async () => {
     const r = await lerMinhaAgenda();
+    // Sessão vencida: a ficha do site sai junto, para o topo não seguir
+    // mostrando a bolinha da conta enquanto pede o login
+    if (!r.ok && r.semConta) useRede.getState().sair();
     setEstado(r.ok ? { carregando: false, a: r.v } : { carregando: false, erro: r.erro, semConta: r.semConta });
   }, []);
   useEffect(() => {
