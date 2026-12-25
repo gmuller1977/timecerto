@@ -21,6 +21,7 @@ export function CamposDaRede({
   esporte = 'volei',
   onde = 'manual',
   corrigir,
+  gratis: gratisNoJogo,
 }: {
   valor: DadosDaRede;
   muda: (p: Partial<DadosDaRede>) => void;
@@ -33,10 +34,13 @@ export function CamposDaRede({
   /** De onde vem a cidade: achada pelo local, procurando, não achada ou escrita à mão */
   onde?: SituacaoDoOnde;
   corrigir?: () => void;
+  /** Grátis no jogo (useGratisNoJogo do formulário); sem ele, o do grupo */
+  gratis?: boolean;
 }) {
   const n = l.vagas ?? 4;
   const raquete = soBusca(esporte);
-  const gratis = useGratis();
+  const gratisDoGrupo = useGratis();
+  const gratis = gratisNoJogo ?? gratisDoGrupo;
   // Raquete: três níveis (pedido do Guilherme, 25/12/2026); os nomes são os mesmos do vôlei
   const niveis: SkillLevel[] = raquete ? [2, 3, 4] : [1, 2, 3, 4, 5];
   return (
@@ -78,7 +82,7 @@ export function CamposDaRede({
 
       {semLimite ? (
         <p className="mt-4 text-xs leading-relaxed text-ink-400">
-          Lista aberta: quem vem pelo site entra sem limite de vagas, pela ordem do pedido.
+          {gratis ? 'Lista aberta: o site mostra "Vagas abertas", sem limite.' : 'Lista aberta: quem vem pelo site entra sem limite de vagas, pela ordem do pedido.'}
         </p>
       ) : (
       <>
@@ -151,11 +155,12 @@ export function CamposDaRede({
             ))}
       </Grupo>
       {gratis ? (
-        /* Grátis (086): quem se inscreve recebe o WhatsApp do organizador;
-           aprovação, entrada direta e Pix com comprovante são do plano Amador */
+        /* Grátis (086): sem entrada nem prazo do Pix; tudo direto com o
+           organizador, pelo WhatsApp ou pela conversa no site (090) */
         <p className="mt-3 text-[13px] leading-snug text-ink-400">
-          Quem se inscreve recebe o seu WhatsApp (o do cadastro do grupo) e vocês combinam a vaga e o pagamento.
-          Aprovar pelo app, entrada direta e Pix com comprovante pelo site são do plano Amador.
+          Quem se inscreve combina a vaga e o pagamento direto com você, pelo WhatsApp ou pela conversa no site (você
+          escolhe no cartão "Divulgação no site" do jogo). Aprovar pelo app e Pix com prazo pelo site são do plano
+          Amador.
         </p>
       ) : (
         <>

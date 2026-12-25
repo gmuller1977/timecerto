@@ -593,7 +593,7 @@ export function FormJogo({
             />
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
               {gratis
-                ? 'Aparece no site. No Grátis você combina o pagamento com quem se inscrever, pelo WhatsApp; cobrar pelo app é do plano Amador.'
+                ? 'Aparece no site. No Grátis você combina o pagamento com quem se inscrever, pelo WhatsApp ou pela conversa no site; cobrar pelo app é do plano Amador.'
                 : avulso
                 ? 'Cobrado de todos os confirmados, mensalistas também, ao finalizar o jogo.'
                 : 'Cobrado só dos convidados. Mensalista não paga a mais.'}
@@ -611,8 +611,8 @@ export function FormJogo({
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
               {gratis
                 ? comEspera
-                  ? 'O site mostra quantas vagas o jogo tem. Quem entra você combina no WhatsApp: a lista de presença no app é do plano Amador.'
-                  : 'O site mostra "Vagas abertas", sem limite. Quem entra você combina no WhatsApp.'
+                  ? 'O site mostra quantas vagas o jogo tem. Quem entra você combina direto com a pessoa: a lista de presença no app é do plano Amador.'
+                  : 'O site mostra "Vagas abertas", sem limite. Quem entra você combina direto com a pessoa.'
                 : comEspera
                 ? 'Mensalista confirma primeiro; convidado entra na espera até a data abaixo.'
                 : 'Todos entram pela ordem de inscrição, sem limite de vagas.'}
@@ -673,7 +673,7 @@ export function FormJogo({
               ? 'Conferindo se o jogo já está no site…'
               : naRede
                 ? gratis
-                  ? 'O jogo aparece na busca do site com o dia, o local, o nível e o valor. Quem se inscreve recebe o seu WhatsApp para combinar a vaga e o pagamento.'
+                  ? 'O jogo aparece na busca do site com o dia, o local, o nível e o valor. Quem se inscreve fala com você pelo WhatsApp ou pela conversa no site para combinar a vaga e o pagamento.'
                   : 'O jogo aparece na busca do site. Quem vem de fora vê o dia, o local, o nível, o valor do jogo e só as iniciais de quem vai, e paga antes pelo seu Pix.'
                 : estavaNaRede
                   ? 'Ao salvar, o jogo sai da busca do site.'
@@ -691,6 +691,7 @@ export function FormJogo({
                 esporte={sport}
                 onde={onde}
                 corrigir={() => setOnde('manual')}
+                gratis={gratis}
               />
             </div>
           )}
