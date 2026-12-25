@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { PartidasPeloLink } from '@/components/scout/PartidasPeloLink';
 import { ArrowLeft, ChevronRight, Trash2, X } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
@@ -37,6 +37,8 @@ export function HistoryPage() {
     return (!periodo.de || dia >= periodo.de) && (!periodo.ate || dia <= periodo.ate);
   });
   const removeMatch = useMatchStore((s) => s.removeMatch);
+  // Sem Histórico no amador (Guilherme, 25/12/2026: "não precisa Histórico no amador")
+  if (!pro) return <Navigate to="/amador" replace />;
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10 md:max-w-3xl md:px-8 xl:max-w-5xl">

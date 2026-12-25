@@ -1626,6 +1626,17 @@ rodízio e saque se corrigem sozinhos.
 
 ### Scout de vôlei (`lib/volley.ts`, `types/index.ts`)
 
+**Scout só no profissional** (Guilherme, 25/12/2026: "as ferramentas
+avançadas somente para o profissional"; para cada esporte, antes um estudo
+das regras e de como os técnicos trabalham). No amador (`!live.pro`) o placar
+é só placar: tocar no time marca o ponto, a engrenagem tem só "Set até" e o
+link, e a partida antiga reaberta com scout também marca em 1 toque. Saíram do
+amador: o cartão e a aba Estatística do jogo, os gráficos e o PDF do resumo,
+pontos/saldo/gráficos no perfil do atleta, o "Sistema de jogo" da partida
+rápida e o Histórico ("não precisa Histórico no amador": botão da Agenda some
+e `/historico` leva à Agenda). Nada foi apagado: os rallies antigos seguem
+gravados.
+
 O modelo inteiro se apoia numa dualidade: **todo ponto é mérito de quem marcou
 (`kind: 'ponto'`) ou erro do adversário (`kind: 'erro'`).** Não existe terceira
 opção. Toda estatística sai daí — não crie um terceiro tipo.

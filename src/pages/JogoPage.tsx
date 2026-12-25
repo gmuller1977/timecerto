@@ -67,7 +67,7 @@ import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { TEAM_COLOR_CLASSES } from '@/lib/draw';
 import { computeAllStats, formatDate } from '@/lib/stats';
 import { SPORTS, nomeDaPosicao, soBusca } from '@/lib/sports';
-import { parteDetalhada, setsWonBy } from '@/lib/volleyStats';
+import { setsWonBy } from '@/lib/volleyStats';
 import { LETRAS, classificacao, montarChaves, resultadoDaPartida, situacaoDoTorneio, type JogoDoTorneio } from '@/lib/chaves';
 import { cn, formatBRL, initials } from '@/lib/utils';
 import { cpfValido, formatarCpf, soDigitos } from '@/lib/cpf';
@@ -1023,7 +1023,8 @@ function Pagina({
       {/* Abas do jogo */}
       <div className="no-scrollbar mt-4 flex gap-1.5 overflow-x-auto" role="tablist">
         {/* Profissional: o técnico escala, não há sorteio nem aba de times */}
-        {ABAS.filter((a) => (!pro || a.id !== 'times') && (!raquete || a.id === 'confirmados')).map((a) => (
+        {/* Estatística e scout só no profissional (Guilherme, 25/12/2026: "as ferramentas avançadas somente para o profissional") */}
+        {ABAS.filter((a) => (!pro || a.id !== 'times') && (pro || a.id !== 'estatistica') && (!raquete || a.id === 'confirmados')).map((a) => (
           <button
             key={a.id}
             role="tab"
@@ -4472,8 +4473,6 @@ function PassoAPasso({
   }
 
   // Partidas deste jogo em que o scout foi usado (algum ponto com o "como saiu")
-  const partidasComScout = partidas.filter((m) => parteDetalhada(m).detalhados > 0).length;
-  const comScout = partidasComScout > 0;
   // ── Lista de etapas do amador ──
   // Mesmo modelo do profissional (pedido do Guilherme, 14/12/2026): Convite ›
   // Confirmação › Sorteio › Partida › Estatística. O jogo termina em
@@ -4544,20 +4543,11 @@ function PassoAPasso({
         estado={e4}
         onAbrir={() => onAbrir('jogos')}
       />
-      {/* Só com scout usado neste jogo (pedido do Guilherme, 15/12/2026: "deve
-          aparecer somente se usei a configuração scout") */}
-      {comScout && (
-        <Etapa
-          n={5}
-          titulo="Estatística"
-          resumo={`${partidasComScout} ${partidasComScout === 1 ? 'partida' : 'partidas'} com scout · por jogador`}
-          estado="agora"
-          onAbrir={() => onAbrir('estatistica')}
-        />
-      )}
+      {/* Sem cartão Estatística: scout e estatística só no profissional
+          (Guilherme, 25/12/2026: "as ferramentas avançadas somente para o profissional") */}
       {/* "Finalizar o jogo" saiu da página Partida e virou cartão (Guilherme, 15/12/2026) */}
       <Etapa
-        n={comScout ? 6 : 5}
+        n={5}
         titulo="Finalizar o jogo"
         resumo={
           jogando

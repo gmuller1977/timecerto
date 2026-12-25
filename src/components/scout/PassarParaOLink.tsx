@@ -22,6 +22,8 @@ export function PassarParaOLink({
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const grupo = lerGrupoAtivo();
+  // Amador é só placar (Guilherme, 25/12/2026)
+  const pro = Boolean(live.pro);
 
   async function criar() {
     if (!grupo) return;
@@ -49,12 +51,17 @@ export function PassarParaOLink({
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-700" />
         <p className="flex items-center gap-2 text-[15px] font-semibold text-ink-50">
           <Link2 size={18} className="text-brand-400" />
-          Passar o scout para um link
+          {pro ? 'Passar o scout para um link' : 'Passar o placar para um link'}
         </p>
         <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-ink-300">
-          <li>Quem abrir o link marca os pontos, o tipo de ponto e o jogador, no detalhe de scout escolhido aqui. Não precisa ser administrador nem ter conta.</li>
+          <li>
+            {pro
+              ? 'Quem abrir o link marca os pontos, o tipo de ponto e o jogador, no detalhe de scout escolhido aqui.'
+              : 'Quem abrir o link marca os pontos da partida.'}{' '}
+            Não precisa ser administrador nem ter conta.
+          </li>
           <li>Só um celular por vez: se outra pessoa abrir, vê que o link está em uso.</li>
-          <li>Este aparelho para de marcar e passa a acompanhar ao vivo, como os outros administradores. Ao encerrar pelo link, a partida vai para o histórico de todos.</li>
+          <li>Este aparelho para de marcar e passa a acompanhar ao vivo, como os outros administradores. {pro ? 'Ao encerrar pelo link, a partida vai para o histórico de todos.' : 'Ao encerrar pelo link, a partida fica no jogo para todos.'}</li>
         </ul>
 
         {!grupo && (

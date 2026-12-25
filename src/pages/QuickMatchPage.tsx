@@ -6,7 +6,6 @@ import { useAppStore } from '@/store/useAppStore';
 import { usePresentes } from '@/store/useJogoStore';
 import { useMatchStore } from '@/store/useMatchStore';
 import { TEAM_COLOR_CLASSES } from '@/lib/draw';
-import { ROTATION_LIST, ROTATIONS, settersNeeded } from '@/lib/rotation';
 import type { MatchTeam, RotationSystem, TeamColor } from '@/types';
 import { cn, uid } from '@/lib/utils';
 
@@ -121,7 +120,6 @@ export function QuickMatchPage() {
     navigate('/placar');
   }
 
-  const setters = settersNeeded(system);
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-32">
@@ -192,8 +190,8 @@ export function QuickMatchPage() {
 
         <p className="mt-3 text-xs text-ink-500">
           {homePlayerIds.length > 0
-            ? `${homePlayerIds.length} jogadores — dá para fazer scout por atleta`
-            : 'Sem jogadores — o scout vai registrar só o time'}
+            ? `${homePlayerIds.length} jogadores`
+            : 'Sem jogadores — o placar registra só o time'}
         </p>
 
         {usingPresent && homePlayerIds.length > 0 && (
@@ -222,46 +220,11 @@ export function QuickMatchPage() {
         <div className="mt-3">
           <ColorRow value={awayColor} onChange={setAwayColor} />
         </div>
-        <p className="mt-3 text-xs text-ink-500">
-          Os erros do adversário entram no scout como contagem, sem nome.
-        </p>
       </section>
 
-      {/* Sistema de jogo */}
-      {sport === 'volei' && (
-        <section className="mt-3">
-          <p className="mb-2 text-sm font-medium text-ink-300">Sistema de jogo</p>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-            {ROTATION_LIST.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => setSystem(r.id)}
-                className={cn(
-                  'shrink-0 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-colors',
-                  system === r.id
-                    ? 'border-brand-500 bg-brand-500/15 text-brand-300'
-                    : 'border-ink-800 bg-ink-900 text-ink-400',
-                )}
-              >
-                {r.name}
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 rounded-xl border border-ink-800 bg-ink-900 px-3 py-2.5">
-            <p className="text-[13px] font-medium text-ink-200">
-              {ROTATIONS[system].summary}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-500">
-              {ROTATIONS[system].description}
-            </p>
-            <p className="mt-2 text-[11px] font-medium text-brand-400">
-              {setters === 0
-                ? 'Não exige levantador definido'
-                : `Precisa de ${setters} levantador${setters > 1 ? 'es' : ''} no time`}
-            </p>
-          </div>
-        </section>
-      )}
+      {/* Sem "Sistema de jogo": só servia ao scout, que saiu do amador (Guilherme,
+          25/12/2026: "as ferramentas avançadas somente para o profissional"). O sistema
+          segue gravado no elenco fixo */}
 
       <div className="safe-bottom above-tabbar fixed inset-x-0 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto max-w-lg">

@@ -147,16 +147,19 @@ export function JogosPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Agenda</h1>
         </div>
-        <button
-          onClick={() => navigate('/historico')}
-          className="flex min-h-10 items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-300"
-          aria-label="Histórico das partidas"
-        >
-          <History size={14} />
-          {/* "Histórico", não "Jogos": "jogo" já era o dia e a partida (análise de navegação, 11/12/2026) */}
-          Histórico
-          {matchCount > 0 && <span className="text-ink-500">{matchCount}</span>}
-        </button>
+        {/* Histórico só no profissional (Guilherme, 25/12/2026: "não precisa Histórico no amador") */}
+        {pro && (
+          <button
+            onClick={() => navigate('/historico')}
+            className="flex min-h-10 items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-300"
+            aria-label="Histórico das partidas"
+          >
+            <History size={14} />
+            {/* "Histórico", não "Jogos": "jogo" já era o dia e a partida (análise de navegação, 11/12/2026) */}
+            Histórico
+            {matchCount > 0 && <span className="text-ink-500">{matchCount}</span>}
+          </button>
+        )}
       </header>
 
       <PartidasPeloLink />

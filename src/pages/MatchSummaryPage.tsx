@@ -51,6 +51,7 @@ export function MatchSummaryPage() {
   // Início (mapa de fluxos, 15/12/2026)
   const voltar = dia ? `/jogo/${dia.id}?etapa=jogos` : match.mode === 'profissional' ? '/profissional/jogo' : '/amador';
 
+  const ehPro = match.mode === 'profissional';
   const [teamA, teamB] = match.teams;
   const winner = matchWinner(match);
 
@@ -70,9 +71,12 @@ export function MatchSummaryPage() {
           <h1 className="text-xl font-bold">{match.mode === 'profissional' ? 'Resumo da partida' : 'Resumo do jogo'}</h1>
           <p className="text-xs text-ink-400">{formatDate(match.date)}</p>
         </div>
-        <button onClick={shareSummary} aria-label="Compartilhar o scout em PDF" className="p-1.5 text-ink-400">
-          <Share2 size={19} />
-        </button>
+        {/* Scout (e o PDF dele) só no profissional (Guilherme, 25/12/2026) */}
+        {ehPro && (
+          <button onClick={shareSummary} aria-label="Compartilhar o scout em PDF" className="p-1.5 text-ink-400">
+            <Share2 size={19} />
+          </button>
+        )}
       </header>
 
       {/* Placar */}
@@ -138,14 +142,18 @@ export function MatchSummaryPage() {
         </section>
       )}
 
-      <ScoutDaPartida match={match} players={players} />
+      {/* No amador não há scout nem histórico (Guilherme, 25/12/2026: "as ferramentas
+          avançadas somente para o profissional"; "não precisa Histórico no amador") */}
+      {ehPro && <ScoutDaPartida match={match} players={players} />}
 
-      <button
-        onClick={() => navigate('/historico')}
-        className="mt-6 self-center text-sm font-medium text-brand-400"
-      >
-        Ver todas as partidas
-      </button>
+      {ehPro && (
+        <button
+          onClick={() => navigate('/historico')}
+          className="mt-6 self-center text-sm font-medium text-brand-400"
+        >
+          Ver todas as partidas
+        </button>
+      )}
     </div>
   );
 }

@@ -47,6 +47,8 @@ export function PlayerProfilePage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const sport = useAppStore((s) => s.sport);
+  // Pontos, saldo e gráficos do scout só no profissional (Guilherme, 25/12/2026)
+  const pro = useAppStore((s) => s.mode) === 'profissional';
   const players = useRoster();
   const matches = useMatchStore((s) => s.matches);
 
@@ -58,7 +60,7 @@ export function PlayerProfilePage() {
   if (!player) return <Navigate to="/" replace />;
 
   const stats = computeStats(player, matches, sport);
-  const scout = scouts.get(player.id);
+  const scout = pro ? scouts.get(player.id) : undefined;
   const streak = streakLabel(stats.streak);
 
   return (
@@ -90,7 +92,7 @@ export function PlayerProfilePage() {
         <p className="mt-8 text-center text-sm leading-relaxed text-ink-400">
           Ainda sem partidas registradas.
           <br />
-          Faça o scout de um jogo para as estatísticas aparecerem.
+          {pro ? 'Faça o scout de um jogo para as estatísticas aparecerem.' : 'Marque o placar de uma partida para os números aparecerem.'}
         </p>
       ) : (
         <>

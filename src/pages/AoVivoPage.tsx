@@ -16,6 +16,7 @@ import {
   type PartidaAoVivo,
 } from '@/lib/cloud';
 import type { Match } from '@/types';
+import { useAppStore } from '@/store/useAppStore';
 import { cn } from '@/lib/utils';
 
 /**
@@ -63,7 +64,9 @@ export function AoVivoPage() {
     };
   }, [id, encerrada]);
 
-  const voltar = () => navigate('/historico');
+  // O amador não tem Histórico (Guilherme, 25/12/2026): volta à Agenda
+  const proNoAparelho = useAppStore((st) => st.mode) === 'profissional';
+  const voltar = () => navigate(proNoAparelho ? '/historico' : '/amador');
 
   if (!p) {
     return (
@@ -102,7 +105,7 @@ export function AoVivoPage() {
     mode: live.pro ? 'profissional' : 'amador',
   };
   const url = linkDoScout(p.token);
-  const textoDoLink = `Marque o placar e o scout da partida ${teamA.name} × ${teamB.name} por este link:\n${url}`;
+  const textoDoLink = `Marque o placar ${live.pro ? 'e o scout ' : ''}da partida ${teamA.name} × ${teamB.name} por este link:\n${url}`;
 
   async function liberar() {
     if (!confirm('Liberar o link? O celular que está marcando para de enviar, e o próximo que abrir passa a marcar.')) return;
@@ -259,7 +262,8 @@ export function AoVivoPage() {
         </section>
       )}
 
-      {hasDetail(comoPartida) && (
+      {/* Scout só no profissional (25/12/2026) */}
+      {live.pro && hasDetail(comoPartida) && (
         <div className="mt-1">
           <ScoutDaPartida match={comoPartida} players={p.elenco} />
         </div>
@@ -267,7 +271,7 @@ export function AoVivoPage() {
 
       {encerrada && (
         <button onClick={voltar} className="mt-6 self-center text-sm font-medium text-brand-400">
-          Ver todas as partidas
+          {proNoAparelho ? 'Ver todas as partidas' : 'Voltar à Agenda'}
         </button>
       )}
     </div>

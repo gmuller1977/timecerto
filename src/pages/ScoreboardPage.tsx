@@ -101,7 +101,9 @@ export function ScoreboardPage() {
 
   function handleTap(team: MatchTeam, opp: MatchTeam) {
     if (current.finished) return;
-    if (live!.scout.mode === 'placar') {
+    // Amador é só placar (Guilherme, 25/12/2026: "as ferramentas avançadas
+    // somente para o profissional"), mesmo na partida antiga reaberta com scout
+    if (live!.scout.mode === 'placar' || !ehPro) {
       addRally({ teamId: team.id, kind: 'ponto', action: 'indefinido' });
       return;
     }
@@ -162,7 +164,7 @@ export function ScoreboardPage() {
                 até {live.scout.pointsToWin} · {ehPro ? 'começou às ' : ''}{horaDoInicio}
               </p>
             </div>
-            {/* Engrenagem: tipo de scout, pontos do set e o link para outra pessoa marcar */}
+            {/* Engrenagem: tipo de scout (só no pro), pontos do set e o link para outra pessoa marcar */}
             <button
               onClick={() => setShowSettings(true)}
               className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-ink-800 text-ink-200"
@@ -591,6 +593,9 @@ export function ScoreboardPage() {
           />
           <div className="safe-bottom relative rounded-t-3xl border-t border-ink-700 bg-ink-900 px-4 pt-4 pb-6">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-700" />
+            {/* Detalhe do scout só no profissional (25/12/2026) */}
+            {ehPro && (
+            <>
             <p className="mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">
               Detalhe do scout
             </p>
@@ -621,7 +626,10 @@ export function ScoreboardPage() {
               ))}
             </div>
 
-            <p className="mt-5 mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase">
+            </>
+            )}
+
+            <p className={cn('mb-2 text-xs font-semibold tracking-wide text-ink-400 uppercase', ehPro && 'mt-5')}>
               Set até
             </p>
             <div className="flex gap-2">
