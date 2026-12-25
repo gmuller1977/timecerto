@@ -1,8 +1,11 @@
 import { useTodosOsJogos } from '@/lib/rede/jogos';
 import { useMeusPedidosDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
-import { Heart, LogOut, Star } from 'lucide-react';
+import { lerGruposGuardados } from '@/lib/grupoAtivo';
+import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
+import { CalendarPlus, Heart, LogOut, Star } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
@@ -25,6 +28,10 @@ export function MeusJogosPage() {
   const { conta, pedidos, notasDadas, notasDoGrupo, seguindo, sair } = useRede();
   const TODOS_OS_JOGOS = useTodosOsJogos();
   useMeusPedidosDaNuvem();
+  // Assinante (administra grupo) lê "Criar jogo sem grupo"; atleta, "Criar jogo"
+  const [resumo, setResumo] = useState(lerResumoDaConta);
+  useEffect(() => ouvirResumoDaConta(() => setResumo(lerResumoDaConta())), []);
+  const administra = resumo?.administra ?? lerGruposGuardados().length > 0;
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
   // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
@@ -73,18 +80,24 @@ export function MeusJogosPage() {
           </p>
         </section>
 
-        {/* 091: quem organiza no Grátis publica e acompanha os jogos aqui */}
+        {/* 091: jogo avulso, fora dos grupos, para todo mundo (Guilherme,
+            25/12/2026: "criar jogos fora dos grupos para quem é administrador
+            e para quem é atleta"). Os publicados ficam em Minha agenda */}
         {isCloudAvailable && (
-          <Link
-            to="/minha-agenda"
-            className="mt-4 flex items-center justify-between rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3"
-          >
-            <span>
-              <span className="block text-sm font-semibold text-ink-50">Organizo jogos</span>
-              <span className="block text-xs text-ink-400">Publicar um jogo e ver quem se inscreveu</span>
-            </span>
-            <span className="text-sm font-semibold text-brand-300">Minha agenda</span>
-          </Link>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link
+              to="/publicar"
+              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
+            >
+              <CalendarPlus size={19} /> {administra ? 'Criar jogo sem grupo' : 'Criar jogo'}
+            </Link>
+            <Link
+              to="/minha-agenda"
+              className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100"
+            >
+              Jogos que publiquei
+            </Link>
+          </div>
         )}
 
         {/* Próximos */}

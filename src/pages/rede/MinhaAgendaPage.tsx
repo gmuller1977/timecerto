@@ -70,14 +70,6 @@ export function MinhaAgendaPage() {
           <p className="mt-6 text-sm text-ink-400">Carregando…</p>
         ) : erro ? (
           <p className="mt-6 rounded-xl bg-red-500/10 px-3 py-3 text-sm text-red-300">{erro}</p>
-        ) : a?.temGrupo && !a.agenda ? (
-          <section className="mt-6 rounded-2xl border border-ink-800 bg-ink-900 p-4">
-            <p className="font-semibold text-ink-50">Você já tem um grupo</p>
-            <p className="mt-1 text-sm text-ink-300">Publique os jogos pelo app do grupo, em Agenda › Novo jogo.</p>
-            <Link to="/meus-grupos" className="mt-3 inline-flex h-11 items-center rounded-xl bg-brand-500 px-4 font-bold text-ink-950">
-              Ir para os meus grupos
-            </Link>
-          </section>
         ) : (
           <>
             <Link
@@ -87,7 +79,7 @@ export function MinhaAgendaPage() {
               <CalendarPlus size={20} /> Publicar um jogo
             </Link>
 
-            {a?.agenda?.jaJogou && <ConviteDoAmador />}
+            {a?.agenda?.jaJogou && !a.temGrupo && <ConviteDoAmador />}
 
             <h2 className="mt-7 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
             {proximos.length === 0 ? (
@@ -297,8 +289,6 @@ export function PublicarJogoPage() {
           <p className="mt-6 text-sm text-ink-400">Carregando…</p>
         ) : erroDaAgenda ? (
           <p className="mt-6 rounded-xl bg-red-500/10 px-3 py-3 text-sm text-red-300">{erroDaAgenda}</p>
-        ) : a?.temGrupo && !a.agenda ? (
-          <Navigate to="/minha-agenda" replace />
         ) : id && !jogo ? (
           <p className="mt-6 text-sm text-ink-400">Jogo não encontrado.</p>
         ) : (
@@ -570,10 +560,11 @@ export function MeusGruposDoSitePage() {
     navigate(g.modo === 'profissional' ? '/profissional/jogo' : novoJogo ? '/amador?novo=1' : '/amador');
   }
 
+  // Quem administra escolhe: no grupo (app) ou avulso, fora dos grupos
+  // (Guilherme, 25/12/2026); os outros vão direto ao jogo avulso
   function criarJogo() {
-    if (administro.length === 1) return void abrirNoApp(administro[0], true);
-    if (administro.length > 1) return setEscolhendo((v) => !v);
-    navigate(a?.agenda ? '/minha-agenda' : '/publicar');
+    if (administro.length) return setEscolhendo((v) => !v);
+    navigate('/publicar');
   }
 
   return (
@@ -597,7 +588,7 @@ export function MeusGruposDoSitePage() {
             </button>
             {escolhendo && (
               <div className="mt-2 flex flex-col gap-2 rounded-2xl border border-ink-800 bg-ink-900 p-3">
-                <p className="text-sm text-ink-300">Em qual grupo?</p>
+                <p className="text-sm text-ink-300">Onde?</p>
                 {administro.map((g) => (
                   <button
                     key={g.id}
@@ -609,6 +600,13 @@ export function MeusGruposDoSitePage() {
                     <ChevronRight size={18} className="shrink-0 text-ink-500" />
                   </button>
                 ))}
+                <Link
+                  to="/publicar"
+                  className="flex h-11 items-center justify-between rounded-xl border border-ink-700 px-3 text-[15px] font-semibold text-ink-50"
+                >
+                  <span className="truncate">Jogo avulso, fora dos grupos</span>
+                  <ChevronRight size={18} className="shrink-0 text-ink-500" />
+                </Link>
               </div>
             )}
 

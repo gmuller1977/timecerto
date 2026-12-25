@@ -212,14 +212,15 @@ export async function findMyGroup(mode: AppMode): Promise<CloudGroup | null> {
     return data ? toGroup(data) : null;
   }
   const eu = await uid();
-  const { data, error } = await db()
-    .from('groups')
-    .select(GROUP_COLS)
-    .eq('owner_id', eu)
-    .eq('mode', mode)
-    .order('created_at')
-    .limit(1)
-    .maybeSingle();
+  // Sem a agenda do site (091, `so_agenda`): ela é um grupo escondido, nunca o
+  // grupo do app. Sem a coluna no banco (42703), a consulta de antes
+  const proprio = (semAgenda: boolean) => {
+    let q = db().from('groups').select(GROUP_COLS).eq('owner_id', eu).eq('mode', mode);
+    if (semAgenda) q = q.eq('so_agenda', false);
+    return q.order('created_at').limit(1).maybeSingle();
+  };
+  let { data, error } = await proprio(true);
+  if (error?.code === '42703') ({ data, error } = await proprio(false));
   if (error) throw error;
   if (data) return toGroup(data);
 

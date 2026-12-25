@@ -134,9 +134,8 @@ begin
   if eu is null then
     raise exception 'Entre com a sua conta.';
   end if;
-  if public.conta_tem_grupo() then
-    raise exception 'Você já tem um grupo: publique o jogo pelo app, em Agenda › Novo jogo.';
-  end if;
+  -- Quem tem grupo também publica jogo avulso aqui, fora dos grupos
+  -- (Guilherme, 25/12/2026): vai para a agenda dele, nunca para um grupo
   if nome is null then
     raise exception 'Escreva o seu nome.';
   end if;

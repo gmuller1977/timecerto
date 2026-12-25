@@ -89,7 +89,11 @@ export async function lerMinhaAgenda(): Promise<Resultado<MinhaAgenda>> {
   const { data, error } = await supabase.rpc('rede_minha_agenda');
   if (error) return { ok: false, erro: mensagem(error) };
   const v = data as MinhaAgenda;
-  guardarResumoDaConta({ grupos: (v.grupos ?? []).length, agenda: Boolean(v.agenda) });
+  guardarResumoDaConta({
+    grupos: (v.grupos ?? []).length,
+    agenda: Boolean(v.agenda),
+    administra: (v.grupos ?? []).some((g) => g.papel !== 'atleta') || v.temGrupo,
+  });
   return { ok: true, v };
 }
 

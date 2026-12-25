@@ -11,6 +11,8 @@ export interface ResumoDaConta {
   grupos: number;
   /** Tem a agenda do Grátis (jogo publicado sem grupo) */
   agenda: boolean;
+  /** Administra algum grupo (assinante): o botão diz "Criar jogo sem grupo" */
+  administra?: boolean;
 }
 
 export function lerResumoDaConta(): ResumoDaConta | null {
