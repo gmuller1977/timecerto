@@ -125,7 +125,7 @@ export function HomePage() {
           <h1 className="flex items-center gap-2.5 text-3xl font-bold tracking-tight">
             <LogoIcon className="size-9" />
             <span>
-              Time<span className="text-brand-400">Certo</span>
+              Time <span className="text-brand-400">Fácil</span>
             </span>
           </h1>
           <p className="mt-1 text-sm text-ink-400">

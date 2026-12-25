@@ -108,7 +108,7 @@ export async function gerarImagemDoJogo(j: DivulgacaoDoJogo, livres: number | nu
   ctx.fillStyle = COR.texto;
   ctx.fillText('Time', PAD + 112, y + 46);
   ctx.fillStyle = COR.marca;
-  ctx.fillText('Certo', PAD + 112 + ctx.measureText('Time').width, y + 46);
+  ctx.fillText('Fácil', PAD + 112 + ctx.measureText('Time ').width, y + 46);
   ctx.textBaseline = 'alphabetic';
   ctx.font = fonte(800, 28);
   const selo = 'JOGO ABERTO';

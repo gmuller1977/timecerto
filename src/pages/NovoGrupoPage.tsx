@@ -166,7 +166,7 @@ export function NovoGrupoPage() {
     const primeiroNome = outroNome.trim().split(/\s+/)[0];
     const eu = meuNome.trim().split(/\s+/)[0];
     const texto = criado.link
-      ? `Olá, ${primeiroNome}! ${eu} te convidou para administrar ${criado.nome} no TimeCerto.\n\nToque no link, entre com a sua conta Google${outroEmail.trim() ? ` (${outroEmail.trim()})` : ''} e aceite. O link vale para uma pessoa e por 48 horas.\n${criado.link}`
+      ? `Olá, ${primeiroNome}! ${eu} te convidou para administrar ${criado.nome} no Time Fácil.\n\nToque no link, entre com a sua conta Google${outroEmail.trim() ? ` (${outroEmail.trim()})` : ''} e aceite. O link vale para uma pessoa e por 48 horas.\n${criado.link}`
       : '';
     const foneOutro = onlyDigits(outroFone);
     function porWhatsapp() {

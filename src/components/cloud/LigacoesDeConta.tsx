@@ -122,7 +122,7 @@ export function LinkDasContas() {
   if (!code) return null;
   const link = `${location.origin}${location.pathname}#/g/${code}`;
   const texto =
-    `Oi, pessoal! Para o site do TimeCerto reconhecer vocês nos jogos do grupo, ` +
+    `Oi, pessoal! Para o site do Time Fácil reconhecer vocês nos jogos do grupo, ` +
     `entrem neste link com a conta Google e toquem no seu nome:\n${link}`;
 
   return (

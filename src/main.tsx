@@ -8,7 +8,7 @@ import { lerGrupoAtivo, lerGruposGuardados } from '@/lib/grupoAtivo';
 
 // Título da aba aqui, e não no index.html: sem ele no HTML, o WhatsApp não
 // monta o cartão de prévia nos links da lista (pedido do Guilherme, 20/12/2026)
-document.title = 'TimeCerto';
+document.title = 'Time Fácil';
 
 /*
  * Versão nova publicada com o app aberto (14/12/2026: tela em branco depois

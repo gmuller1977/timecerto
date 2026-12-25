@@ -85,7 +85,7 @@ export class ProtecaoDeTela extends Component<{ children: ReactNode }, Estado> {
   }
 
   componentDidCatch(erro: unknown) {
-    console.error('[TimeCerto] tela caiu', erro);
+    console.error('[TimeFacil] tela caiu', erro);
     // Versão nova publicada: recarregar resolve sozinho
     if (eErroDeCarga(erro)) recarregarUmaVez();
   }

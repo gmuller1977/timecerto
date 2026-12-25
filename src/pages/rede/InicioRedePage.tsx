@@ -251,7 +251,7 @@ export function InicioRedePage() {
         </Secao>
 
         {/* Por que */}
-        <Secao sobretitulo="Por que jogar pelo TimeCerto" titulo="Menos grupo de WhatsApp, mais jogo">
+        <Secao sobretitulo="Por que jogar pelo Time Fácil" titulo="Menos grupo de WhatsApp, mais jogo">
           <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 lg:grid-cols-1">
             <Motivo icone={<Users size={20} />} titulo="Vaga de verdade">
               A lista se atualiza na hora. Se aparece vaga, ela existe, e você vê quem já vai.
@@ -325,7 +325,7 @@ export function InicioRedePage() {
         </section>
 
         <footer className="mt-12 border-t border-ink-800 pt-6 text-center text-xs text-ink-500">
-          <p className="font-semibold text-ink-300">TimeCerto</p>
+          <p className="font-semibold text-ink-300">Time Fácil</p>
           <p className="mt-1">Vôlei, tênis, beach tennis e padel · Feito no Brasil</p>
           <p className="mt-3 flex justify-center gap-4">
             <Link to="/jogos" className="text-ink-300">Jogos</Link>

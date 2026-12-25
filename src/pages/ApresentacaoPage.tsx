@@ -66,7 +66,7 @@ export function ApresentacaoPage() {
           <p className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink-50">
             <LogoIcon className="size-8" />
             <span>
-              Time<span className="text-brand-400">Certo</span>
+              Time <span className="text-brand-400">Fácil</span>
             </span>
           </p>
           <div className="flex items-center gap-4">
@@ -179,7 +179,7 @@ export function ApresentacaoPage() {
             ))}
           </div>
           <p className="mx-auto mt-10 max-w-2xl text-center text-xl font-bold leading-snug text-ink-50">
-            O TimeCerto foi feito para acabar com isso.{' '}
+            O Time Fácil foi feito para acabar com isso.{' '}
             <span className="text-brand-400">Você organiza uma vez, o app cuida do resto.</span>
           </p>
         </div>
@@ -187,7 +187,7 @@ export function ApresentacaoPage() {
 
       {/* 3. Solução: três benefícios */}
       <section id="amador" className="mx-auto w-full max-w-6xl scroll-mt-16 px-5 py-20">
-        <Titulo etiqueta="Como o TimeCerto resolve" titulo="Três problemas a menos, toda semana" />
+        <Titulo etiqueta="Como o Time Fácil resolve" titulo="Três problemas a menos, toda semana" />
         <div className="mt-12 flex flex-col gap-14">
           <Beneficio
             numero="1"
@@ -437,7 +437,7 @@ export function ApresentacaoPage() {
       </section>
 
       <footer className="border-t border-ink-800 py-8 text-center text-xs text-ink-500">
-        TimeCerto · Organização de vôlei amador e times
+        Time Fácil · Organização de vôlei amador e times
       </footer>
 
       {/* Chamada fixa no celular */}
@@ -469,7 +469,7 @@ const PERGUNTAS: [string, string][] = [
   ],
   [
     'Como eu recebo o dinheiro?',
-    'Direto no seu Pix. O app monta a cobrança com o código Pix e o valor, e você dá baixa quando o pagamento cai. O TimeCerto não fica com nenhuma parte.',
+    'Direto no seu Pix. O app monta a cobrança com o código Pix e o valor, e você dá baixa quando o pagamento cai. O Time Fácil não fica com nenhuma parte.',
   ],
   [
     'E se a internet do ginásio cair?',
@@ -481,7 +481,7 @@ const PERGUNTAS: [string, string][] = [
   ],
   [
     'É só para vôlei?',
-    'Sim. O TimeCerto é feito para o vôlei: posições na quadra, levantador em cada time, placar por set e scout de verdade.',
+    'Sim. O Time Fácil é feito para o vôlei: posições na quadra, levantador em cada time, placar por set e scout de verdade.',
   ],
   [
     'E se eu parar de pagar?',
@@ -697,7 +697,7 @@ function Conta({ onComecar }: { onComecar: () => void }) {
             valor={`− ${formatarReais(emRisco)}`}
             ruim
           />
-          <Linha rotulo="TimeCerto Amador" valor={formatarReais(PRECO_AMADOR_CENTS)} />
+          <Linha rotulo="Time Fácil Amador" valor={formatarReais(PRECO_AMADOR_CENTS)} />
           <div className="mt-5 rounded-2xl bg-brand-500/15 p-5">
             <p className="text-sm text-brand-200">Uma única mensalidade do seu grupo paga</p>
             <p className="mt-1 text-4xl font-extrabold tracking-tight text-brand-300">

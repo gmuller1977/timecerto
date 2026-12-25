@@ -180,7 +180,7 @@ export function PagarVagaPage() {
 
         {erro && <p className="mt-4 text-sm text-red-300">{erro}</p>}
         <p className="mt-4 text-xs leading-relaxed text-ink-500">
-          O dinheiro vai direto para a conta do organizador. O TimeCerto não cobra nada de quem joga.
+          O dinheiro vai direto para a conta do organizador. O Time Fácil não cobra nada de quem joga.
         </p>
       </main>
     </Pagina>

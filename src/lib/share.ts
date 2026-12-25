@@ -31,7 +31,7 @@ export function formatResultText(result: DrawResult, opts?: { showStars?: boolea
     lines.push('');
   }
 
-  lines.push('_Sorteado com TimeCerto_ ⚡');
+  lines.push('_Sorteado com Time Fácil_ ⚡');
   return lines.join('\n');
 }
 
@@ -51,7 +51,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 export async function nativeShare(text: string): Promise<boolean> {
   if (!navigator.share) return false;
   try {
-    await navigator.share({ title: 'Times sorteados — TimeCerto', text });
+    await navigator.share({ title: 'Times sorteados — Time Fácil', text });
     return true;
   } catch {
     return false;

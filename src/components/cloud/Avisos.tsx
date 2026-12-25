@@ -109,7 +109,7 @@ function DicaIphone() {
       <Share size={15} className="mt-0.5 shrink-0 text-ink-500" />
       <span>
         Para receber avisos no iPhone, toque em <strong className="text-ink-200">Compartilhar</strong> ›{' '}
-        <strong className="text-ink-200">Adicionar à Tela de Início</strong> e abra o TimeCerto por lá.
+        <strong className="text-ink-200">Adicionar à Tela de Início</strong> e abra o Time Fácil por lá.
       </span>
     </p>
   );

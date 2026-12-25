@@ -2033,7 +2033,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
       <p className="safe-top flex items-center gap-1.5 pt-6 pb-4 text-sm font-bold tracking-tight text-ink-400">
         <LogoIcon className="size-5" />
         <span>
-          Time<span className="text-brand-400">Certo</span>
+          Time <span className="text-brand-400">Fácil</span>
         </span>
       </p>
       {children}

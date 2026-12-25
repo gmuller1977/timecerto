@@ -214,7 +214,7 @@ function rodape(doc: JsPDF): JsPDF {
     // A página do gráfico é deitada: o rodapé segue o tamanho de cada uma
     const w = doc.internal.pageSize.getWidth();
     const h = doc.internal.pageSize.getHeight();
-    doc.text('Scout feito no TimeCerto', 15, h - 7);
+    doc.text('Scout feito no Time Fácil', 15, h - 7);
     doc.text(`${i} / ${n}`, w - 15, h - 7, { align: 'right' });
   }
   return doc;

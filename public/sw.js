@@ -1,4 +1,4 @@
-// Service worker do TimeCerto — SÓ avisos no celular (migração 016).
+// Service worker do Time Fácil — SÓ avisos no celular (migração 016).
 //
 // Não guarda cache nem intercepta requisição nenhuma, de propósito: um
 // service worker com cache prenderia o app numa versão velha depois de cada
@@ -16,7 +16,7 @@ self.addEventListener('push', (event) => {
     aviso = { corpo: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(aviso.titulo || 'TimeCerto', {
+    self.registration.showNotification(aviso.titulo || 'Time Fácil', {
       body: aviso.corpo || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',

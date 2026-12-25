@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// TimeCerto — Tipos centrais
+// Time Fácil — Tipos centrais
 // ─────────────────────────────────────────────────────────────
 
 /** Raquete (tênis, beach tennis, padel) desde 25/12/2026: só para juntar gente */

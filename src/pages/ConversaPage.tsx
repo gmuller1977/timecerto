@@ -124,10 +124,10 @@ export function ConversaPage() {
 
         {c.mensagens.length === 0 && souAtleta && c.aberta && (
           <button
-            onClick={() => setTexto('Oi! Me inscrevi pelo TimeCerto. Ainda tem vaga?')}
+            onClick={() => setTexto('Oi! Me inscrevi pelo Time Fácil. Ainda tem vaga?')}
             className="mx-auto mt-6 rounded-2xl border border-ink-700 px-4 py-2.5 text-sm text-ink-200 active:bg-ink-800"
           >
-            “Oi! Me inscrevi pelo TimeCerto. Ainda tem vaga?”
+            “Oi! Me inscrevi pelo Time Fácil. Ainda tem vaga?”
           </button>
         )}
 

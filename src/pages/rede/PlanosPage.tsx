@@ -48,7 +48,7 @@ function Escolha() {
     <Pagina>
       <TopoDaRede voltar="/buscar" />
       <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-16 md:max-w-3xl md:px-6 md:pt-14">
-        <h1 className="text-[26px] leading-tight font-extrabold text-ink-50 md:text-4xl">Organize seu jogo no TimeCerto</h1>
+        <h1 className="text-[26px] leading-tight font-extrabold text-ink-50 md:text-4xl">Organize seu jogo no Time Fácil</h1>
         <p className="mt-2 text-sm text-ink-400">30 dias grátis para testar. Depois, um Pix por mês. Quem joga não paga nada ao app.</p>
         <div className="mt-6 space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
           <OpcaoDePlano

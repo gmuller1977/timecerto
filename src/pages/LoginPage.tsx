@@ -71,7 +71,7 @@ export function LoginPage() {
    * Composição pedida pelo Guilherme em 24/09/2026 (referência: tela de login do
    * FairSet): marca no alto, boas-vindas, o botão do Google em destaque e o
    * aviso de quem não precisa de conta embaixo — tudo centralizado na altura.
-   * Nas cores do TimeCerto, e só Google: quem entra é o organizador, e e-mail
+   * Nas cores do Time Fácil, e só Google: quem entra é o organizador, e e-mail
    * foi descartado em 23/09.
    */
   return (
@@ -83,7 +83,7 @@ export function LoginPage() {
       <main className="flex flex-1 flex-col justify-center pb-16">
         <LogoIcon className="mx-auto mb-4 size-20" />
         <p className="text-center text-5xl font-extrabold tracking-tight text-ink-50">
-          Time<span className="text-brand-400">Certo</span>
+          Time <span className="text-brand-400">Fácil</span>
         </p>
         <h1 className="mt-8 text-center text-2xl font-bold text-ink-50">Bem-vindo!</h1>
         <p className="mt-1 text-center text-sm text-ink-400">
@@ -156,7 +156,7 @@ function Shell({ children, onBack }: { children: React.ReactNode; onBack: () => 
           <ArrowLeft size={22} />
         </button>
         <h1 className="text-2xl font-bold tracking-tight">
-          Entrar no Time<span className="text-brand-400">Certo</span>
+          Entrar no Time <span className="text-brand-400">Fácil</span>
         </h1>
       </header>
       {children}

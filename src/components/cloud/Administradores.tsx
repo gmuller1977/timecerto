@@ -183,7 +183,7 @@ export function Administradores({ mode: modoPedido }: { mode?: AppMode }) {
                     link={adminLink(c.token)}
                     onShare={() =>
                       shareOnWhatsApp(
-                        `🛡️ Convite para administrar ${group.name} no TimeCerto\n\nToque no link, entre com sua conta Google e aceite. O link vale para uma pessoa e por 48 horas.\n${adminLink(c.token)}`,
+                        `🛡️ Convite para administrar ${group.name} no Time Fácil\n\nToque no link, entre com sua conta Google e aceite. O link vale para uma pessoa e por 48 horas.\n${adminLink(c.token)}`,
                       )
                     }
                   />

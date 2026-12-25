@@ -155,7 +155,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
     if (!contato?.whatsapp) return;
     const eu = conta ? conta.apelido || conta.nome.split(' ')[0] : '';
     abrirWhatsappComTexto(
-      `Oi, ${contato.nome.split(' ')[0]}! ${eu ? `Aqui é ${eu}. ` : ''}Me inscrevi pelo TimeCerto no jogo ${jogo.titulo}, ${quandoCurto(jogo.quando)}, ${jogo.local}. Ainda tem vaga?`,
+      `Oi, ${contato.nome.split(' ')[0]}! ${eu ? `Aqui é ${eu}. ` : ''}Me inscrevi pelo Time Fácil no jogo ${jogo.titulo}, ${quandoCurto(jogo.quando)}, ${jogo.local}. Ainda tem vaga?`,
       undefined,
       contato.whatsapp,
     );
@@ -551,7 +551,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               <p className="text-xs text-ink-400">Organizador</p>
               <p className="font-semibold text-ink-50">{jogo.organizador.nome}</p>
               <p className="text-xs text-ink-400">
-                {jogo.organizador.jogos > 0 && `${jogo.organizador.jogos} jogos organizados · `}no TimeCerto desde{' '}
+                {jogo.organizador.jogos > 0 && `${jogo.organizador.jogos} jogos organizados · `}no Time Fácil desde{' '}
                 {jogo.organizador.desde}
               </p>
             </div>

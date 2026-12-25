@@ -415,7 +415,7 @@ function Administradores() {
                   <p className="truncate text-sm font-semibold text-ink-50">{c.nome ?? c.email ?? 'Sem nome'}</p>
                   {c.email && (
                     <a
-                      href={`mailto:${c.email}?subject=${encodeURIComponent('TimeCerto: seu plano')}`}
+                      href={`mailto:${c.email}?subject=${encodeURIComponent('Time Fácil: seu plano')}`}
                       className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-ink-400 active:opacity-70"
                     >
                       <Mail size={14} className="shrink-0 text-ink-300" />
@@ -427,7 +427,7 @@ function Administradores() {
                       type="button"
                       onClick={() =>
                         abrirWhatsappComTexto(
-                          `Olá${c.nome ? `, ${c.nome.split(' ')[0]}` : ''}! Aqui é do TimeCerto, sobre o seu plano.`,
+                          `Olá${c.nome ? `, ${c.nome.split(' ')[0]}` : ''}! Aqui é do Time Fácil, sobre o seu plano.`,
                           undefined,
                           c.whatsapp,
                         )

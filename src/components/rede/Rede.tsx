@@ -95,7 +95,7 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           <Link to="/buscar" className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink-50">
             <LogoIcon className="size-7" />
             <span>
-              Time<span className="text-brand-400">Certo</span>
+              Time <span className="text-brand-400">Fácil</span>
             </span>
           </Link>
         </div>

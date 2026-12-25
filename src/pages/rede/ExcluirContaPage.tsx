@@ -90,7 +90,7 @@ export function ExcluirContaPage() {
       ? {
           titulo: `Você é dono ${resumo.gruposDono.length > 1 ? "dos grupos" : "do grupo"} ${juntar(resumo.gruposDono)}`,
           texto:
-            "Excluir a conta apagaria o grupo inteiro, com atletas, jogos e financeiro. Por isso, conta dona de grupo não é excluída por aqui: fale com o TimeCerto.",
+            "Excluir a conta apagaria o grupo inteiro, com atletas, jogos e financeiro. Por isso, conta dona de grupo não é excluída por aqui: fale com o Time Fácil.",
         }
       : resumo.superadmin
         ? {

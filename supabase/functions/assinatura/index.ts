@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
     const pa = await mp('/preapproval', {
       method: 'POST',
       body: JSON.stringify({
-        reason: `TimeCerto ${plano === 'vip' ? 'VIP' : 'Pago'} · ${g.name}`.slice(0, 90),
+        reason: `Time Fácil ${plano === 'vip' ? 'VIP' : 'Pago'} · ${g.name}`.slice(0, 90),
         external_reference: `${groupId}:${plano}`,
         payer_email: email,
         back_url: `${app}/#/ajustes/plano`,

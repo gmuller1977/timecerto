@@ -1,9 +1,15 @@
-# TimeCerto — contexto do projeto
+# Time Fácil (antes TimeCerto) — contexto do projeto
 
 PWA mobile-first de sorteio de times e scout ao vivo, em português do Brasil.
 Esportes: futebol, vôlei, basquete. O vôlei é o mais desenvolvido.
 
-Nome de trabalho — a marca ainda não está decidida.
+**Nome: Time Fácil** (decisão do Guilherme, 25/12/2026, no lugar de TimeCerto).
+Nas telas, mensagens, PDF, imagens e app instalado é "Time Fácil" (logo em
+duas cores: "Time" claro e "Fácil" em `brand-400`). Ficaram como estavam, de
+propósito: as chaves do aparelho (`timecerto:*`, mudar apagaria dados e
+sessão), `timecerto.via_link` do banco, o repositório, o endereço da Vercel
+(`timecerto-theta.vercel.app`, o domínio novo ainda não existe) e o texto
+reserva 'TimeCerto' dos avisos no banco (só aparece em grupo sem nome).
 
 ## Congelado — vôlei
 
