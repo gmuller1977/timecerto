@@ -31,3 +31,40 @@ alter table public.atletas add constraint atletas_esportes_check
 update public.atletas
    set esportes = jsonb_build_array(jsonb_build_object('esporte', 'volei', 'nivel', nivel))
  where esportes = '[]'::jsonb and (posicao is not null or nivel is not null);
+
+-- Cadastro obrigatório para se inscrever (pedido do Guilherme, 25/12/2026:
+-- "cadastro de atleta deve ser obrigatório, para a pessoa ter acesso à
+-- agenda e poder se inscrever"). A mesma regra de `fichaCompleta` no site:
+-- nome, WhatsApp, nascimento, sexo e pelo menos um esporte.
+create or replace function public.atleta_com_ficha(p_user uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.atletas a
+     where a.user_id = p_user
+       and length(trim(coalesce(a.nome, ''))) >= 3
+       and length(regexp_replace(coalesce(a.whatsapp, ''), '\D', '', 'g')) >= 10
+       and a.nascimento is not null
+       and a.sexo is not null
+       and jsonb_array_length(a.esportes) > 0
+  );
+$$;
+revoke execute on function public.atleta_com_ficha(uuid) from public, anon;
+grant  execute on function public.atleta_com_ficha(uuid) to authenticated;
+
+-- Num gatilho, e não dentro de rede_pedir_vaga, para valer em qualquer versão
+-- dela (a 086 a refaz). Só o pedido novo de quem pede: o que o organizador
+-- ou o sistema mexem depois não passa por aqui.
+create or replace function public.pedido_exige_ficha()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not public.atleta_com_ficha(new.user_id) then
+    raise exception 'Complete o seu perfil de atleta (sexo e esportes) antes de pedir a vaga';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.pedido_exige_ficha() from public, anon, authenticated;
+
+drop trigger if exists pedido_exige_ficha on public.pedidos_de_vaga;
+create trigger pedido_exige_ficha before insert on public.pedidos_de_vaga
+  for each row execute function public.pedido_exige_ficha();

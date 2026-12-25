@@ -99,6 +99,7 @@ const MeusJogosPage = rede("MeusJogosPage");
 const AvaliarJogoPage = rede("AvaliarJogoPage");
 const OrganizadorDemoPage = rede("OrganizadorDemoPage");
 const PlanosPage = rede("PlanosPage");
+const ExigeFicha = lazy(() => import("@/pages/rede").then((m) => ({ default: m.ExigeFicha })));
 const AoVivoPage = lazy(() =>
   import("@/pages/AoVivoPage").then((m) => ({ default: m.AoVivoPage })),
 );
@@ -251,10 +252,10 @@ export default function App() {
             <Route path="/entrar" element={<LoginPage />} />
             <Route path="/conheca" element={<ApresentacaoPage />} />
             <Route path="/buscar" element={<InicioRedePage />} />
-            <Route path="/jogos" element={<BuscaPage />} />
-            <Route path="/j/:id" element={<JogoAbertoPage />} />
-            <Route path="/j/:id/vaga" element={<PedirVagaPage />} />
-            <Route path="/j/:id/pagar" element={<PagarVagaPage />} />
+            <Route path="/jogos" element={<ExigeFicha><BuscaPage /></ExigeFicha>} />
+            <Route path="/j/:id" element={<ExigeFicha><JogoAbertoPage /></ExigeFicha>} />
+            <Route path="/j/:id/vaga" element={<ExigeFicha><PedirVagaPage /></ExigeFicha>} />
+            <Route path="/j/:id/pagar" element={<ExigeFicha><PagarVagaPage /></ExigeFicha>} />
             <Route path="/j/:id/avaliar" element={<AvaliarJogoPage />} />
             <Route path="/rede/entrar" element={<EntrarRedePage />} />
             <Route path="/g/:code" element={<ContasDoGrupoPage />} />

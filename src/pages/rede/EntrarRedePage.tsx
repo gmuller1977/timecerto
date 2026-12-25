@@ -17,6 +17,7 @@ import type { SkillLevel, SportId } from "@/types";
 import {
   POSICOES,
   FILTROS_PADRAO,
+  fichaCompleta,
   PISO,
   SEXO,
   idade,
@@ -43,7 +44,8 @@ export function EntrarRedePage() {
   const volta = params.get("volta") || "/meus-jogos";
   const editar = params.get("editar") === "1";
   // Ficha nova sem destino (veio pelo "Entrar"): a busca já nos esportes dela
-  const semDestino = !params.get("volta") && !editar;
+  // (ou mandada à ficha ao abrir a lista de jogos, que agora exige cadastro)
+  const semDestino = (!params.get("volta") || volta === "/jogos") && !editar;
   return isSupabaseConfigured ? (
     <EntrarComConta volta={volta} editar={editar} semDestino={semDestino} />
   ) : (
@@ -61,6 +63,13 @@ function destinoDaFicha(c: ContaAtleta, volta: string, semDestino: boolean): str
   if (!semDestino || !meus.length) return volta;
   useRede.getState().setFiltros({ ...FILTROS_PADRAO, esportes: meus });
   return "/jogos";
+}
+
+/** O site só mostra os jogos a quem tem cadastro (25/12/2026) */
+function tituloDoLogin(volta: string) {
+  if (volta.startsWith("/j/")) return "Para ver o jogo e se inscrever, entre na sua conta";
+  if (volta.startsWith("/jogos")) return "Para ver os jogos, entre na sua conta";
+  return "Entre na sua conta de atleta";
 }
 
 function vazia(email: string, nome = ""): ContaAtleta {
@@ -97,13 +106,16 @@ function EntrarDemo({ volta, editar, semDestino }: { volta: string; editar: bool
   const [email, setEmail] = useState<string | null>(null);
   // Salvou a ficha: quem decide o destino é o onSalvar, não o <Navigate>
   const salvou = useRef(false);
-  if (conta && !editar) return salvou.current ? null : <Navigate to={volta} replace />;
-  const inicial = editar && conta ? conta : email ? vazia(email) : null;
+  if (conta && fichaCompleta(conta) && !editar)
+    return salvou.current ? null : <Navigate to={volta} replace />;
+  // Ficha de antes, sem sexo ou esportes: abre preenchida para completar
+  const inicial = conta ? conta : email ? vazia(email) : null;
   if (!inicial) return <Entrar onEntrou={setEmail} volta={volta} />;
   return (
     <Perfil
       inicial={inicial}
       editando={editar}
+      completando={!editar && !!conta}
       onSalvar={async (c) => {
         salvou.current = true;
         entrar(c, true);
@@ -154,7 +166,7 @@ function EntrarComConta({ volta, editar, semDestino }: { volta: string; editar: 
         // nascimento, em geral), o formulário abre já preenchido.
         const g = await fichaDoGrupo(email);
         if (!vivo) return;
-        if (g && completa(g) && !menorDeIdade(g)) {
+        if (g && fichaCompleta(g) && !menorDeIdade(g)) {
           const s = await salvarMinhaFicha(g, session.user.id);
           if (!vivo) return;
           if (s.ok) return setFicha(g);
@@ -174,7 +186,7 @@ function EntrarComConta({ volta, editar, semDestino }: { volta: string; editar: 
 
   // Já tem ficha: entra e segue para onde ia
   useEffect(() => {
-    if (ficha && !editar) {
+    if (ficha && fichaCompleta(ficha) && !editar) {
       entrar(ficha);
       navigate(volta, { replace: true });
     }
@@ -191,7 +203,7 @@ function EntrarComConta({ volta, editar, semDestino }: { volta: string; editar: 
           <h1 className="text-2xl font-extrabold text-ink-50">
             {pedindoVaga
               ? "Para garantir sua vaga, entre na sua conta"
-              : "Entre na sua conta de atleta"}
+              : tituloDoLogin(volta)}
           </h1>
           <p className="mt-2 text-sm text-ink-400">
             É grátis para quem joga. Você paga só o jogo, direto ao organizador.
@@ -370,12 +382,14 @@ function EntrarComConta({ volta, editar, semDestino }: { volta: string; editar: 
     );
   }
 
-  if (ficha === undefined || (ficha && !editar)) return <Carregando />;
+  if (ficha === undefined || (ficha && fichaCompleta(ficha) && !editar))
+    return <Carregando />;
 
   return (
     <Perfil
       inicial={ficha ?? doGrupo ?? vazia(email, nomeGoogle)}
       editando={editar}
+      completando={!editar && !!(ficha ?? doGrupo)}
       onSalvar={async (c) => {
         const r = await salvarMinhaFicha(c, session.user.id);
         if (!r.ok && !r.semTabela) return r.erro;
@@ -419,7 +433,7 @@ function Entrar({
         <h1 className="text-2xl font-extrabold text-ink-50">
           {pedindoVaga
             ? "Para garantir sua vaga, entre na sua conta"
-            : "Entre na sua conta de atleta"}
+            : tituloDoLogin(volta)}
         </h1>
         <p className="mt-2 text-sm text-ink-400">
           É grátis para quem joga. Você paga só o jogo, direto ao organizador.
@@ -510,10 +524,13 @@ function Entrar({
 function Perfil({
   inicial,
   editando,
+  completando = false,
   onSalvar,
 }: {
   inicial: ContaAtleta;
   editando: boolean;
+  /** Já tem ficha (ou cadastro no grupo): só falta o que a 087 pede */
+  completando?: boolean;
   /** Devolve a mensagem de erro, ou null quando salvou */
   onSalvar: (c: ContaAtleta) => Promise<string | null>;
 }) {
@@ -606,20 +623,25 @@ function Perfil({
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-36">
         {!editando && (
           <p className="text-xs font-semibold tracking-wide text-brand-300 uppercase">
-            Só na primeira vez
+            {completando ? "Falta pouco" : "Só na primeira vez"}
           </p>
         )}
         <h1 className="mt-1 text-2xl font-extrabold text-ink-50">
-          {editando ? "Editar meu perfil" : "Seu perfil de atleta"}
+          {editando
+            ? "Editar meu perfil"
+            : completando
+              ? "Complete seu perfil"
+              : "Seu perfil de atleta"}
         </h1>
         <p className="mt-1 text-sm text-ink-400">
-          O organizador vê isso no seu pedido. Telefone e nascimento só ele vê.
+          {completando
+            ? "Para ver os jogos e se inscrever, o perfil precisa do sexo e dos esportes que você joga. O resto já está preenchido."
+            : "Para ver os jogos e se inscrever, faça o seu perfil. O organizador vê isso no seu pedido. Telefone e nascimento só ele vê."}
         </p>
-        {!editando && (
+        {!editando && !completando && (
           <p className="mt-2 text-sm text-ink-400">
             Obrigatórios: nome, WhatsApp, nascimento, sexo e pelo menos um
-            esporte. Já é de um grupo? O organizador completa o resto com o
-            seu cadastro.
+            esporte.
           </p>
         )}
 

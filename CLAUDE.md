@@ -306,6 +306,14 @@ opções) e, só no vôlei, posição e quadra/areia. `atletas.sexo` e
 sendo os do vôlei (é o que o organizador recebe). Ficha nova sem `?volta=`
 cai em `/jogos` com o filtro nos esportes dela, e a busca mostra "Mostrando
 os seus esportes" com "Ver todos". Sem a 087, a ficha grava sem as colunas novas.
+**Cadastro obrigatório** (Guilherme, 25/12/2026: "para a pessoa ter acesso à
+agenda e poder se inscrever"): `/jogos`, `/j/:id`, `/j/:id/vaga` e
+`/j/:id/pagar` passam por `ExigeFicha` (`fichaCompleta` em `lib/rede/demo.ts`:
+nome, WhatsApp, nascimento, sexo e um esporte); sem ela, `/rede/entrar?volta=`
+e, depois da ficha, de volta ao jogo do link. A página inicial (`/buscar`)
+segue aberta. Ficha de antes abre preenchida como "Complete seu perfil". No
+banco, o gatilho `pedido_exige_ficha` (087, `atleta_com_ficha`) recusa pedido
+de vaga sem ficha completa; `rede_jogos`/`rede_jogo` continuam públicas.
 
 ### Fila de espera com confirmação (amador)
 

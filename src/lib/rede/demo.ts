@@ -321,6 +321,23 @@ export interface ContaAtleta {
   esportes?: EsportePreferido[];
 }
 
+/**
+ * Ficha com o que o site exige para mostrar os jogos e aceitar inscrição
+ * (pedido do Guilherme, 25/12/2026: "cadastro de atleta deve ser
+ * obrigatório"): nome, WhatsApp, nascimento, sexo e pelo menos um esporte.
+ * A mesma regra está no banco (087, `atleta_com_ficha`).
+ */
+export function fichaCompleta(c: ContaAtleta | null | undefined): boolean {
+  return (
+    !!c &&
+    c.nome.trim().length >= 3 &&
+    c.whatsapp.replace(/\D/g, '').length >= 10 &&
+    !!c.nascimento &&
+    !!c.sexo &&
+    !!c.esportes?.length
+  );
+}
+
 export type Sexo = 'feminino' | 'masculino' | 'nao_informado';
 export const SEXO: Record<Sexo, string> = { feminino: 'Feminino', masculino: 'Masculino', nao_informado: 'Prefiro não informar' };
 
