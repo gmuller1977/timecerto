@@ -191,6 +191,8 @@ export async function lerMeuRetrospecto(): Promise<Retrospecto | null> {
 
 /** 097: um inscrito do jogo da agenda, para o organizador */
 export interface InscritoDoJogo {
+  /** 098: o dono da agenda, primeiro da lista, sem pedido nem conversa */
+  organizador?: boolean;
   pedidoId: string;
   nome: string;
   nomeCompleto: string | null;

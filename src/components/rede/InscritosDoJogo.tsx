@@ -32,19 +32,33 @@ export default function InscritosDoJogo({ jogoId }: { jogoId: string }) {
   // Sem a 097 (ou não é o dono): não mostra nada
   if (lista === null) return null;
   const confirmados = (lista ?? []).filter((i) => i.confirmadoEm).length;
+  // 098: o organizador vem primeiro, sem pedido; não conta como inscrito
+  const organizador = lista?.find((i) => i.organizador);
+  const inscritos = lista?.filter((i) => !i.organizador);
   return (
     <section className="mt-4 rounded-2xl border border-brand-500/40 bg-ink-900 p-4">
       <p className="font-semibold text-ink-50">Inscritos</p>
       <p className="mt-0.5 text-xs text-ink-400">
         {lista === undefined
           ? 'Carregando…'
-          : lista.length === 0
+          : inscritos!.length === 0
             ? 'Ninguém se inscreveu ainda. Divulgue o jogo.'
-            : `${lista.length} ${lista.length === 1 ? 'inscrito' : 'inscritos'} · ${confirmados} ${confirmados === 1 ? 'confirmado' : 'confirmados'}. Converse e confirme quem vai jogar.`}
+            : `${inscritos!.length} ${inscritos!.length === 1 ? 'inscrito' : 'inscritos'} · ${confirmados} ${confirmados === 1 ? 'confirmado' : 'confirmados'}. Converse e confirme quem vai jogar.`}
       </p>
-      {lista && lista.length > 0 && (
+      {(organizador || (inscritos && inscritos.length > 0)) && (
         <ul className="mt-3 divide-y divide-ink-800">
-          {lista.map((i) => (
+          {organizador && (
+            <li className="flex items-center gap-2 py-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-500/20 text-xs font-bold text-brand-200">
+                {initials(organizador.nome)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-ink-50">{organizador.nome}</span>
+                <span className="block text-xs text-brand-300">Organizador · você</span>
+              </span>
+            </li>
+          )}
+          {inscritos!.map((i) => (
             <li key={i.pedidoId} className="flex items-center gap-2 py-2.5">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink-800 text-xs font-bold text-ink-100">
                 {initials(i.nome)}
