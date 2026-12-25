@@ -50,40 +50,6 @@ export function MeusJogosPage() {
     <Pagina>
       <TopoDaRede voltar="/buscar" />
       <main className="mx-auto w-full max-w-lg md:max-w-2xl md:px-6 px-4 pt-6 pb-16">
-        {/* Perfil */}
-        <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-500 text-lg font-bold text-ink-950">
-              {initials(conta.apelido || conta.nome)}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-lg font-bold text-ink-50">{conta.apelido || conta.nome}</p>
-              <p className="text-sm text-ink-400">
-                {/* 087: os esportes do perfil, cada um com o nível */}
-                {conta.esportes?.length
-                  ? conta.esportes.map((e) => (
-                      <span key={e.esporte} className="block">
-                        {`${SPORTS[e.esporte].emoji} ${SPORTS[e.esporte].name}${e.nivel ? ` · ${NIVEIS[e.nivel].nome}` : ''}`}
-                      </span>
-                    ))
-                  : [conta.posicao, conta.nivel ? NIVEIS[conta.nivel].nome : ''].filter(Boolean).join(' · ') || 'Sem posição e nível (opcionais)'}
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <Numero valor={String(feitos.length)} rotulo="jogos feitos" />
-            <Numero valor={feitos.length > 0 ? '100%' : '—'} rotulo="presença" />
-            <Numero valor={avaliacoesRecebidas >= 3 ? '4,9' : '—'} rotulo="sua nota" />
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-ink-400">
-            Sua nota aparece depois de 3 avaliações ({avaliacoesRecebidas} de 3). Só os organizadores veem, quando você pede
-            vaga. Presença alta e nota boa fazem você entrar direto nos jogos mais disputados.
-          </p>
-        </section>
-
-        {/* 091: jogo avulso, fora dos grupos, para todo mundo (Guilherme,
-            25/12/2026: "criar jogos fora dos grupos para quem é administrador
-            e para quem é atleta"). Os publicados ficam em Minha agenda */}
         {/* Tela central da conta (Guilherme, 25/12/2026): buscar, jogos
             inscritos, criar jogo, jogos criados, editar perfil e sair */}
         <button
@@ -92,27 +58,10 @@ export function MeusJogosPage() {
             if (meus.length) useRede.getState().setFiltros({ ...FILTROS_PADRAO, esportes: meus });
             navigate('/jogos');
           }}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
         >
           <Search size={19} /> Buscar jogos
         </button>
-        {isCloudAvailable && (
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <Link
-              to="/publicar"
-              className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-700 font-semibold text-ink-100 active:scale-[0.98]"
-            >
-              <CalendarPlus size={19} /> {administra ? 'Criar jogo sem grupo' : 'Criar jogo'}
-            </Link>
-            <Link
-              to="/minha-agenda"
-              className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100"
-            >
-              Jogos que criei
-            </Link>
-          </div>
-        )}
-
         {/* Próximos */}
         <h2 className="mt-6 mb-2 font-semibold text-ink-50">Jogos em que me inscrevi</h2>
         {proximos.length === 0 ? (
@@ -206,16 +155,68 @@ export function MeusJogosPage() {
           </>
         )}
 
-        <Link to="/planos" className="mt-8 block rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4">
+        {isCloudAvailable && (
+          <div className="mt-6 grid grid-cols-2 gap-2">
+            <Link
+              to="/publicar"
+              className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-700 font-semibold text-ink-100 active:scale-[0.98]"
+            >
+              <CalendarPlus size={19} /> {administra ? 'Criar jogo sem grupo' : 'Criar jogo'}
+            </Link>
+            <Link
+              to="/minha-agenda"
+              className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100"
+            >
+              Jogos que criei
+            </Link>
+          </div>
+        )}
+
+        <Link to="/planos" className="mt-4 block rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4">
           <span className="block font-semibold text-ink-50">Quer organizar o seu jogo?</span>
           <span className="mt-0.5 block text-sm text-ink-300">
             Com a mesma conta você cria um grupo e testa 30 dias grátis.
           </span>
         </Link>
 
+        {/* Perfil, por último (Guilherme, 25/12/2026: buscar, inscritos, criar, criados, perfil) */}
+        <h2 className="mt-8 mb-2 font-semibold text-ink-50">Meu perfil</h2>
+        <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-500 text-lg font-bold text-ink-950">
+              {initials(conta.apelido || conta.nome)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-lg font-bold text-ink-50">{conta.apelido || conta.nome}</p>
+              <p className="text-sm text-ink-400">
+                {/* 087: os esportes do perfil, cada um com o nível */}
+                {conta.esportes?.length
+                  ? conta.esportes.map((e) => (
+                      <span key={e.esporte} className="block">
+                        {`${SPORTS[e.esporte].emoji} ${SPORTS[e.esporte].name}${e.nivel ? ` · ${NIVEIS[e.nivel].nome}` : ''}`}
+                      </span>
+                    ))
+                  : [conta.posicao, conta.nivel ? NIVEIS[conta.nivel].nome : ''].filter(Boolean).join(' · ') || 'Sem posição e nível (opcionais)'}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <Numero valor={String(feitos.length)} rotulo="jogos feitos" />
+            <Numero valor={feitos.length > 0 ? '100%' : '—'} rotulo="presença" />
+            <Numero valor={avaliacoesRecebidas >= 3 ? '4,9' : '—'} rotulo="sua nota" />
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-ink-400">
+            Sua nota aparece depois de 3 avaliações ({avaliacoesRecebidas} de 3). Só os organizadores veem, quando você pede
+            vaga. Presença alta e nota boa fazem você entrar direto nos jogos mais disputados.
+          </p>
+        </section>
+
+        {/* 091: jogo avulso, fora dos grupos, para todo mundo (Guilherme,
+            25/12/2026: "criar jogos fora dos grupos para quem é administrador
+            e para quem é atleta"). Os publicados ficam em Minha agenda */}
         <Link
           to="/rede/entrar?editar=1&volta=/meus-jogos"
-          className="mt-6 flex h-12 w-full items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100"
+          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100"
         >
           Editar meu perfil
         </Link>
