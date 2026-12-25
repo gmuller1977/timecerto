@@ -15,6 +15,8 @@ import { nomeDeExibicao } from '@/lib/nome';
 import {
   createGroup,
   findActiveGroup,
+  configDoBloqueio,
+  salvarConfigDoBloqueio,
   avisarInscritos,
   groupLink,
   inscritosComAviso,
@@ -32,6 +34,7 @@ import { linhasDoLocal, nomeDoLocal } from '@/lib/mapa';
 import { cidadeDoLocal } from '@/lib/redeDoJogo';
 import { compartilharImagemDoJogo, prepararImagemDoJogo } from '@/lib/rede/imagemDoJogo';
 import { linhasDasOpcoes } from '@/lib/tipoDoJogo';
+import { formatPhone, isValidPhone, maskPhoneInput, onlyDigits } from '@/lib/phone';
 
 const fmtData = (jogo: Jogo) =>
   new Date(`${jogo.date}T${jogo.time}`).toLocaleString('pt-BR', {
@@ -265,12 +268,14 @@ function BotaoDeDivulgacao({
   livres,
   legenda,
   onEnviado,
+  rotulo = 'Convidar para o jogo',
 }: {
   jogo: Jogo;
   group: CloudGroup;
   livres: number | null;
   legenda: string;
   onEnviado: () => void;
+  rotulo?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -314,7 +319,7 @@ function BotaoDeDivulgacao({
         }}
       >
         <ImageIcon size={17} />
-        {busy ? 'Gerando a imagem…' : 'Convidar para o jogo'}
+        {busy ? 'Gerando a imagem…' : rotulo}
       </Button>
       {aviso && <p className="mt-2 text-xs text-ink-300">{aviso}</p>}
     </>
@@ -821,5 +826,119 @@ export function CompartilharALista({ jogo }: { jogo: Jogo }) {
       className="mt-3 w-full"
       dados={() => ({ ...dadosDaLista(jogo, players, group), ...(linkDoSite ? { link: linkDoSite } : {}) })}
     />
+  );
+}
+
+/**
+ * Divulgação do jogo no plano Grátis (089, Guilherme, 25/12/2026: depois da
+ * jornada do Grátis, "sim" às correções). No Grátis o Convite some, e o
+ * organizador ficava sem como mandar o jogo. Aqui: a imagem de divulgação com
+ * o link do site na legenda e "Ver no site". E o WhatsApp do grupo, que é por
+ * onde os inscritos falam com ele: sem o número, o jogo não vai ao site (o
+ * banco esconde, 089), então o campo aparece aqui mesmo.
+ */
+export function DivulgacaoDoGratis({ jogo }: { jogo: Jogo }) {
+  const linkDoSite = useLinkDoSite(jogo);
+  const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
+  const [zap, setZap] = useState<string | null | undefined>(undefined);
+  const [campo, setCampo] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    findActiveGroup()
+      .then(async (g) => {
+        if (!vivo) return;
+        setGroup(g);
+        if (!g) return;
+        const c = await configDoBloqueio(g.id);
+        if (vivo) setZap(c ? c.adminWhatsapp?.trim() || null : null);
+      })
+      .catch(() => vivo && setGroup(null));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  async function salvarZap() {
+    if (!group) return;
+    const d = onlyDigits(campo);
+    if (!isValidPhone(d)) {
+      setErro('Confira o número: DDD e o celular, só números.');
+      return;
+    }
+    setSalvando(true);
+    setErro(null);
+    try {
+      const c = await configDoBloqueio(group.id);
+      if (!c) throw new Error('Não deu para ler o grupo. Confira a internet.');
+      await salvarConfigDoBloqueio(group.id, { ...c, adminWhatsapp: d });
+      setZap(d);
+    } catch (e) {
+      setErro(explain(e));
+    }
+    setSalvando(false);
+  }
+
+  const legenda = group
+    ? `⚡ *${group.name}*\n📅 ${fmtData(jogo)}\n${linhasDoLocal(jogo.place).join('\n')}\n\n📝 Quer jogar? Inscreva-se pelo site e fale comigo no WhatsApp.\n\n👉 ${linkDoSite ?? ''}`
+    : '';
+
+  return (
+    <div className="rounded-xl border border-ink-800 px-3 py-3">
+      <span className="block text-sm font-semibold text-ink-200">Divulgação no site</span>
+      {zap === null ? (
+        <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
+          <p className="text-xs leading-relaxed text-amber-100">
+            Falta o seu WhatsApp. É por ele que quem se inscreve fala com você, e sem ele o jogo não aparece no site.
+          </p>
+          <input
+            value={campo}
+            onChange={(e) => setCampo(maskPhoneInput(e.target.value))}
+            inputMode="tel"
+            placeholder="WhatsApp com DDD"
+            className="mt-2 h-12 w-full rounded-xl bg-ink-800 px-3 text-base text-ink-50 placeholder:text-ink-500"
+          />
+          {erro && <p className="mt-1 text-xs text-red-300">{erro}</p>}
+          <Button className="mt-2 w-full" disabled={salvando} onClick={() => void salvarZap()}>
+            {salvando ? 'Salvando…' : 'Salvar o WhatsApp'}
+          </Button>
+        </div>
+      ) : (
+        <p className="mt-1 text-xs leading-relaxed text-ink-400">
+          Quem se inscreve pelo site recebe o seu WhatsApp
+          {zap ? ` (${formatPhone(zap)})` : ''} e fala direto com você. A lista, quem vai e o pagamento você combina
+          por lá: no Grátis a gestão é manual.
+        </p>
+      )}
+      {linkDoSite && group && zap ? (
+        <>
+          <BotaoDeDivulgacao
+            jogo={jogo}
+            group={group}
+            livres={null}
+            legenda={legenda}
+            rotulo="Compartilhar no WhatsApp"
+            onEnviado={() => {}}
+          />
+          <a
+            href={linkDoSite}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 flex h-11 w-full items-center justify-center rounded-2xl border border-ink-700 text-sm font-semibold text-ink-100 active:bg-ink-800"
+          >
+            Ver no site
+          </a>
+        </>
+      ) : (
+        group !== undefined &&
+        zap !== undefined &&
+        !linkDoSite && (
+          <p className="mt-2 text-xs leading-relaxed text-ink-400">
+            O jogo ainda não está no site: toque em Editar e escolha "Abrir no site".
+          </p>
+        )
+      )}
+    </div>
   );
 }

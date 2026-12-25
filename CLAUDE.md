@@ -642,6 +642,30 @@ convidado e logo. O time profissional vencido segue só consulta.
   mudou. A ficha do atleta e o destaque dos jogos perto dele são outra
   conversa (087).
 
+### Ajustes do Grátis (migração 089, 25/12/2026)
+
+Da jornada do administrador e do atleta no Grátis (relatório no projeto,
+`timecerto/relatorios/jornada-plano-gratis-2026-12-25.md`); "sim" do
+Guilherme às correções.
+
+- **Jogo criado com o plano termina com o plano**: `jogo_premium(event)` no
+  banco e `jogoHerdaPlano`/`useGratisNoJogo(jogo)` no app. Vale o jogo de
+  pelada criado antes do fim do plano (vencimento + carência), ainda aberto,
+  que começa até 7 dias depois desse fim: lista, links, sorteio, placar,
+  pedidos com Pix e nota seguem até finalizar. Os gatilhos e funções da 086
+  olham o jogo, não o grupo; os links /c e /v aceitam enquanto o grupo tem um
+  jogo assim (`grupo_tem_jogo_do_plano`). `SoComPlano` libera o `/sortear`
+  desse jogo (`state.jogoId`).
+- **WhatsApp obrigatório no Grátis**: `rede_jogos`/`rede_jogo` só mostram o
+  jogo do Grátis com `groups.admin_whatsapp`; `rede_pedir_vaga` recusa sem
+  ele. No app, o cartão "Divulgação no site" (`DivulgacaoDoGratis` em
+  `LinksDoJogo`) pede o número ali mesmo quando falta.
+- **Divulgar no Grátis**: o mesmo cartão tem "Compartilhar no WhatsApp" (a
+  imagem de divulgação com o link do site) e "Ver no site".
+- Agenda avisa o fim do teste ou do pago 7 dias antes (antes só a Assinatura).
+- Pendente (escolha do Guilherme, "Organizador escolhe"): conversa pelo site
+  no lugar do WhatsApp, para quem não quer mostrar o número.
+
 ### Jornada do administrador de vôlei (11/12/2026)
 
 Correções pedidas pelo Guilherme depois de uma jornada completa como

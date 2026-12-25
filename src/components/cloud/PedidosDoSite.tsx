@@ -6,7 +6,7 @@ import { nomeDoNivel } from '@/lib/nivel';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
-import { useGratis } from '@/store/usePlano';
+import { useGratisNoJogo } from '@/store/usePlano';
 import { nomeDeExibicao } from '@/lib/nome';
 import type { Jogo } from '@/types';
 import { SeloDaNota } from '@/components/jogo/NotaDoConvidado';
@@ -81,7 +81,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
   const [escolhendo, setEscolhendo] = useState<string | null>(null);
   const [escolhido, setEscolhido] = useState('');
   const elenco = useAppStore((s) => s.players);
-  const gratis = useGratis();
+  const gratis = useGratisNoJogo(jogo);
 
   const ler = useCallback(async () => {
     if (!supabase || !id) return;

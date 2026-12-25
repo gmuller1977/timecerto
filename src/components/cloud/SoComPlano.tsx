@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
-import { useGratis } from '@/store/usePlano';
+import { useGratisNoJogo } from '@/store/usePlano';
+import { useJogoStore } from '@/store/useJogoStore';
 import { SoNoAmador } from '@/components/cloud/AvisoDoGratis';
 
 /**
@@ -24,7 +25,11 @@ export function SoComPlano({
   children: ReactNode;
 }) {
   const navigate = useNavigate();
-  const gratis = useGratis();
+  // O sorteio de um jogo criado com o plano segue liberado (089): o jogo
+  // termina com o plano, mesmo com o grupo já no Grátis
+  const jogoId = (useLocation().state as { jogoId?: string } | null)?.jogoId;
+  const jogo = useJogoStore((s) => (jogoId ? s.jogos.find((j) => j.id === jogoId) : undefined));
+  const gratis = useGratisNoJogo(jogo);
   const pro = useAppStore((s) => s.mode) === 'profissional';
   if (!gratis || pro) return <>{children}</>;
   return (
