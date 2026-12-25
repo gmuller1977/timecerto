@@ -1062,6 +1062,16 @@ campeonato, treino e convocação, relatório em
   última tecla. Escolher grava "Nome, Cidade" e o link
   `maps.google.com/?q=lat,lon` no mesmo campo. Créditos "© OpenStreetMap" na
   lista.
+- **Cidade e bairro do site saem do local** (pedido do Guilherme, 25/12/2026:
+  "já estou informando o local e pode pegar pela localização"): no "Abrir no
+  site" do Novo jogo os campos Cidade e Bairro sumiram. `acharOnde` em
+  `lib/mapa.ts` acha pelo ponto do link (`?q=lat,lon` da busca ou `@lat,lon`
+  do link longo, Photon reverse) ou, sem ponto, pelo nome digitado; sem
+  achar, a parte depois da vírgula. O resultado fica no aparelho
+  (`timecerto:onde-dos-locais`), então o jogo semanal no mesmo local não
+  busca de novo. A tela mostra "Aparece na busca em Bairro · Cidade" com
+  "Corrigir"; sem achar (link curto do Compartilhar, sem internet), aparece
+  só o campo Cidade, e o que se escreve ali vale para o local dali em diante.
 
 ### Ficha de habilidades do atleta (14/12/2026) — profissional
 

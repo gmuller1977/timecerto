@@ -18,6 +18,8 @@ import { CampoLocal } from '@/components/jogo/CampoLocal';
 import { CamposDaRede } from '@/components/jogo/CamposDaRede';
 import { camposDaRedePorEsporte, cidadeDoLocal, conferirDadosDaRede, dadosIniciais, type DadosDaRede } from '@/lib/redeDoJogo';
 import { hasSavedSession } from '@/lib/sessao';
+import { acharOnde, guardarOnde, ondeGuardado } from '@/lib/mapa';
+import type { SituacaoDoOnde } from '@/components/jogo/CamposDaRede';
 
 /**
  * Criar ou editar um jogo. Novo vem preenchido: o esporte em que o app está,
@@ -103,11 +105,18 @@ export function FormJogo({
   function redeDoForm(): { ok: true; campos: { redePendente?: DadosDaRede } } | { ok: false } {
     if (!redeNoForm || redeNaNuvem === 'sem') return { ok: true, campos: {} };
     if (!naRede) return { ok: true, campos: estavaNaRede ? { redePendente: { ...rede, aberto: false } } : {} };
+    if (onde === 'buscando' && !rede.cidade.trim()) {
+      setError('Ainda procurando a cidade pelo local. Espere um instante e salve de novo.');
+      return { ok: false };
+    }
     const conf = conferirDadosDaRede(rede);
     if (!conf.ok) {
+      setOnde('nao');
       setError(conf.erro);
       return { ok: false };
     }
+    // Cidade escrita à mão vale para as próximas vezes deste local
+    if (onde === 'manual' || onde === 'nao') guardarOnde(place, { cidade: conf.dados.cidade, bairro: conf.dados.bairro });
     // Lista aberta não tem vagas, nem para quem vem pelo site (081)
     return { ok: true, campos: { redePendente: { ...conf.dados, aberto: true, vagas: semVagas ? null : (conf.dados.vagas ?? 4) } } };
   }
@@ -135,6 +144,43 @@ export function FormJogo({
   });
   const [time, setTime] = useState(jogo?.time ?? ultimo?.time ?? '20:00');
   const [place, setPlace] = useState(jogo?.place ?? ultimo?.place ?? '');
+  /*
+   * Cidade e bairro da busca do site saem do local (pedido do Guilherme,
+   * 25/12/2026: "já estou informando o local e pode pegar pela localização").
+   * Pelo ponto do mapa ou pelo nome digitado; o que se achou fica guardado no
+   * aparelho para o jogo semanal, que repete o local. Sem achar, aparece o
+   * campo Cidade.
+   */
+  const [onde, setOnde] = useState<SituacaoDoOnde>('achou');
+  useEffect(() => {
+    if (!naRede) return;
+    const p = place.trim();
+    if (!p) return setOnde('nao');
+    const guardado = ondeGuardado(p);
+    if (guardado) {
+      setRede((x) => ({ ...x, ...guardado }));
+      return setOnde('achou');
+    }
+    setOnde('buscando');
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      acharOnde(p, ctrl.signal)
+        .catch(() => null)
+        .then((r) => {
+          if (ctrl.signal.aborted) return;
+          const doNome = cidadeDoLocal(p);
+          const achado = r ?? (doNome ? { cidade: doNome, bairro: null } : null);
+          if (!achado) return setOnde('nao');
+          guardarOnde(p, achado);
+          setRede((x) => ({ ...x, ...achado }));
+          setOnde('achou');
+        });
+    }, 600);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [place, naRede]);
   // Amador: descrição livre (pedido do Guilherme, 20/12/2026). Não repete a do último jogo
   const [descricao, setDescricao] = useState(jogo?.descricao ?? '');
   const descricaoDoForm = () => (pro ? {} : { descricao: descricao.trim() || null });
@@ -614,10 +660,9 @@ export function FormJogo({
               ['Só o grupo', !naRede, () => setNaRede(false)],
               ['Abrir no site', naRede, () => {
                   setNaRede(true);
-                  // Jogo novo: cidade e vagas saem do que já está no formulário
+                  // Jogo novo: vagas saem do que já está no formulário; cidade e bairro, do local
                   setRede((x) => ({
                     ...x,
-                    cidade: x.cidade || cidadeDoLocal(place),
                     ...(!jogo && !semVagas && vagas.trim() ? { vagas: Math.max(1, Math.min(Number(vagas), 100)) } : {}),
                   }));
                 }],
@@ -644,6 +689,8 @@ export function FormJogo({
                 vagasDoJogo={!semVagas && vagas.trim() ? Number(vagas) : null}
                 semLimite={semVagas}
                 esporte={sport}
+                onde={onde}
+                corrigir={() => setOnde('manual')}
               />
             </div>
           )}

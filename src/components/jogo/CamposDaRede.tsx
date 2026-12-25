@@ -1,9 +1,12 @@
+import { MapPin } from 'lucide-react';
 import { NIVEIS } from '@/lib/nivel';
 import { PRAZOS_DO_PIX, type DadosDaRede } from '@/lib/redeDoJogo';
 import { soBusca } from '@/lib/sports';
 import { useGratis } from '@/store/usePlano';
 import { cn } from '@/lib/utils';
 import type { SkillLevel, SportId } from '@/types';
+
+export type SituacaoDoOnde = 'buscando' | 'achou' | 'nao' | 'manual';
 
 /**
  * Os campos de "Abrir vagas na rede" (migração 066): no Novo jogo e no cartão
@@ -16,6 +19,8 @@ export function CamposDaRede({
   confirmados,
   semLimite = false,
   esporte = 'volei',
+  onde = 'manual',
+  corrigir,
 }: {
   valor: DadosDaRede;
   muda: (p: Partial<DadosDaRede>) => void;
@@ -25,6 +30,9 @@ export function CamposDaRede({
   semLimite?: boolean;
   /** Raquete (085): formato simples/dupla e nível iniciante a avançado */
   esporte?: SportId;
+  /** De onde vem a cidade: achada pelo local, procurando, não achada ou escrita à mão */
+  onde?: SituacaoDoOnde;
+  corrigir?: () => void;
 }) {
   const n = l.vagas ?? 4;
   const raquete = soBusca(esporte);
@@ -33,25 +41,40 @@ export function CamposDaRede({
   const niveis: SkillLevel[] = raquete ? [2, 3, 4] : [1, 2, 3, 4, 5];
   return (
     <>
-      <label className="mt-4 block text-sm font-medium text-ink-200">
-        Cidade
-        <input
-          value={l.cidade}
-          onChange={(e) => muda({ cidade: e.target.value })}
-          maxLength={60}
-          placeholder="Ex.: Curitiba"
-          className="mt-1 h-12 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-base text-ink-50"
-        />
-      </label>
-      <label className="mt-3 block text-sm font-medium text-ink-200">
-        Bairro <span className="font-normal text-ink-500">(opcional)</span>
-        <input
-          value={l.bairro ?? ''}
-          onChange={(e) => muda({ bairro: e.target.value })}
-          maxLength={60}
-          className="mt-1 h-12 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-base text-ink-50"
-        />
-      </label>
+      {/* Cidade e bairro saem do local (pedido do Guilherme, 25/12/2026); o campo só aparece sem achar ou para corrigir */}
+      {onde === 'buscando' ? (
+        <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-300">
+          <MapPin size={16} className="shrink-0 text-brand-400" />
+          Procurando a cidade pelo local…
+        </p>
+      ) : onde === 'achou' && l.cidade.trim() ? (
+        <div className="mt-4 flex items-center gap-2">
+          <MapPin size={16} className="shrink-0 text-brand-400" />
+          <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-300">
+            Aparece na busca em{' '}
+            <span className="font-medium text-ink-50">{[l.bairro, l.cidade].filter(Boolean).join(' · ')}</span>
+          </p>
+          <button type="button" onClick={corrigir} className="toque shrink-0 text-[13px] font-medium text-brand-300">
+            Corrigir
+          </button>
+        </div>
+      ) : (
+        <label className="mt-4 block text-sm font-medium text-ink-200">
+          Cidade
+          {onde === 'nao' && (
+            <span className="mt-0.5 block text-[13px] font-normal leading-snug text-ink-400">
+              Não achamos a cidade pelo local. Escreva a cidade, é por ela que o atleta procura.
+            </span>
+          )}
+          <input
+            value={l.cidade}
+            onChange={(e) => muda({ cidade: e.target.value, bairro: null })}
+            maxLength={60}
+            placeholder="Ex.: Curitiba"
+            className="mt-1 h-12 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-base text-ink-50"
+          />
+        </label>
+      )}
 
       {semLimite ? (
         <p className="mt-4 text-xs leading-relaxed text-ink-400">

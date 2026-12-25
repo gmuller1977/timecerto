@@ -63,6 +63,6 @@ export function dadosIniciais(place: string | undefined, sobra: number, sport: S
 /** Limpa os campos antes de gravar; devolve o erro para mostrar, se houver */
 export function conferirDadosDaRede(d: DadosDaRede): { ok: true; dados: DadosDaRede } | { ok: false; erro: string } {
   const cidade = d.cidade.trim();
-  if (cidade.length < 2) return { ok: false, erro: 'Diga a cidade do jogo: é por ela que o atleta procura.' };
+  if (cidade.length < 2) return { ok: false, erro: 'Escreva a cidade do jogo: é por ela que o atleta procura.' };
   return { ok: true, dados: { ...d, cidade, bairro: d.bairro?.trim() || null } };
 }
