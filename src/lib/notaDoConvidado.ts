@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { lerGrupoAtivo } from '@/lib/grupoAtivo';
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
+import type { SportId } from '@/types';
 
 /**
  * Nota do convidado (migração 084, pedido do Guilherme em 25/12/2026).
@@ -14,21 +15,52 @@ import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
  */
 
 /**
- * Os critérios, aprovados pelo Guilherme (25/12/2026). A chave vai para o
+ * Os critérios, aprovados pelo Guilherme (25/12/2026). Os comportamentais
+ * valem para todo esporte; os técnicos mudam com o esporte do jogo ("hoje é
+ * para vôlei, mas podemos usar para outros esportes"). A chave vai para o
  * banco (`criterios` jsonb): trocar o NOME é livre, trocar a chave perde a
  * média das avaliações antigas daquele critério.
  */
-export const CRITERIOS_DO_CONVIDADO = [
-  { chave: 'fundamentos', nome: 'Fundamentos', ajuda: 'passe e toque', grupo: 'Técnicos' },
-  { chave: 'ataque_saque', nome: 'Ataque e saque', ajuda: '', grupo: 'Técnicos' },
-  { chave: 'defesa', nome: 'Defesa e recepção', ajuda: '', grupo: 'Técnicos' },
+export interface CriterioDoConvidado {
+  chave: string;
+  nome: string;
+  ajuda: string;
+  grupo: 'Técnicos' | 'Comportamentais';
+}
+
+const TECNICOS: Record<SportId, CriterioDoConvidado[]> = {
+  volei: [
+    { chave: 'fundamentos', nome: 'Fundamentos', ajuda: 'passe e toque', grupo: 'Técnicos' },
+    { chave: 'ataque_saque', nome: 'Ataque e saque', ajuda: '', grupo: 'Técnicos' },
+    { chave: 'defesa', nome: 'Defesa e recepção', ajuda: '', grupo: 'Técnicos' },
+  ],
+  futebol: [
+    { chave: 'passe_dominio', nome: 'Passe e domínio', ajuda: '', grupo: 'Técnicos' },
+    { chave: 'finalizacao', nome: 'Finalização', ajuda: '', grupo: 'Técnicos' },
+    { chave: 'marcacao', nome: 'Marcação e desarme', ajuda: '', grupo: 'Técnicos' },
+  ],
+  basquete: [
+    { chave: 'arremesso', nome: 'Arremesso', ajuda: '', grupo: 'Técnicos' },
+    { chave: 'passe_drible', nome: 'Passe e drible', ajuda: '', grupo: 'Técnicos' },
+    { chave: 'defesa_rebote', nome: 'Defesa e rebote', ajuda: '', grupo: 'Técnicos' },
+  ],
+};
+
+const COMPORTAMENTAIS: CriterioDoConvidado[] = [
   { chave: 'pontualidade', nome: 'Pontualidade', ajuda: '', grupo: 'Comportamentais' },
   { chave: 'equipe', nome: 'Trabalho em equipe', ajuda: '', grupo: 'Comportamentais' },
   { chave: 'respeito', nome: 'Respeito', ajuda: 'com colegas e adversários', grupo: 'Comportamentais' },
-] as const;
+];
 
-export const nomeDoCriterio = (chave: string) =>
-  CRITERIOS_DO_CONVIDADO.find((c) => c.chave === chave)?.nome ?? chave;
+/** Os critérios do jogo: técnicos do esporte + os comportamentais */
+export const criteriosDoEsporte = (sport: SportId): CriterioDoConvidado[] => [
+  ...(TECNICOS[sport] ?? TECNICOS.volei),
+  ...COMPORTAMENTAIS,
+];
+
+const TODOS = [...Object.values(TECNICOS).flat(), ...COMPORTAMENTAIS];
+
+export const nomeDoCriterio = (chave: string) => TODOS.find((c) => c.chave === chave)?.nome ?? chave;
 
 /** Média de estrelas dadas agora (todas as notas preenchidas), ou null */
 export function mediaDosCriterios(c: Record<string, number>): number | null {

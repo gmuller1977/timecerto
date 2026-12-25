@@ -256,10 +256,13 @@ Sem a 068, aprovar mostra o aviso de rodar a migração. A nota do convidado
 
 Pedido do Guilherme (25/12/2026). No jogo ENCERRADO, o cartão "Avaliar os
 convidados" (`components/cloud/AvaliarConvidados.tsx`) lista os convidados que
-tinham vaga: de 1 a 5 estrelas em cada critério (`CRITERIOS_DO_CONVIDADO`
-em `lib/notaDoConvidado.ts`, aprovados pelo Guilherme: técnicos Fundamentos,
-Ataque e saque, Defesa e recepção; comportamentais Pontualidade, Trabalho em
-equipe, Respeito), ou "Não veio" (falta, sem nota). A nota do jogo é a média
+tinham vaga: de 1 a 5 estrelas em cada critério (`criteriosDoEsporte(jogo.sport)`
+em `lib/notaDoConvidado.ts`, aprovados pelo Guilherme: técnicos do vôlei
+Fundamentos, Ataque e saque, Defesa e recepção; comportamentais, iguais em todo
+esporte, Pontualidade, Trabalho em equipe, Respeito. Os técnicos mudam com o
+esporte do jogo — futebol: Passe e domínio, Finalização, Marcação e desarme;
+basquete: Arremesso, Passe e drible, Defesa e rebote —, porque "hoje é para
+vôlei, mas podemos usar para outros esportes"), ou "Não veio" (falta, sem nota). A nota do jogo é a média
 dos critérios, calculada no banco (`criterios` jsonb; a chave é o que vale,
 o nome pode mudar). Dá para mudar ou tirar depois. A média, quantas
 avaliações, as faltas e o critério mais fraco abaixo de 3 aparecem (`SeloDaNota`, `components/jogo/NotaDoConvidado.tsx`) na

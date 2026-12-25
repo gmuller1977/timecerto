@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Star, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
-  CRITERIOS_DO_CONVIDADO,
+  criteriosDoEsporte,
   avaliacoesDoJogo,
   avaliarConvidado,
   mediaDosCriterios,
@@ -114,7 +114,8 @@ function Convidado({
 }) {
   const [criterios, setCriterios] = useState<Record<string, number>>(feita?.criterios ?? {});
   const [faltou, setFaltou] = useState(feita?.faltou ?? false);
-  const completo = CRITERIOS_DO_CONVIDADO.every((c) => (criterios[c.chave] ?? 0) > 0);
+  const lista = criteriosDoEsporte(jogo.sport);
+  const completo = lista.every((c) => (criterios[c.chave] ?? 0) > 0);
   const media = mediaDosCriterios(criterios);
   const [indo, setIndo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -208,7 +209,7 @@ function Convidado({
           <div key={grupo} className="mt-3">
             <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">{grupo}</p>
             <div className="mt-1 flex flex-col divide-y divide-ink-800">
-              {CRITERIOS_DO_CONVIDADO.filter((c) => c.grupo === grupo).map((c) => {
+              {lista.filter((c) => c.grupo === grupo).map((c) => {
                 const valor = criterios[c.chave] ?? 0;
                 return (
                   <div key={c.chave} className="flex items-center gap-2 py-1.5">
