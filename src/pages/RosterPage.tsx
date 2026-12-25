@@ -210,14 +210,10 @@ export function RosterPage() {
         <div className="mt-10 text-center">
           <p className="text-5xl">{SPORTS[sport].emoji}</p>
           <p className="mt-3 text-sm text-ink-400">
-            Adicione os jogadores da sua turma
+            Toque em <span className="font-semibold text-ink-200">Novo atleta</span>, no alto,
             <br />
-            para sortear os times.
+            para cadastrar os jogadores da sua turma.
           </p>
-          <Button size="lg" className="mx-auto mt-5" onClick={() => navigate('/atleta/novo')}>
-            <UserPlus size={18} />
-            Cadastrar atletas
-          </Button>
         </div>
       )}
 
