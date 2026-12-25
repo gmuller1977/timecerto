@@ -140,6 +140,13 @@ export function ConversaPage() {
                 {(!anterior || diaDe(anterior.criadaEm) !== dia) && (
                   <p className="my-2 text-center text-[11px] font-semibold uppercase tracking-wide text-ink-500">{dia}</p>
                 )}
+                {/* Quem escreveu, no começo de cada sequência (Guilherme, 25/12/2026:
+                    "no chat não tem diferença de quem enviou a mensagem") */}
+                {(!anterior || anterior.minha !== m.minha || diaDe(anterior.criadaEm) !== dia) && (
+                  <p className={cn('mt-1.5 mb-0.5 text-[11px] font-semibold', m.minha ? 'self-end text-brand-300' : 'self-start text-sky-300')}>
+                    {m.minha ? 'Você' : `${primeiro} · ${souAtleta ? 'organizador' : 'inscrito'}`}
+                  </p>
+                )}
                 <div
                   className={cn(
                     'max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[15px] leading-snug',
