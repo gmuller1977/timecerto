@@ -76,7 +76,9 @@ export function EsportesDoAtleta({
             <p className="text-sm font-semibold text-ink-100">
               {SPORTS[s].emoji} {SPORTS[s].name}
             </p>
-            <p className="mt-2 text-xs font-medium text-ink-400">Nível (é o que o sorteio usa)</p>
+            <p className="mt-2 text-xs font-medium text-ink-400">
+              {soBusca(s) ? 'Nível' : 'Nível (é o que o sorteio usa)'}
+            </p>
             <div className="mt-1.5">
               {soBusca(s) ? (
                 <div className="flex flex-wrap gap-2">

@@ -295,10 +295,9 @@ checagens de `groups.sport`, `events.sport` e `jogos_na_rede.formato` e põe
 `esporte` em `rede_jogo_json`. Sem a 085, grupo ou jogo de raquete não grava
 na nuvem e o site trata todo jogo como vôlei. O vôlei não muda.
 
-### Ficha do atleta com esportes (site, migração 087) — EM BRANCH
+### Ficha do atleta com esportes (site, migração 087)
 
-Pedido do Guilherme (25/12/2026), na branch `cadastro-atleta-esportes`, ainda
-não na main. A ficha do site (`/rede/entrar`, `Perfil` em
+Pedido do Guilherme (25/12/2026), publicado com o "ok" dele. A ficha do site (`/rede/entrar`, `Perfil` em
 `EntrarRedePage`) pede nome, WhatsApp, nascimento, **sexo** e **pelo menos um
 esporte**; cada esporte marcado abre o nível dele (vôlei 1–5, raquete as 3
 opções) e, só no vôlei, posição e quadra/areia. `atletas.sexo` e
@@ -314,6 +313,17 @@ e, depois da ficha, de volta ao jogo do link. A página inicial (`/buscar`)
 segue aberta. Ficha de antes abre preenchida como "Complete seu perfil". No
 banco, o gatilho `pedido_exige_ficha` (087, `atleta_com_ficha`) recusa pedido
 de vaga sem ficha completa; `rede_jogos`/`rede_jogo` continuam públicas.
+Sem a 087, sexo e esportes ficam só no aparelho (`lerMinhaFicha` os repõe da
+conta local, para não pedir de novo a cada entrada).
+**Cadastro pelo administrador igual** (Guilherme, 25/12/2026: "precisa ter as
+mesmas opções de quando o atleta se cadastra"): Novo atleta e a ficha do
+jogador (`PlayerSheet`) têm apelido, WhatsApp, nascimento, sexo e os esportes
+com o nível de cada um e a posição só onde o esporte tem posição
+(`components/players/EsportesDoAtleta.tsx`, sobre `Player.skills`/`positions`).
+Para o administrador só o nome e um esporte são obrigatórios. Colando vários
+nomes, valem tipo, esportes e nível; os dados pessoais somem da tela.
+`players.sexo` e `salvar_jogadores` com o sexo na 087 (antes dela o banco
+ignora o campo; a leitura cai para as colunas sem ele em 42703).
 
 ### Fila de espera com confirmação (amador)
 
