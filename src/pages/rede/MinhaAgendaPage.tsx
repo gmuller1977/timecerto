@@ -14,10 +14,13 @@ import { acharOnde, guardarOnde, ondeDoPonto, ondeGuardado, separarLocal } from 
 import { cn } from '@/lib/utils';
 import {
   fecharJogoDaAgenda,
+  finalizarComPlacar,
+  jogadoresDoJogo,
   lerMinhaAgenda,
   lotarJogoDaAgenda,
   publicarJogoDaAgenda,
   type GrupoDaConta,
+  type JogadorDoJogo,
   type JogoDaAgenda,
   type MinhaAgenda,
 } from '@/lib/rede/agendaNuvem';
@@ -125,7 +128,11 @@ export function MinhaAgendaPage() {
                         </span>
                       </span>
                       <span className={cn('text-xs font-semibold', j.status === 'cancelado' ? 'text-red-300' : 'text-emerald-300')}>
-                        {j.status === 'cancelado' ? 'Cancelado' : '✓ Finalizado'}
+                        {j.status === 'cancelado'
+                          ? 'Cancelado'
+                          : j.resultado
+                            ? `${j.resultado.placarA} × ${j.resultado.placarB}`
+                            : '✓ Finalizado'}
                       </span>
                     </li>
                   ))}
@@ -275,25 +282,23 @@ function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; conta
           Editar
         </Link>
       </div>
-      {confirmar ? (
+      {confirmar === 'finalizar' ? (
+        <FinalizarComPlacar jogo={j} voltar={() => setConfirmar(null)} fechar={() => fechar(false)} pronto={() => {
+          setConfirmar(null);
+          mudou();
+        }} />
+      ) : confirmar ? (
         <div className="mt-3 rounded-xl bg-ink-800 p-3">
           <p className="text-sm text-ink-100">
-            {confirmar === 'finalizar'
-              ? 'Finalizar o jogo? Ele sai do site e vai para Anteriores.'
-              : 'Cancelar o jogo? Ele sai do site. Avise quem se inscreveu.'}
+            Cancelar o jogo? Ele sai do site. Avise quem se inscreveu.
           </p>
           {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
           <div className="mt-2 flex gap-2">
             <Button variant="secondary" size="sm" className="flex-1" onClick={() => setConfirmar(null)}>
               Voltar
             </Button>
-            <Button
-              variant={confirmar === 'cancelar' ? 'danger' : 'primary'}
-              size="sm"
-              className="flex-1"
-              onClick={() => fechar(confirmar === 'cancelar')}
-            >
-              {confirmar === 'finalizar' ? 'Finalizar' : 'Cancelar o jogo'}
+            <Button variant="danger" size="sm" className="flex-1" onClick={() => fechar(true)}>
+              Cancelar o jogo
             </Button>
           </div>
         </div>
@@ -308,6 +313,154 @@ function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; conta
         </div>
       )}
     </li>
+  );
+}
+
+/**
+ * Finalizar com os times e o placar (095). Guilherme, 25/12/2026: "quantidade
+ * de jogos, ganhos e perdas com base no placar do jogo que é pedido ao
+ * finalizar". Cada inscrito (e o organizador) vai para o Time A, o Time B ou
+ * fica fora; o placar dá a vitória e a derrota no perfil de cada um.
+ */
+function FinalizarComPlacar({
+  jogo: j,
+  voltar,
+  fechar,
+  pronto,
+}: {
+  jogo: JogoDaAgenda;
+  voltar: () => void;
+  fechar: () => void;
+  pronto: () => void;
+}) {
+  const [jogadores, setJogadores] = useState<JogadorDoJogo[] | null>(null);
+  const [sem095, setSem095] = useState(false);
+  const [lado, setLado] = useState<Record<string, 'A' | 'B'>>({});
+  const [placarA, setPlacarA] = useState('');
+  const [placarB, setPlacarB] = useState('');
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void jogadoresDoJogo(j.id).then((r) => {
+      if (!vivo) return;
+      if (r.ok) setJogadores(r.v);
+      else if (r.erro === 'sem095') setSem095(true);
+      else setErro(r.erro);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [j.id]);
+
+  function tocar(id: string, t: 'A' | 'B') {
+    setLado((l) => {
+      const n = { ...l };
+      if (n[id] === t) delete n[id];
+      else n[id] = t;
+      return n;
+    });
+  }
+  const timeA = Object.keys(lado).filter((id) => lado[id] === 'A');
+  const timeB = Object.keys(lado).filter((id) => lado[id] === 'B');
+  const pa = placarA === '' ? null : Number(placarA);
+  const pb = placarB === '' ? null : Number(placarB);
+  const completo = timeA.length > 0 && timeB.length > 0 && pa !== null && pb !== null;
+
+  async function salvar() {
+    if (!completo || pa === null || pb === null) return;
+    setSalvando(true);
+    const e = await finalizarComPlacar(j.id, timeA, timeB, pa, pb);
+    setSalvando(false);
+    if (e) return setErro(e);
+    pronto();
+  }
+
+  const placar = 'w-16 rounded-xl bg-ink-950 px-2 py-2.5 text-center text-2xl font-extrabold text-ink-50 outline-none';
+  return (
+    <div className="mt-3 rounded-xl bg-ink-800 p-3">
+      <p className="text-sm font-semibold text-ink-50">Finalizar o jogo</p>
+      {sem095 ? (
+        <p className="mt-1 text-sm text-ink-300">O jogo sai do site e vai para Anteriores.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-ink-300">
+            Toque em A ou B para montar os times e digite o placar. A vitória ou a derrota aparece no perfil de cada um.
+          </p>
+          {!jogadores && !erro && <p className="mt-3 text-sm text-ink-400">Carregando os inscritos…</p>}
+          {jogadores && (
+            <ul className="mt-3 space-y-1.5">
+              {jogadores.map((p) => (
+                <li key={p.userId} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink-100">
+                    {p.nome}
+                    {p.organizador && <span className="ml-1 text-xs text-ink-400">(você)</span>}
+                  </span>
+                  {(['A', 'B'] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => tocar(p.userId, t)}
+                      className={cn(
+                        'size-11 shrink-0 rounded-xl text-sm font-bold',
+                        lado[p.userId] === t
+                          ? t === 'A'
+                            ? 'bg-brand-500 text-ink-950'
+                            : 'bg-sky-500 text-ink-950'
+                          : 'bg-ink-950 text-ink-300',
+                      )}
+                      aria-pressed={lado[p.userId] === t}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+          {jogadores && (
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <span className="text-sm font-semibold text-brand-300">Time A</span>
+              <input
+                inputMode="numeric"
+                aria-label="Placar do Time A"
+                className={placar}
+                value={placarA}
+                onChange={(e) => setPlacarA(e.target.value.replace(/\D/g, '').slice(0, 3))}
+              />
+              <span className="text-lg font-bold text-ink-400">×</span>
+              <input
+                inputMode="numeric"
+                aria-label="Placar do Time B"
+                className={placar}
+                value={placarB}
+                onChange={(e) => setPlacarB(e.target.value.replace(/\D/g, '').slice(0, 3))}
+              />
+              <span className="text-sm font-semibold text-sky-300">Time B</span>
+            </div>
+          )}
+        </>
+      )}
+      {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
+      <div className="mt-3 flex gap-2">
+        <Button variant="secondary" size="sm" className="flex-1" onClick={voltar}>
+          Voltar
+        </Button>
+        {sem095 ? (
+          <Button size="sm" className="flex-1" onClick={fechar}>
+            Finalizar
+          </Button>
+        ) : (
+          <Button size="sm" className="flex-1" disabled={!completo || salvando} onClick={salvar}>
+            {salvando ? 'Salvando…' : 'Finalizar com o placar'}
+          </Button>
+        )}
+      </div>
+      {!sem095 && (
+        <button onClick={fechar} className="mt-2 h-11 w-full text-sm font-semibold text-ink-300">
+          Finalizar sem placar
+        </button>
+      )}
+    </div>
   );
 }
 

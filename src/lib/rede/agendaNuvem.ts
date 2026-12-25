@@ -27,6 +27,30 @@ export interface JogoDaAgenda {
   naoLidas: number;
   /** 093: o organizador marcou que lotou (sem a 093, ausente) */
   lotado?: boolean;
+  /** 095: times e placar de quando finalizou */
+  resultado?: ResultadoDoJogo | null;
+}
+
+/** 095: quem jogou em cada time (ids das contas) e o placar */
+export interface ResultadoDoJogo {
+  timeA: string[];
+  timeB: string[];
+  placarA: number;
+  placarB: number;
+}
+
+/** Quem pode entrar nos times: os inscritos e o organizador */
+export interface JogadorDoJogo {
+  userId: string;
+  nome: string;
+  organizador: boolean;
+}
+
+export interface Retrospecto {
+  jogos: number;
+  vitorias: number;
+  derrotas: number;
+  empates: number;
 }
 
 /** Um grupo da conta: administra ou está no cadastro como atleta */
@@ -122,4 +146,45 @@ export async function lotarJogoDaAgenda(id: string, lotado: boolean): Promise<st
   const { error } = await supabase.rpc('rede_lotar_jogo_da_agenda', { p_event: id, p_lotado: lotado });
   if (error && semFuncao(error.code)) return 'Falta rodar a migração 093 no banco.';
   return error ? mensagem(error) : null;
+}
+
+/** 095: inscritos do jogo e o organizador, para montar os times ao finalizar */
+export async function jogadoresDoJogo(id: string): Promise<Resultado<JogadorDoJogo[]>> {
+  if (!supabase) return { ok: false, erro: 'Sem nuvem' };
+  const { data, error } = await supabase.rpc('rede_jogadores_do_jogo_da_agenda', { p_event: id });
+  if (error) {
+    if (semFuncao(error.code)) return { ok: false, erro: 'sem095' };
+    return { ok: false, erro: mensagem(error) };
+  }
+  return { ok: true, v: (data ?? []) as JogadorDoJogo[] };
+}
+
+/** 095: finaliza com os times e o placar */
+export async function finalizarComPlacar(
+  id: string,
+  timeA: string[],
+  timeB: string[],
+  placarA: number,
+  placarB: number,
+): Promise<string | null> {
+  if (!supabase) return 'Sem nuvem';
+  const { error } = await supabase.rpc('rede_finalizar_com_placar', {
+    p_event: id,
+    p_time_a: timeA,
+    p_time_b: timeB,
+    p_placar_a: placarA,
+    p_placar_b: placarB,
+  });
+  if (error && semFuncao(error.code)) return 'Falta rodar a migração 095 no banco.';
+  return error ? mensagem(error) : null;
+}
+
+/** 095: jogos, vitórias e derrotas da conta. Sem a 095 ou sem conta, nulo */
+export async function lerMeuRetrospecto(): Promise<Retrospecto | null> {
+  if (!supabase) return null;
+  const { data: s } = await supabase.auth.getSession();
+  if (!s.session) return null;
+  const { data, error } = await supabase.rpc('rede_meu_retrospecto');
+  if (error || !data) return null;
+  return data as Retrospecto;
 }
