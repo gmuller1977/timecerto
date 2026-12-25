@@ -243,7 +243,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         <p className="mb-2 text-center text-xs text-ink-300">
           {contato?.whatsapp
             ? `Você se inscreveu. Fale com ${contato.nome.split(' ')[0]} para garantir a vaga e combinar o pagamento.`
-            : 'Você se inscreveu. O organizador ainda não cadastrou o WhatsApp no app: ele vê sua inscrição e te chama.'}
+            : // 089: o jogo do Grátis só vai ao site com o WhatsApp; isto é o caso raro de ele ter apagado depois
+              'Você se inscreveu, mas o organizador está sem WhatsApp cadastrado. Cancele e procure outro jogo, ou tente mais tarde.'}
         </p>
         <div className="flex gap-2">
           {contato?.whatsapp && (

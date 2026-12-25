@@ -3,7 +3,7 @@ import { CampoData, CampoDataHora, CampoHorario } from '@/components/ui/Seletore
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Trophy } from 'lucide-react';
-import { usePlano, useGratis } from '@/store/usePlano';
+import { usePlano, useGratisNoJogo } from '@/store/usePlano';
 import { promoverEmPadrao, usaPromocao, type PromocaoDoGrupo } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO, type TipoDeJogo } from '@/types';
 import { Button } from '@/components/ui/Button';
@@ -203,7 +203,7 @@ export function FormJogo({
   const [esperaTocada, setEsperaTocada] = useState(false);
   // Grátis (086): o jogo é divulgado no site; lista no app e a data para os
   // convidados entrarem depois dos mensalistas são do plano Amador
-  const gratis = useGratis() && !pro;
+  const gratis = useGratisNoJogo(jogo) && !pro;
   const comPromocao = !pro && comEspera && !gratis;
   const paraCampo = (iso: string) => {
     const d = new Date(iso);

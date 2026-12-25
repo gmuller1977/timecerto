@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { explain } from '@/components/cloud/partes';
 import { SeloDaNota } from '@/components/jogo/NotaDoConvidado';
 import type { Jogo, Player } from '@/types';
-import { useGratis } from '@/store/usePlano';
+import { useGratisNoJogo } from '@/store/usePlano';
 import { SoNoAmador } from '@/components/cloud/AvisoDoGratis';
 
 /**
@@ -34,7 +34,7 @@ export function AvaliarConvidados({ jogo, players }: { jogo: Jogo; players: Play
   const [feitas, setFeitas] = useState<Record<string, AvaliacaoDoJogo> | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
-  const gratis = useGratis();
+  const gratis = useGratisNoJogo(jogo);
 
   useEffect(() => {
     if (!jogo.remoteId) return;

@@ -133,3 +133,23 @@ export function avisoDeLimite(edita: boolean, _atuais?: number, novos = 1): stri
 
 /** Mensagem dos recursos do plano Amador quando o grupo está no Grátis (086) */
 export const SO_NO_AMADOR = 'Este recurso é do plano Amador. O grupo está no Grátis: veja Menu ☰ › Assinatura.';
+
+/** Quanto tempo depois do fim do plano um jogo herdado ainda pode acontecer (089) */
+const JOGO_HERDADO_ATE_MS = 7 * 86_400_000;
+
+/**
+ * Jogo criado com o plano termina com o plano (migração 089, Guilherme,
+ * 25/12/2026): a pelada que cai no Grátis não perde a lista, o sorteio, o
+ * placar nem os pedidos do site de um jogo já marcado. Vale o jogo criado
+ * antes do fim do plano (vencimento + carência), ainda aberto, que começa até
+ * 7 dias depois desse fim. A mesma conta de `jogo_premium` no banco.
+ */
+export function jogoHerdaPlano(
+  jogo: { createdAt: string; date: string; time: string; status: string },
+  sit: SituacaoDoPlano | null,
+): boolean {
+  if (!sit || sit.tipo !== 'gratis' || !sit.vencidoEm || jogo.status !== 'aberto') return false;
+  const fim = new Date(sit.vencidoEm).getTime() + CARENCIA_DIAS * 86_400_000;
+  const inicio = new Date(`${jogo.date}T${jogo.time}`).getTime();
+  return new Date(jogo.createdAt).getTime() < fim && inicio < fim + JOGO_HERDADO_ATE_MS;
+}

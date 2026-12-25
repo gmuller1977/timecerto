@@ -26,7 +26,7 @@ import { SPORTS, esportesParaEscolher, soBusca } from '@/lib/sports';
 import { vagasDoJogo } from '@/lib/vagas';
 import { VagasDoJogo } from '@/components/jogo/VagasDoJogo';
 import { cn } from '@/lib/utils';
-import { usePlano, useEdita, useGratis } from '@/store/usePlano';
+import { usePlano, useEdita, useGratis, useGratisNoJogo } from '@/store/usePlano';
 import { AvisoDoGratis } from '@/components/cloud/AvisoDoGratis';
 import type { Jogo, Player, SportConfig, SportId } from '@/types';
 import { nomeDoLocal } from '@/lib/mapa';
@@ -242,6 +242,20 @@ export function JogosPage() {
           O plano venceu e o {pro ? 'time' : 'grupo'} está só para consulta: nada se perdeu, mas criar jogo e a lista
           pelo link estão travados. Veja Menu ☰ › Assinatura.
         </p>
+      )}
+      {/* 089: o fim do teste (ou do pago) avisa 7 dias antes, na Agenda; antes só a Assinatura dizia */}
+      {!pro && (situacao?.tipo === 'teste' || situacao?.tipo === 'pago') && situacao.dias != null && situacao.dias <= 7 && (
+        <button
+          type="button"
+          onClick={() => navigate('/ajustes/plano')}
+          className="mt-2 w-full rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-left text-xs leading-relaxed text-amber-100"
+        >
+          {situacao.tipo === 'teste' ? 'O teste' : 'O plano'} termina{' '}
+          {situacao.dias <= 1 ? 'amanhã' : `em ${situacao.dias} dias`}
+          {situacao.ate ? ` (${new Date(situacao.ate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })})` : ''}.
+          Depois, o grupo passa para o Grátis: os jogos já marcados (até uma semana depois) terminam com tudo, e os novos ficam só com a
+          divulgação no site. <span className="font-semibold text-amber-50">Ver a assinatura</span>
+        </button>
       )}
       {situacao?.tipo === 'carencia' && (
         <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100">
@@ -463,7 +477,7 @@ function CartaoJogo({
   const jogam = dist.mensalistasConfirmados + dist.convidadosComVaga;
   const esporte = SPORTS[jogo.sport];
   // Grátis (086): sem lista no app, o cartão não fala de vagas nem confirmados
-  const gratis = useGratis() && !jogo.competicao;
+  const gratis = useGratisNoJogo(jogo) && !jogo.competicao;
   const comVagas = !gratis && !jogo.competicao && (status === 'recebendo' || status === 'lista_fechada' || status === 'agendado');
   return (
     <button

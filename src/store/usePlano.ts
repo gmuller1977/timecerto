@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { CloudGroup } from '@/lib/cloud';
-import { situacaoDoPlano, type SituacaoDoPlano } from '@/lib/plano';
+import { jogoHerdaPlano, situacaoDoPlano, type SituacaoDoPlano } from '@/lib/plano';
 
 /**
  * O plano do grupo da conta (migração 021), como a sincronização viu na última
@@ -34,3 +34,12 @@ export const useEdita = () => usePlano((s) => s.situacao?.edita ?? true);
 
 /** Pelada no Grátis (086): jogos e site liberados; lista no app, sorteio, placar e o resto travados */
 export const useGratis = () => usePlano((s) => Boolean(s.situacao && s.situacao.tipo === 'gratis' && s.situacao.edita));
+
+/**
+ * Grátis neste jogo? O jogo criado com o plano termina com o plano (089):
+ * nele a pelada no Grátis segue com lista, sorteio, placar e pedidos.
+ */
+export const useGratisNoJogo = (jogo: { createdAt: string; date: string; time: string; status: string } | null | undefined) =>
+  usePlano((s) =>
+    Boolean(s.situacao && s.situacao.tipo === 'gratis' && s.situacao.edita && !(jogo && jogoHerdaPlano(jogo, s.situacao))),
+  );

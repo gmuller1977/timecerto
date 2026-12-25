@@ -59,7 +59,7 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { chaveDoCampeonato, useJogo, useJogoStore, useProximoJogo } from '@/store/useJogoStore';
 import { useMatchStore } from '@/store/useMatchStore';
-import { useEdita, useGratis } from '@/store/usePlano';
+import { useEdita, useGratisNoJogo } from '@/store/usePlano';
 import { SoNoAmador } from '@/components/cloud/AvisoDoGratis';
 import { useHydrated } from '@/store/useHydrated';
 import { nomeDeExibicao } from '@/lib/nome';
@@ -79,6 +79,9 @@ import { comecarComEscalacao, escalacaoValida } from '@/lib/escalacaoDoJogo';
 import { useProStore } from '@/store/useProStore';
 
 // A parte dos links traz o Supabase: só para quem tem sessão salva
+const DivulgacaoDoGratis = lazy(() =>
+  import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.DivulgacaoDoGratis })),
+);
 const LinksDoJogo = lazy(() =>
   import('@/components/cloud/LinksDoJogo').then((m) => ({ default: m.LinksDoJogo })),
 );
@@ -197,8 +200,9 @@ function Pagina({
   // Time profissional sem VIP (migração 037): só consulta — não escala
   const edita = useEdita();
   const soConsulta = !edita;
-  // Pelada no Grátis (086): agenda e lista, sem sorteio nem placar
-  const gratis = useGratis() && !pro;
+  // Pelada no Grátis (086): agenda e lista, sem sorteio nem placar. O jogo
+  // criado com o plano termina com o plano (089)
+  const gratis = useGratisNoJogo(jogo) && !pro;
   const [diarias, setDiarias] = useState(false);
   // Fim do dia (05/10/2026): depois de lançar, cobrar as diárias deste dia
   const [cobrando, setCobrando] = useState(false);
@@ -3403,7 +3407,7 @@ function PassoAPasso({
   const comTimes = Boolean(s && s.teams.length >= 2);
   const jogando = Boolean(liveDoJogo);
   // Pelada no Grátis (086): só Finalizar (gestão manual, sem lista no app)
-  const gratis = useGratis() && !pro;
+  const gratis = useGratisNoJogo(jogo) && !pro;
   // Grátis (086, Guilherme: "no gratuito toda a gestão é manual"): só a
   // página de Finalizar; um endereço guardado de outra etapa cai nas etapas
   const etapa = gratis && !soBusca(jogo.sport) && etapaPedida !== 'encerrar' ? null : etapaPedida;
@@ -4506,11 +4510,9 @@ function PassoAPasso({
   if (gratis && !soBusca(jogo.sport))
     return (
       <div className="mt-4 flex flex-col gap-2">
-        <p className="rounded-xl border border-ink-800 px-3 py-3 text-xs leading-relaxed text-ink-400">
-          <span className="block text-sm font-semibold text-ink-200">Divulgação no site</span>
-          Quem se inscreve pelo site recebe o seu WhatsApp e fala direto com você. A lista, quem vai e o
-          pagamento você combina por lá: no Grátis a gestão é manual.
-        </p>
+        <Suspense fallback={null}>
+          <DivulgacaoDoGratis jogo={jogo} />
+        </Suspense>
         <SoNoAmador
           titulo="Inscritos, lista de presença, sorteio e placar"
           texto="Ver os inscritos no app, convite pelo link do WhatsApp, confirmação na lista, sorteio, placar e cobrança são do plano Amador."
