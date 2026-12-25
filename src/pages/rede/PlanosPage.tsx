@@ -92,7 +92,7 @@ function Plano({ tipo }: { tipo: 'amador' | 'profissional' }) {
     ? [Megaphone, ClipboardList, Users, Check, Check]
     : [ClipboardList, Users, Trophy, Check, Trophy];
   const testar = (
-    <Button size="lg" className="w-full" onClick={() => navigate('/entrar')}>
+    <Button size="lg" className="w-full" onClick={() => navigate('/entrar?volta=/grupos/novo')}>
       Testar 30 dias grátis
     </Button>
   );

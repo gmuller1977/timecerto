@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, ClipboardList, LogOut, Plus, Radio, Shuffle } from 'lucide-react';
+import { Check, ChevronRight, ClipboardList, LogOut, Plus, Radio, Search, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useMatchStore } from '@/store/useMatchStore';
 import { ativarGrupo, sairDoGrupo } from '@/store/trocarGrupo';
@@ -112,11 +112,11 @@ export function HomePage() {
 
   const temGrupos = grupos !== null && grupos.length > 0;
   const carregando = comSessao && grupos === null && !semRede;
-  // Conta sem grupo nenhum (resposta da nuvem): vai direto ao cadastro
+  // Conta sem grupo nenhum (resposta da nuvem). Até 25/12/2026 ia direto ao
+  // cadastro do grupo, e o atleta que só fez a ficha no site caía em "Crie o
+  // seu grupo" (bug do Guilherme). Grupo é para quem assina ou testa: aqui a
+  // pessoa escolhe, e procurar jogo vem primeiro
   const primeiroGrupo = grupos !== null && grupos.length === 0;
-  useEffect(() => {
-    if (primeiroGrupo) navigate('/grupos/novo', { replace: true, state: { primeiro: true } });
-  }, [primeiroGrupo, navigate]);
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pb-10">
@@ -134,7 +134,7 @@ export function HomePage() {
               : temGrupos
                 ? 'Seus grupos: escolha qual abrir'
                 : primeiroGrupo
-                  ? 'Crie o seu grupo para começar'
+                  ? 'Você ainda não organiza nenhum grupo'
                   : 'Como você joga hoje?'}
           </p>
         </div>
@@ -223,8 +223,37 @@ export function HomePage() {
           </Button>
         </>
       ) : primeiroGrupo ? (
-        // Conta sem grupo: o cadastro tem tela própria (efeito acima)
-        null
+        <div className="flex flex-col gap-3">
+          <button
+            onClick={() => navigate('/buscar')}
+            className="rounded-3xl border border-brand-500/40 bg-brand-500/10 p-5 text-left active:scale-[0.99]"
+          >
+            <span className="flex items-center gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500/20 text-brand-300">
+                <Search size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-bold text-ink-50">Procurar jogos</span>
+                <span className="block text-xs text-ink-400">Veja os jogos abertos e se inscreva</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-brand-400" />
+            </span>
+          </button>
+          <div className="rounded-3xl border border-ink-800 bg-ink-900 p-5">
+            <p className="text-[15px] font-bold text-ink-50">Organiza uma turma ou um time?</p>
+            <p className="mt-1 text-sm leading-relaxed text-ink-400">
+              Com um grupo você tem lista de presença, sorteio, placar e financeiro. São 30 dias grátis, sem cartão.
+            </p>
+            <Button
+              variant="secondary"
+              className="mt-4 w-full"
+              onClick={() => navigate('/grupos/novo')}
+            >
+              <Plus size={18} />
+              Criar grupo e testar 30 dias
+            </Button>
+          </div>
+        </div>
       ) : (
         <>
           <div className="flex flex-col gap-3">

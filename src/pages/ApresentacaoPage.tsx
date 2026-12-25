@@ -46,7 +46,7 @@ export function ApresentacaoPage() {
   // Com o caminho escolhido, a criação do grupo depois do login já vem marcada
   const comecar = (modo?: AppMode | React.MouseEvent) => {
     if (modo === 'amador' || modo === 'profissional') lembrarInteresse(modo);
-    navigate('/entrar');
+    navigate('/entrar?volta=/grupos/novo');
   };
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 

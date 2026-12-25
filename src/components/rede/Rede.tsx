@@ -6,6 +6,7 @@ import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
 import { mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
+import { lerGrupoAtivo, lerGruposGuardados } from '@/lib/grupoAtivo';
 import {
   PISO,
   PUBLICO,
@@ -82,8 +83,10 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {/* Quem já tem conta de administrador volta aos grupos por aqui */}
-          {hasSavedSession() ? (
+          {/* Quem já administra um grupo volta a ele por aqui. Só a sessão não
+              basta: o atleta também entra com conta, e caía no cadastro de
+              grupo (25/12/2026) */}
+          {hasSavedSession() && (lerGrupoAtivo() || lerGruposGuardados().length > 0) ? (
             <Link to="/modo" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
               Meus grupos
             </Link>
