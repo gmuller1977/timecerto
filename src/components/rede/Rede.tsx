@@ -340,7 +340,9 @@ const SELOS = {
 export function SeloDoPedido({ pedido, className }: { pedido?: Pedido; className?: string }) {
   const s = situacaoAtual(pedido);
   if (!s) return null;
-  const [texto, cor] = SELOS[s];
+  // 097: inscrição confirmada pelo organizador da agenda
+  const [texto, cor] =
+    s === 'inscrito' && pedido?.confirmado ? (['Confirmado pelo organizador', 'bg-emerald-500/15 text-emerald-300'] as const) : SELOS[s];
   return <span className={cn('inline-block rounded-md px-2 py-1 text-xs font-semibold', cor, className)}>{texto}</span>;
 }
 

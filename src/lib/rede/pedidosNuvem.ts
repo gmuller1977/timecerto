@@ -21,6 +21,8 @@ interface PedidoBanco {
   motivo: string | null;
   criadoEm: string;
   naoVaiEm?: string | null;
+  /** 097: confirmado pelo organizador da agenda */
+  confirmadoEm?: string | null;
   /** 090: conversa pelo site */
   naoLidas?: number;
   pix?: Pedido['pix'];
@@ -56,7 +58,7 @@ function paraPedido(p: PedidoBanco): Pedido {
       return { ...base, situacao: 'recusada' };
     case 'contato':
       // 086: grupo no Grátis: inscrição, com o WhatsApp do organizador
-      return { ...base, situacao: 'inscrito', organizador: p.organizador };
+      return { ...base, situacao: 'inscrito', organizador: p.organizador, confirmado: !!p.confirmadoEm };
     default:
       return { ...base, situacao: 'desistiu', naoVai: !!p.naoVaiEm };
   }

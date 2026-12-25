@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { compartilharImagemDoJogo, prepararImagemDoJogo } from '@/lib/rede/imagemDoJogo';
 import { compartilharImagemDaLista, prepararImagemDaLista } from '@/lib/imagemDaLista';
 import { dadosDaListaDoLink } from '@/lib/listaDoLink';
@@ -24,6 +24,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+
+const InscritosDoJogo = lazy(() => import('@/components/rede/InscritosDoJogo'));
 import { cn, initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
 import { mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
@@ -182,7 +184,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
       <>
         <p className="mb-2 text-center text-xs text-ink-300">Você organiza este jogo. É assim que os atletas o veem.</p>
         <Button size="lg" className="w-full" onClick={() => navigate(souOrganizador === 'agenda' ? '/minha-agenda' : '/modo')}>
-          {souOrganizador === 'agenda' ? 'Ver inscritos e conversas' : 'Abrir o grupo no app'}
+          {souOrganizador === 'agenda' ? 'Jogos que criei' : 'Abrir o grupo no app'}
         </Button>
       </>
     );
@@ -270,7 +272,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         <p className="mb-2 text-center text-xs text-ink-300">
           {naoLidas > 0
             ? `${contato?.nome.split(' ')[0] ?? 'O organizador'} respondeu: ${naoLidas === 1 ? '1 mensagem nova' : `${naoLidas} mensagens novas`}.`
-            : `Você se inscreveu. Fale com ${contato?.nome.split(' ')[0] ?? 'o organizador'} para garantir a vaga e combinar o pagamento.`}
+            : pedido?.confirmado
+              ? `${contato?.nome.split(' ')[0] ?? 'O organizador'} confirmou a sua vaga. Combine o pagamento com ele.`
+              : `Você se inscreveu. Fale com ${contato?.nome.split(' ')[0] ?? 'o organizador'} para garantir a vaga e combinar o pagamento.`}
         </p>
         <div className="flex gap-2">
           {contato?.whatsapp ? (
@@ -479,6 +483,12 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         </aside>
 
         <div className="min-w-0 lg:col-start-1">
+        {/* 097: quem organiza a agenda confirma e conversa aqui */}
+        {souOrganizador === 'agenda' && isCloudAvailable && (
+          <Suspense fallback={null}>
+            <InscritosDoJogo jogoId={jogo.id} />
+          </Suspense>
+        )}
         {/* Quem vai. No Grátis (086) não há lista no app: só o nível da turma */}
         {jogo.soContato ? (
           <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">

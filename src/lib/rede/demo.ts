@@ -380,6 +380,8 @@ export interface Pedido {
   organizador?: { nome: string; whatsapp: string | null; conversa?: boolean };
   /** 090: mensagens do organizador ainda não lidas (conversa pelo site) */
   naoLidas?: number;
+  /** 097: o organizador da agenda confirmou a inscrição */
+  confirmado?: boolean;
 }
 
 export interface Avaliacao {

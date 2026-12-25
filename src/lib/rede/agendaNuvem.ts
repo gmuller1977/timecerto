@@ -188,3 +188,29 @@ export async function lerMeuRetrospecto(): Promise<Retrospecto | null> {
   if (error || !data) return null;
   return data as Retrospecto;
 }
+
+/** 097: um inscrito do jogo da agenda, para o organizador */
+export interface InscritoDoJogo {
+  pedidoId: string;
+  nome: string;
+  nomeCompleto: string | null;
+  confirmadoEm: string | null;
+  criadoEm: string;
+  naoLidas: number;
+}
+
+/** 097: os inscritos do jogo, só para o dono da agenda. Sem a 097, nulo */
+export async function inscritosDoJogo(id: string): Promise<InscritoDoJogo[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('rede_inscritos_do_jogo', { p_event: id });
+  if (error || !data) return null;
+  return data as InscritoDoJogo[];
+}
+
+/** 097: confirma (ou tira a confirmação de) um inscrito */
+export async function confirmarInscrito(pedido: string, confirmar: boolean): Promise<string | null> {
+  if (!supabase) return 'Sem nuvem';
+  const { error } = await supabase.rpc('rede_confirmar_inscrito', { p_pedido: pedido, p_confirmar: confirmar });
+  if (error && semFuncao(error.code)) return 'Falta rodar a migração 097 no banco.';
+  return error ? mensagem(error) : null;
+}

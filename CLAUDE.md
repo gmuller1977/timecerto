@@ -741,6 +741,15 @@ vitórias e derrotas de `rede_meu_retrospecto`. Sem a 095, "—" e o finalizar
 antigo. O topo do site não tem mais "Agendar" (só "Meus grupos" com grupo);
 a aba Início do app e o app instalado do assinante abrem `/meus-grupos`.
 
+**Confirmar inscritos na página do jogo** (migração 097, Guilherme: "confirmar
+e conversar deve ser na tela do jogo"): para o dono da agenda, `/j/:id`
+mostra `InscritosDoJogo` (`rede_inscritos_do_jogo`) com "Confirmar"/"Desfazer"
+(`rede_confirmar_inscrito`, `pedidos_de_vaga.confirmado_em`; a situação segue
+'contato') e o botão da conversa. O atleta vê "Confirmado pelo organizador"
+(`rede_pedido_json.confirmadoEm`). Sem a 097, o cartão não aparece. A
+conversa mostra "Você" ou o nome do outro lado em cada sequência; o nome da
+agenda segue o nome da ficha (096).
+
 ### Ajustes da agenda do site (migração 093, 25/12/2026)
 
 Guilherme: "Pode fazer tudo" (lista do que faltava no Grátis).
