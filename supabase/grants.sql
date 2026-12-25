@@ -40,3 +40,6 @@ grant select, insert, update, delete on public.campeonatos to service_role;
 
 -- Nota do convidado (084): sem política, só as funções mexem
 grant select, insert, update, delete on public.avaliacoes_de_convidado to service_role;
+
+-- Conversa pelo site (090): sem política, só as funções mexem
+grant select, insert, update, delete on public.mensagens_do_pedido to service_role;

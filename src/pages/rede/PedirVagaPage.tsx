@@ -57,6 +57,12 @@ export function PedirVagaPage() {
         setErro(res.erro);
         return;
       }
+      // 090: Grátis com conversa pelo site: já abre a conversa (voltar leva ao jogo)
+      if (res.pedido.situacao === 'inscrito' && res.pedido.id && !res.pedido.organizador?.whatsapp) {
+        navigate(`/j/${jogo.id}`, { replace: true });
+        navigate(`/conversa/${res.pedido.id}?volta=/j/${jogo.id}`);
+        return;
+      }
       navigate(res.pedido.situacao === 'reservada' ? `/j/${jogo.id}/pagar` : `/j/${jogo.id}`, { replace: true });
       return;
     }
@@ -114,10 +120,14 @@ export function PedirVagaPage() {
           <p className="font-semibold text-ink-50">Como funciona</p>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-300">
             {jogo.soContato ? (
-              // Grupo no plano Grátis (086): o site só divulga; o resto é no WhatsApp
+              // Grupo no plano Grátis (086): o site só divulga; o resto é no WhatsApp ou na conversa (090)
               <>
-                <li>Você se inscreve e o organizador vê o seu perfil.</li>
-                <li>Na hora, você recebe o WhatsApp dele para combinar a vaga e o pagamento.</li>
+                <li>Você se inscreve com a sua conta.</li>
+                {jogo.porConversa ? (
+                  <li>Na hora, abre uma conversa com o organizador aqui no site para combinar a vaga e o pagamento.</li>
+                ) : (
+                  <li>Na hora, você recebe o WhatsApp dele para combinar a vaga e o pagamento.</li>
+                )}
                 <li>Quem confirma a vaga é o organizador. Nada é pago pelo site.</li>
               </>
             ) : faseEspera ? (

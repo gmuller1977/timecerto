@@ -18,6 +18,8 @@ export function AbrirPedidoPage() {
   const { evento } = useParams();
   const [params] = useSearchParams();
   const grupo = params.get('g');
+  // 090: aviso de mensagem nova abre a conversa
+  const conversa = params.get('conversa');
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const [pronto, setPronto] = useState(false);
@@ -57,8 +59,8 @@ export function AbrirPedidoPage() {
   useEffect(() => {
     if (!jogo) return;
     navigate(`/jogo/${jogo.id}`, { replace: true });
-    navigate(`/jogo/${jogo.id}?etapa=lista`);
-  }, [jogo, navigate]);
+    navigate(conversa ? `/conversa/${conversa}` : `/jogo/${jogo.id}?etapa=lista`);
+  }, [jogo, navigate, conversa]);
 
   if (jogo) return <Carregando />;
   if (desistiu || (hydrated && !evento)) return <Navigate to="/amador" replace />;

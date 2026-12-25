@@ -1,4 +1,11 @@
-import { cn } from '@/lib/utils';
+import { cn, initials } from '@/lib/utils';
+import {
+  conversasDoJogo,
+  lerContatoDoSite,
+  salvarContatoDoSite,
+  type ContatoDoSite,
+  type ResumoDaConversa,
+} from '@/lib/rede/conversaNuvem';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -836,11 +843,17 @@ export function CompartilharALista({ jogo }: { jogo: Jogo }) {
  * o link do site na legenda e "Ver no site". E o WhatsApp do grupo, que é por
  * onde os inscritos falam com ele: sem o número, o jogo não vai ao site (o
  * banco esconde, 089), então o campo aparece aqui mesmo.
+ * 090: o organizador escolhe WhatsApp ou "Conversa no site" (o número não
+ * sai), e as conversas de quem se inscreveu e escreveu aparecem aqui.
  */
 export function DivulgacaoDoGratis({ jogo }: { jogo: Jogo }) {
+  const navigate = useNavigate();
   const linkDoSite = useLinkDoSite(jogo);
   const [group, setGroup] = useState<CloudGroup | null | undefined>(undefined);
   const [zap, setZap] = useState<string | null | undefined>(undefined);
+  // 090: WhatsApp ou conversa pelo site. null = banco sem a 090 (só WhatsApp)
+  const [contato, setContato] = useState<ContatoDoSite | null | undefined>(undefined);
+  const [conversas, setConversas] = useState<ResumoDaConversa[] | null>(null);
   const [campo, setCampo] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -851,14 +864,34 @@ export function DivulgacaoDoGratis({ jogo }: { jogo: Jogo }) {
         if (!vivo) return;
         setGroup(g);
         if (!g) return;
-        const c = await configDoBloqueio(g.id);
-        if (vivo) setZap(c ? c.adminWhatsapp?.trim() || null : null);
+        const [c, ct] = await Promise.all([configDoBloqueio(g.id), lerContatoDoSite(g.id)]);
+        if (!vivo) return;
+        setZap(c ? c.adminWhatsapp?.trim() || null : null);
+        setContato(ct);
       })
       .catch(() => vivo && setGroup(null));
     return () => {
       vivo = false;
     };
   }, []);
+
+  // As conversas de quem se inscreveu e escreveu (só com a 090)
+  useEffect(() => {
+    if (!jogo.remoteId || contato === undefined || contato === null) return;
+    let vivo = true;
+    const ler = () =>
+      conversasDoJogo(jogo.remoteId!).then((l) => {
+        if (vivo) setConversas(l);
+      });
+    void ler();
+    const t = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void ler();
+    }, 30_000);
+    return () => {
+      vivo = false;
+      window.clearInterval(t);
+    };
+  }, [jogo.remoteId, contato]);
 
   async function salvarZap() {
     if (!group) return;
@@ -880,17 +913,69 @@ export function DivulgacaoDoGratis({ jogo }: { jogo: Jogo }) {
     setSalvando(false);
   }
 
+  async function escolher(c: ContatoDoSite) {
+    if (!group || c === contato) return;
+    const antes = contato;
+    setContato(c);
+    setErro(null);
+    const e = await salvarContatoDoSite(group.id, c);
+    if (e) {
+      setContato(antes);
+      setErro(e);
+    }
+  }
+
+  const porConversa = contato === 'chat';
+  const temContato = porConversa || !!zap;
   const legenda = group
-    ? `⚡ *${group.name}*\n📅 ${fmtData(jogo)}\n${linhasDoLocal(jogo.place).join('\n')}\n\n📝 Quer jogar? Inscreva-se pelo site e fale comigo no WhatsApp.\n\n👉 ${linkDoSite ?? ''}`
+    ? `⚡ *${group.name}*\n📅 ${fmtData(jogo)}\n${linhasDoLocal(jogo.place).join('\n')}\n\n📝 Quer jogar? Inscreva-se pelo site e ${
+        porConversa ? 'fale comigo por lá' : 'fale comigo no WhatsApp'
+      }.\n\n👉 ${linkDoSite ?? ''}`
     : '';
+  const naoLidas = (conversas ?? []).reduce((n, c) => n + c.naoLidas, 0);
 
   return (
     <div className="rounded-xl border border-ink-800 px-3 py-3">
       <span className="block text-sm font-semibold text-ink-200">Divulgação no site</span>
-      {zap === null ? (
+
+      {contato && (
+        <>
+          <p className="mt-2 text-xs text-ink-400">Quem se inscreve fala com você por</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl bg-ink-800 p-1" role="radiogroup">
+            {(
+              [
+                ['whatsapp', 'WhatsApp'],
+                ['chat', 'Conversa no site'],
+              ] as const
+            ).map(([v, rotulo]) => (
+              <button
+                key={v}
+                role="radio"
+                aria-checked={contato === v}
+                onClick={() => void escolher(v)}
+                className={cn(
+                  'h-10 rounded-lg text-sm font-semibold',
+                  contato === v ? 'bg-brand-500 text-white' : 'text-ink-300 active:bg-ink-700',
+                )}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {porConversa ? (
+        <p className="mt-2 text-xs leading-relaxed text-ink-400">
+          Quem se inscreve conversa com você aqui pelo app, e ninguém vê o WhatsApp de ninguém. A mensagem nova chega no
+          celular se os avisos estiverem ligados (Menu › Ajustes › Avisos no celular). A lista, quem vai e o pagamento
+          você combina na conversa: no Grátis a gestão é manual.
+        </p>
+      ) : zap === null ? (
         <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
           <p className="text-xs leading-relaxed text-amber-100">
             Falta o seu WhatsApp. É por ele que quem se inscreve fala com você, e sem ele o jogo não aparece no site.
+            {contato && ' Se não quiser mostrar o número, escolha "Conversa no site".'}
           </p>
           <input
             value={campo}
@@ -899,19 +984,63 @@ export function DivulgacaoDoGratis({ jogo }: { jogo: Jogo }) {
             placeholder="WhatsApp com DDD"
             className="mt-2 h-12 w-full rounded-xl bg-ink-800 px-3 text-base text-ink-50 placeholder:text-ink-500"
           />
-          {erro && <p className="mt-1 text-xs text-red-300">{erro}</p>}
           <Button className="mt-2 w-full" disabled={salvando} onClick={() => void salvarZap()}>
             {salvando ? 'Salvando…' : 'Salvar o WhatsApp'}
           </Button>
         </div>
       ) : (
-        <p className="mt-1 text-xs leading-relaxed text-ink-400">
+        <p className="mt-2 text-xs leading-relaxed text-ink-400">
           Quem se inscreve pelo site recebe o seu WhatsApp
           {zap ? ` (${formatPhone(zap)})` : ''} e fala direto com você. A lista, quem vai e o pagamento você combina
           por lá: no Grátis a gestão é manual.
         </p>
       )}
-      {linkDoSite && group && zap ? (
+      {erro && <p className="mt-1 text-xs text-red-300">{erro}</p>}
+
+      {conversas && conversas.length > 0 && (
+        <div className="mt-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">
+            Conversas{naoLidas > 0 ? ` · ${naoLidas} ${naoLidas === 1 ? 'nova' : 'novas'}` : ''}
+          </p>
+          <ul className="mt-1.5 divide-y divide-ink-800 overflow-hidden rounded-xl bg-ink-900">
+            {conversas.map((c) => (
+              <li key={c.pedidoId}>
+                <button
+                  onClick={() => navigate(`/conversa/${c.pedidoId}`)}
+                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-ink-800"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink-800 text-sm font-bold text-ink-100">
+                    {initials(c.nome)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className={cn('truncate text-sm', c.naoLidas ? 'font-bold text-ink-50' : 'font-semibold text-ink-200')}>
+                        {c.nome}
+                        {c.situacao !== 'contato' && <span className="font-normal text-ink-500"> · cancelou</span>}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-ink-500">{quandoFoi(c.ultimaEm)}</span>
+                    </span>
+                    <span className={cn('block truncate text-xs', c.naoLidas ? 'text-ink-200' : 'text-ink-400')}>
+                      {c.ultimaMinha ? 'Você: ' : ''}
+                      {c.ultima}
+                    </span>
+                  </span>
+                  {c.naoLidas > 0 && (
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-500 text-[11px] font-bold text-white">
+                      {c.naoLidas}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {porConversa && conversas && conversas.length === 0 && (
+        <p className="mt-2 text-xs text-ink-500">Nenhuma conversa ainda. Quem se inscrever e escrever aparece aqui.</p>
+      )}
+
+      {linkDoSite && group && temContato ? (
         <>
           <BotaoDeDivulgacao
             jogo={jogo}
@@ -941,4 +1070,13 @@ export function DivulgacaoDoGratis({ jogo }: { jogo: Jogo }) {
       )}
     </div>
   );
+}
+
+/** "14:32", "ontem", "23/12" */
+function quandoFoi(iso: string): string {
+  const d = new Date(iso);
+  const dia = (x: Date) => x.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  if (dia(d) === dia(new Date())) return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  if (dia(d) === dia(new Date(Date.now() - 86_400_000))) return 'ontem';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
 }

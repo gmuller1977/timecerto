@@ -663,8 +663,26 @@ Guilherme às correções.
 - **Divulgar no Grátis**: o mesmo cartão tem "Compartilhar no WhatsApp" (a
   imagem de divulgação com o link do site) e "Ver no site".
 - Agenda avisa o fim do teste ou do pago 7 dias antes (antes só a Assinatura).
-- Pendente (escolha do Guilherme, "Organizador escolhe"): conversa pelo site
-  no lugar do WhatsApp, para quem não quer mostrar o número.
+- Conversa pelo site no lugar do WhatsApp: feita na 090 (seção seguinte).
+
+### Conversa pelo site no Grátis (migração 090, 25/12/2026)
+
+Pedido do Guilherme ("as vezes a pessoa não quer divulgar seu whatsapp para
+estranhos"), opção "Organizador escolhe". No cartão "Divulgação no site"
+(`DivulgacaoDoGratis`) o organizador escolhe WhatsApp ou "Conversa no site"
+(`groups.contato_site`, 'whatsapp' padrão / 'chat'). Com a conversa o número
+não sai (`rede_pedido_json` manda `conversa` sem WhatsApp) e o jogo vai ao
+site mesmo sem WhatsApp (`grupo_atende_no_site`). Uma conversa por pedido
+'contato' em `mensagens_do_pedido` (sem grant; só `rede_conversa`, que marca
+lidas, `rede_mandar_mensagem`, 30 por hora, e `rede_conversas_do_jogo`). Tela
+única `/conversa/:pedido` (`ConversaPage`) para os dois lados; o banco decide
+o lado pela conta; lê a cada 8 s. A inscrição com conversa já abre a conversa;
+a página do jogo tem "Conversar" com as não lidas, Meus jogos o selo "Nova
+mensagem" (`rede_jogo_json.porConversa` ajusta os textos). O organizador vê no
+cartão só quem escreveu (o app segue sem a lista de inscritos). Mensagem do
+atleta avisa no celular dos administradores (`/#/pedido/<jogo>?g=…&conversa=`).
+Inscrição cancelada ou jogo de antes de ontem: só leitura. Sem a 090, o
+cartão não mostra a escolha e tudo segue pelo WhatsApp.
 
 ### Jornada do administrador de vôlei (11/12/2026)
 

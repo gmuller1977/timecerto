@@ -21,6 +21,8 @@ interface PedidoBanco {
   motivo: string | null;
   criadoEm: string;
   naoVaiEm?: string | null;
+  /** 090: conversa pelo site */
+  naoLidas?: number;
   pix?: Pedido['pix'];
   /** 086: só na inscrição do Grátis */
   organizador?: Pedido['organizador'];
@@ -28,7 +30,13 @@ interface PedidoBanco {
 }
 
 function paraPedido(p: PedidoBanco): Pedido {
-  const base = { id: p.id, criadoEm: p.criadoEm, valorCents: p.valorCents, motivo: p.motivo ?? undefined };
+  const base = {
+    id: p.id,
+    criadoEm: p.criadoEm,
+    valorCents: p.valorCents,
+    motivo: p.motivo ?? undefined,
+    naoLidas: p.naoLidas ?? 0,
+  };
   switch (p.situacao) {
     case 'aprovacao':
       return { ...base, situacao: 'aguardando' };

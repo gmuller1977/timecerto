@@ -90,6 +90,11 @@ export function MeusJogosPage() {
                 <span className="block font-bold text-ink-50">{j.titulo}</span>
                 <span className="block text-sm text-ink-400">{j.local}</span>
                 <SeloDoPedido pedido={pedidos[j.id]} className="mt-2" />
+                {(pedidos[j.id]?.naoLidas ?? 0) > 0 && (
+                  <span className="ml-2 mt-2 inline-block rounded-md bg-brand-500 px-2 py-1 text-xs font-semibold text-white">
+                    Nova mensagem
+                  </span>
+                )}
               </Link>
             ))}
           </div>

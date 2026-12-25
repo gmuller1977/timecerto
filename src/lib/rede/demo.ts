@@ -63,6 +63,8 @@ export interface JogoAberto {
    * WhatsApp do organizador e os dois combinam a vaga e o pagamento.
    */
   soContato?: boolean;
+  /** 090: no Grátis, o organizador conversa pelo site em vez do WhatsApp */
+  porConversa?: boolean;
   /** 080: jogo avulso: o valor vale para todos, mensalista também */
   avulso?: boolean;
   /** 081: lista aberta sem vagas: o site mostra "Vagas abertas" */
@@ -373,7 +375,9 @@ export interface Pedido {
   /** 073: avisou que não vai depois de pagar (o valor fica com o organizador) */
   naoVai?: boolean;
   /** 086: o contato do organizador, só para quem se inscreveu (Grátis) */
-  organizador?: { nome: string; whatsapp: string | null };
+  organizador?: { nome: string; whatsapp: string | null; conversa?: boolean };
+  /** 090: mensagens do organizador ainda não lidas (conversa pelo site) */
+  naoLidas?: number;
 }
 
 export interface Avaliacao {
