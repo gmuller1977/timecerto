@@ -28,6 +28,7 @@ export function AberturaPage() {
   const [semResposta, setSemResposta] = useState(false);
   // Sem conta não há a quem perguntar
   const [comSessao] = useState(hasSavedSession);
+  const [comGrupos, setComGrupos] = useState(false);
   const ativo = lerGrupoAtivo();
 
   useEffect(() => {
@@ -42,7 +43,8 @@ export function AberturaPage() {
           // Troca o conteúdo do aparelho pelo do grupo e define o tipo: a tela
           // redesenha com o modo novo e segue para o início dele
           await ativarGrupo({ id: g.id, mode: g.mode, name: g.name });
-        } else setSemResposta(true);
+        } else if (grupos.length > 1) setComGrupos(true);
+        else setSemResposta(true);
       })
       .catch(() => vivo && setSemResposta(true));
     return () => {
@@ -51,9 +53,9 @@ export function AberturaPage() {
   }, [hydrated, ativo, mode, comSessao]);
 
   if (!hydrated) return null;
-  // Desde 22/12/2026 (pedido do Guilherme) o Início do app é o site; a lista
-  // de grupos fica no "Meus grupos" de lá
-  if (ativo || mode) return <Navigate to="/buscar" replace />;
+  // Assinante (tem grupo) abre em Meus grupos (Guilherme, 25/12/2026); quem
+  // não tem grupo, na página inicial do site
+  if (ativo || mode || comGrupos) return <Navigate to="/meus-grupos" replace />;
   if (!comSessao || semResposta) return <Navigate to="/buscar" replace />;
   return null;
 }

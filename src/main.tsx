@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 import { recarregarUmaVez } from '@/components/ui/ProtecaoDeTela';
+import { hasSavedSession } from '@/lib/sessao';
+import { lerGrupoAtivo, lerGruposGuardados } from '@/lib/grupoAtivo';
 
 // Título da aba aqui, e não no index.html: sem ele no HTML, o WhatsApp não
 // monta o cartão de prévia nos links da lista (pedido do Guilherme, 20/12/2026)
@@ -40,7 +42,11 @@ window.addEventListener('vite:preloadError', (e) => {
  * mesmo dia: "no app, o início deve mostrar o site"); os grupos ficam no
  * "Meus grupos" do topo.
  */
-if (!window.location.hash) window.location.replace('#/buscar');
+// Desde 25/12/2026 o app instalado de quem é assinante (tem grupo) abre em
+// Meus grupos (Guilherme: "para assinatura, o início volta a ser grupos")
+const instalado = window.matchMedia?.('(display-mode: standalone)').matches;
+const assinante = hasSavedSession() && (Boolean(lerGrupoAtivo()) || lerGruposGuardados().length > 0);
+if (!window.location.hash) window.location.replace(instalado && assinante ? '#/meus-grupos' : '#/buscar');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -37,7 +37,12 @@ type Aba = {
  * página inicial do site (/buscar); o "Meus grupos" do topo de lá leva à lista
  * de grupos (/modo), que continua acendendo esta aba.
  */
-const INICIO_ABA: Aba = { id: 'inicio', label: 'Início', icon: House, root: '/buscar', prefixes: ['/modo'] };
+/*
+ * Desde 25/12/2026 (Guilherme: "para assinatura, o início volta a ser grupos")
+ * a aba abre Meus grupos do site (/meus-grupos): a barra só aparece dentro de
+ * um grupo, então quem a vê é assinante.
+ */
+const INICIO_ABA: Aba = { id: 'inicio', label: 'Início', icon: House, root: '/meus-grupos', prefixes: ['/modo', '/meus-grupos'] };
 
 const AGENDA_AMADOR: Aba = {
   id: 'jogo',
