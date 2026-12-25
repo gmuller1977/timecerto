@@ -58,7 +58,7 @@ export function FaixaDemo() {
   );
 }
 
-/** Topo das páginas públicas: logo, "Meus grupos" ou "Agendar", e entrar/meus jogos */
+/** Topo das páginas públicas: logo, "Meus grupos" (só com grupo) e entrar/meus jogos */
 /** Uma leitura da nuvem por abertura do site basta para o topo */
 let resumoPedido = false;
 
@@ -74,7 +74,7 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
     import('@/lib/rede/agendaNuvem').then((m) => m.lerMinhaAgenda()).catch(() => {});
   }, [comSessao]);
   // "Meus grupos" só para quem faz parte de um grupo (administra ou é atleta);
-  // sem grupo, "Agendar" (Guilherme, 25/12/2026). A resposta da nuvem vale;
+  // sem grupo, nada (o "Criar jogo" fica em Meus jogos). A resposta da nuvem vale;
   // antes dela (ou sem a 091), a lista de grupos que o app guardou
   const temGrupo =
     comSessao && (resumo ? resumo.grupos > 0 : Boolean(lerGrupoAtivo()) || lerGruposGuardados().length > 0);
@@ -100,17 +100,11 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {/* Sem conta, só "Entrar" (Guilherme, 25/12/2026) */}
-          {!conta ? null : temGrupo ? (
+          {/* Sem conta, só "Entrar"; sem grupo, nada além da bolinha: o
+              "Criar jogo" fica em Meus jogos (Guilherme, 25/12/2026) */}
+          {conta && temGrupo && (
             <Link to="/meus-grupos" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
               Meus grupos
-            </Link>
-          ) : (
-            <Link
-              to={resumo?.agenda ? '/minha-agenda' : '/publicar'}
-              className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950"
-            >
-              Agendar
             </Link>
           )}
           {conta ? (
