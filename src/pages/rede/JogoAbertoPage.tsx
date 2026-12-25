@@ -26,6 +26,7 @@ import {
 import { Button } from '@/components/ui/Button';
 
 const InscritosDoJogo = lazy(() => import('@/components/rede/InscritosDoJogo'));
+const GerenciarJogoDaAgenda = lazy(() => import('@/components/rede/GerenciarJogoDaAgenda'));
 import { cn, initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
 import { mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
@@ -489,6 +490,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         {souOrganizador === 'agenda' && isCloudAvailable && (
           <Suspense fallback={null}>
             <InscritosDoJogo jogoId={jogo.id} />
+            {!jaFoi && <GerenciarJogoDaAgenda jogoId={jogo.id} />}
           </Suspense>
         )}
         {/* Quem vai. No Grátis (086) não há lista no app: só o nível da turma */}
