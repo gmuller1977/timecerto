@@ -44,7 +44,6 @@ export function MeusJogosPage() {
   });
   const proximos = meus.filter((j) => !passou(j)).sort((a, b) => a.quando.localeCompare(b.quando));
   const feitos = meus.filter((j) => passou(j) && situacaoAtual(pedidos[j.id]) === 'confirmada');
-  const avaliacoesRecebidas = notasDoGrupo.voce && !isCloudAvailable ? 1 : 0;
 
   return (
     <Pagina>
@@ -70,15 +69,13 @@ export function MeusJogosPage() {
               </p>
             </div>
           </div>
+          {/* Sem avaliação na conta (Guilherme, 25/12/2026): jogos, vitórias e
+              derrotas. Vitória e derrota chegam com o placar ao finalizar */}
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <Numero valor={String(feitos.length)} rotulo="jogos feitos" />
-            <Numero valor={feitos.length > 0 ? '100%' : '—'} rotulo="presença" />
-            <Numero valor={avaliacoesRecebidas >= 3 ? '4,9' : '—'} rotulo="sua nota" />
+            <Numero valor={String(feitos.length)} rotulo="jogos" />
+            <Numero valor="—" rotulo="vitórias" />
+            <Numero valor="—" rotulo="derrotas" />
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-ink-400">
-            Sua nota aparece depois de 3 avaliações ({avaliacoesRecebidas} de 3). Só os organizadores veem, quando você pede
-            vaga. Presença alta e nota boa fazem você entrar direto nos jogos mais disputados.
-          </p>
         </section>
 
         {/* Tela central da conta (Guilherme, 25/12/2026): buscar, jogos
@@ -135,7 +132,7 @@ export function MeusJogosPage() {
                   <span className="block font-bold text-ink-50">{j.titulo}</span>
                   {j.placar && <span className="block text-sm text-ink-300">{j.placar}</span>}
                 </Link>
-                {!minha ? (
+                {isCloudAvailable ? null : !minha ? (
                   <Button className="mt-3 w-full" onClick={() => navigate(`/j/${j.id}/avaliar`)}>
                     <Star size={16} /> Avaliar este jogo
                   </Button>
