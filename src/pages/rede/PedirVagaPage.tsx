@@ -102,7 +102,10 @@ export function PedirVagaPage() {
               <MapPin size={18} className="mt-0.5 shrink-0 text-ink-500" /> {jogo.local}
             </li>
             <li className="flex gap-2">
-              <Wallet size={18} className="mt-0.5 shrink-0 text-ink-500" /> {reais(jogo.valorCents)} por Pix ao organizador
+              <Wallet size={18} className="mt-0.5 shrink-0 text-ink-500" />{' '}
+              {jogo.pagamentoPorFora
+                ? `${jogo.valorCents > 0 ? `${reais(jogo.valorCents)}, ` : ''}pagamento combinado com o organizador`
+                : `${reais(jogo.valorCents)} por Pix ao organizador`}
             </li>
           </ul>
         </section>
@@ -110,7 +113,14 @@ export function PedirVagaPage() {
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <p className="font-semibold text-ink-50">Como funciona</p>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-300">
-            {faseEspera ? (
+            {jogo.pagamentoPorFora ? (
+              // Grupo no plano Grátis (086): o organizador aprova e combina o pagamento
+              <>
+                <li>O organizador vê seu perfil e aprova o pedido.</li>
+                <li>Aprovado, você já está na lista do jogo.</li>
+                <li>O pagamento é combinado direto com ele: nada é pago pelo site.</li>
+              </>
+            ) : faseEspera ? (
               <>
                 <li>Até {quandoCurto(jogo.convidadosEntramEm!)} a lista é só dos mensalistas. Você entra na lista de espera, sem pagar agora.</li>
                 <li>

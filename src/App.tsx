@@ -28,6 +28,7 @@ import { ProAvaliarAtletaPage } from "@/pages/ProAvaliarAtletaPage";
 import { CampeonatoPage } from "@/pages/CampeonatoPage";
 import { NovoAtletaPage } from "@/pages/NovoAtletaPage";
 import { DrawPage } from "@/pages/DrawPage";
+import { SoComPlano } from "@/components/cloud/SoComPlano";
 import { ResultPage } from "@/pages/ResultPage";
 import { ScoreboardPage } from "@/pages/ScoreboardPage";
 import { QuickMatchPage } from "@/pages/QuickMatchPage";
@@ -266,7 +267,7 @@ export default function App() {
                 element={<CampeonatoPage />}
               />
               {/* Foco total: sem barra de abas */}
-              <Route path="/sortear" element={<DrawPage />} />
+              <Route path="/sortear" element={<SoComPlano titulo="Sorteio dos times"><DrawPage /></SoComPlano>} />
               <Route path="/placar" element={<ScoreboardPage />} />
               {/* Modo amador, com a barra de abas (docs/telas-amador.md). A aba de
                 cada rota está em components/ui/TabBar.tsx */}
@@ -294,7 +295,7 @@ export default function App() {
                 <Route path="/convites" element={<InvitePage />} />
                 <Route path="/jogo/:id" element={<JogoPage />} />
                 <Route path="/resultado" element={<ResultPage />} />
-                <Route path="/partida" element={<QuickMatchPage />} />
+                <Route path="/partida" element={<SoComPlano titulo="Partida rápida"><QuickMatchPage /></SoComPlano>} />
                 <Route path="/partida/:id" element={<MatchSummaryPage />} />
                 {/* Partida marcada pelo link (041): todos os admins acompanham */}
                 <Route path="/ao-vivo/:id" element={<AoVivoPage />} />

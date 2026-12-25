@@ -281,9 +281,12 @@ function seloDoPlano(p: PlanoDoGrupo): { texto: string; classe: string } {
     case 'vip':
       return { texto: `Plano ativo até ${data(s.ate)}`, classe: (s.dias ?? 0) <= 5 ? alerta : ok };
     case 'carencia':
-      return { texto: `Venceu: trava em ${dias(s.dias)}`, classe: alerta };
+      return { texto: s.edita && !p.pro ? `Venceu: Grátis em ${dias(s.dias)}` : `Venceu: trava em ${dias(s.dias)}`, classe: alerta };
     default:
-      return { texto: 'Plano vencido: só consulta', classe: 'bg-red-500/10 text-red-300' };
+      // Pelada sem plano: Grátis de agendamento (086). Time profissional: só consulta
+      return s.edita
+        ? { texto: 'Grátis', classe: 'bg-ink-800 text-ink-300' }
+        : { texto: 'Plano vencido: só consulta', classe: 'bg-red-500/10 text-red-300' };
   }
 }
 

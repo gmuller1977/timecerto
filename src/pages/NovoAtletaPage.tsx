@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
 import { avisoDeLimite } from '@/lib/plano';
-import { usePremium } from '@/store/usePlano';
+import { useEdita } from '@/store/usePlano';
 import { StarRating } from '@/components/ui/StarRating';
 import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store/useAppStore';
@@ -33,7 +33,7 @@ export function NovoAtletaPage() {
   const sport = useAppStore((s) => s.sport);
   const allPlayers = useAppStore((s) => s.players);
   const addPlayer = useAppStore((s) => s.addPlayer);
-  const premium = usePremium();
+  const premium = useEdita();
   const mensalistasAtuais = allPlayers.filter((p) => !p.pending && p.kind !== 'convidado').length;
 
   const [name, setName] = useState('');

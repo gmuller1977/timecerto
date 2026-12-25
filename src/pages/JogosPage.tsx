@@ -26,7 +26,8 @@ import { SPORTS, esportesParaEscolher, soBusca } from '@/lib/sports';
 import { vagasDoJogo } from '@/lib/vagas';
 import { VagasDoJogo } from '@/components/jogo/VagasDoJogo';
 import { cn } from '@/lib/utils';
-import { usePlano, usePremium } from '@/store/usePlano';
+import { usePlano, useEdita, useGratis } from '@/store/usePlano';
+import { AvisoDoGratis } from '@/components/cloud/AvisoDoGratis';
 import type { Jogo, Player, SportConfig, SportId } from '@/types';
 import { nomeDoLocal } from '@/lib/mapa';
 
@@ -92,9 +93,10 @@ export function JogosPage() {
   const matchCount = useMatchStore((s) => s.matches.filter((m) => m.mode !== 'profissional').length);
   const [criando, setCriando] = useState(false);
   // Time profissional sem VIP (migração 037): só consulta — não cria jogo
-  const premium = usePremium();
-  // Sem o Grátis (048): plano vencido deixa os dois tipos só para consulta
-  const soConsulta = !premium;
+  const edita = useEdita();
+  // Time profissional vencido: só consulta. A pelada vencida cai no Grátis (086)
+  const soConsulta = !edita;
+  const gratis = useGratis();
   const situacao = usePlano((s) => s.situacao);
   const [verAnteriores, setVerAnteriores] = useState(false);
   const [filtros, setFiltrosState] = useState(filtrosGuardados);
@@ -221,7 +223,8 @@ export function JogosPage() {
           {/* No time não há partida direta: o jogo é escalado */}
           {/* Partida rápida embaixo, menor: lado a lado com o principal estourava os 390 px */}
           {/* Raquete (25/12/2026): sem placar, então sem partida rápida */}
-          {!pro && !soBusca(sportDoGrupo) && (
+          {/* Grátis (086): placar é do plano Amador */}
+          {!pro && !soBusca(sportDoGrupo) && !gratis && (
             <button
               onClick={() => navigate('/partida')}
               className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-medium text-ink-300 active:bg-ink-900"
@@ -243,10 +246,14 @@ export function JogosPage() {
       {situacao?.tipo === 'carencia' && (
         <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-100">
           O plano venceu. Tudo continua liberado por mais{' '}
-          {situacao.dias === 1 ? '1 dia' : `${situacao.dias} dias`}; depois o {pro ? 'time' : 'grupo'} fica só para
-          consulta. Pague no Menu ☰ › Assinatura.
+          {situacao.dias === 1 ? '1 dia' : `${situacao.dias} dias`};{' '}
+          {pro
+            ? 'depois o time fica só para consulta.'
+            : 'depois o grupo passa para o Grátis: jogos, lista e site continuam, mas sorteio, placar e financeiro param.'}{' '}
+          Pague no Menu ☰ › Assinatura.
         </p>
       )}
+      {gratis && <AvisoDoGratis />}
 
       {!pro && semGrupo && (
         <CriarGrupoAviso motivo="Comece criando o grupo da turma: com ele você tem o link do WhatsApp para a lista, o financeiro e mais administradores." />

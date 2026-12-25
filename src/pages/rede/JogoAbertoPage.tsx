@@ -217,7 +217,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         <Button size="lg" className="w-full" onClick={pedir}>
           {faseEspera
             ? 'Entrar na lista de espera'
-            : l > 0 ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'} · ${reais(jogo.valorCents)}` : 'Entrar na fila de espera'}
+            : l > 0
+              ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'}${jogo.pagamentoPorFora ? '' : ` · ${reais(jogo.valorCents)}`}`
+              : 'Entrar na fila de espera'}
         </Button>
       </>
     );
@@ -238,7 +240,10 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         <div className="min-w-0 flex-1">
           <SeloDoPedido pedido={pedido} />
           <p className="mt-1 text-xs text-ink-400">
-            {s === 'aguardando' && 'O organizador aprova e você recebe o Pix para pagar.'}
+            {s === 'aguardando' &&
+              (jogo.pagamentoPorFora
+                ? 'O organizador aprova e você entra na lista. O pagamento é combinado com ele.'
+                : 'O organizador aprova e você recebe o Pix para pagar.')}
             {s === 'conferencia' && 'O organizador está conferindo seu Pix.'}
             {s === 'confirmada' &&
               (isCloudAvailable
@@ -353,6 +358,17 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
                 Mensalista: sem cobrança pelo site
                 <span className="block text-[13px] text-ink-400">
                   {reais(jogo.valorCents)} é o valor para convidados. A sua mensalidade segue com o organizador.
+                </span>
+              </>
+            ) : jogo.pagamentoPorFora ? (
+              // Grupo no plano Grátis (086): sem Pix pelo site
+              <>
+                {jogo.valorCents > 0 ? reais(jogo.valorCents) : 'Valor'}{' '}
+                <span className="text-ink-400">
+                  {jogo.valorCents > 0 ? (jogo.avulso ? 'por pessoa' : 'para convidados') : 'a combinar'}
+                </span>
+                <span className="block text-[13px] text-ink-400">
+                  O pagamento é combinado direto com o organizador. Nada é pago pelo site.
                 </span>
               </>
             ) : (

@@ -58,6 +58,8 @@ export interface JogoAberto {
   convidadosEntramEm?: string | null;
   /** 075: lista fechada: quem chega entra na espera */
   listaFechada?: boolean;
+  /** 086: grupo no plano Grátis: sem Pix pelo site, o pagamento é combinado com o organizador */
+  pagamentoPorFora?: boolean;
   /** 080: jogo avulso: o valor vale para todos, mensalista também */
   avulso?: boolean;
   /** 081: lista aberta sem vagas: o site mostra "Vagas abertas" */

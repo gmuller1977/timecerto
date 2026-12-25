@@ -6,6 +6,7 @@ import { nomeDoNivel } from '@/lib/nivel';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/useAppStore';
+import { useGratis } from '@/store/usePlano';
 import { nomeDeExibicao } from '@/lib/nome';
 import type { Jogo } from '@/types';
 import { SeloDaNota } from '@/components/jogo/NotaDoConvidado';
@@ -74,6 +75,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
   const [escolhendo, setEscolhendo] = useState<string | null>(null);
   const [escolhido, setEscolhido] = useState('');
   const elenco = useAppStore((s) => s.players);
+  const gratis = useGratis();
 
   const ler = useCallback(async () => {
     if (!supabase || !id) return;
@@ -125,7 +127,8 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
     setEscolhendo(null);
     setEscolhido('');
     await ler();
-    if (fn === 'rede_confirmar' || fn === 'rede_ligar_cadastro') sincronizar();
+    // No Grátis (086) aprovar já põe na lista
+    if (fn === 'rede_confirmar' || fn === 'rede_ligar_cadastro' || (gratis && fn === 'rede_aprovar')) sincronizar();
   }
 
   function falar(p: PedidoDoJogo) {
@@ -146,8 +149,9 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
         )}
       </div>
       <p className="mt-1 text-xs leading-relaxed text-ink-400">
-        Quem vem pela busca paga antes, pelo Pix do grupo. Confirmado, entra na lista como convidado e o Pix aparece no
-        Financeiro.
+        {gratis
+          ? 'Plano Grátis: aprovado, entra direto na lista como convidado. O pagamento você combina com a pessoa por fora (o Pix com comprovante pelo site é do plano Amador).'
+          : 'Quem vem pela busca paga antes, pelo Pix do grupo. Confirmado, entra na lista como convidado e o Pix aparece no Financeiro.'}
       </p>
       {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
       <ul className="mt-3 flex flex-col gap-2">
@@ -186,7 +190,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                             : 'text-amber-200',
                     )}
                   >
-                    {p.situacao === 'aprovacao' && 'Pediu a vaga · aprovar?'}
+                    {p.situacao === 'aprovacao' && (gratis ? 'Pediu a vaga · aprovar põe na lista' : 'Pediu a vaga · aprovar?')}
                     {p.situacao === 'espera' && 'Na lista de espera · recebe o Pix quando os convidados entrarem'}
                     {p.situacao === 'pagar' && `Aprovado · pagando ${reais(p.valorCents)} até ${hora(p.pagarAte!)}`}
                     {p.situacao === 'conferir' &&

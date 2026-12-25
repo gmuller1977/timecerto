@@ -59,7 +59,8 @@ import {
 import { useAppStore } from '@/store/useAppStore';
 import { chaveDoCampeonato, useJogo, useJogoStore, useProximoJogo } from '@/store/useJogoStore';
 import { useMatchStore } from '@/store/useMatchStore';
-import { usePremium } from '@/store/usePlano';
+import { useEdita, useGratis } from '@/store/usePlano';
+import { SoNoAmador } from '@/components/cloud/AvisoDoGratis';
 import { useHydrated } from '@/store/useHydrated';
 import { nomeDeExibicao } from '@/lib/nome';
 import { vagasDoJogo, joga, type Situacao } from '@/lib/vagas';
@@ -194,8 +195,10 @@ function Pagina({
   const grupoAtivo = useGrupoAtivo();
   const [editando, setEditando] = useState(false);
   // Time profissional sem VIP (migração 037): só consulta — não escala
-  const premium = usePremium();
-  const soConsulta = !premium;
+  const edita = useEdita();
+  const soConsulta = !edita;
+  // Pelada no Grátis (086): agenda e lista, sem sorteio nem placar
+  const gratis = useGratis() && !pro;
   const [diarias, setDiarias] = useState(false);
   // Fim do dia (05/10/2026): depois de lançar, cobrar as diárias deste dia
   const [cobrando, setCobrando] = useState(false);
@@ -388,8 +391,9 @@ function Pagina({
    */
   // No profissional também, desde 13/12/2026 (pedido do Guilherme), sem sorteio
   const passoAPasso = jogo.status === 'aberto';
-  // Raquete (25/12/2026): o jogo só junta gente, sem sorteio nem placar
-  const raquete = soBusca(jogo.sport);
+  // Raquete (25/12/2026): o jogo só junta gente, sem sorteio nem placar.
+  // A pelada no Grátis (086) segue o mesmo caminho: sorteio e placar são do Amador
+  const raquete = soBusca(jogo.sport) || gratis;
   // A página de uma etapa (só no passo a passo; encerrado volta às abas)
   const etapa =
     passoAPasso && !(pro && (etapaPedida === 'sorteio' || ((etapaPedida === 'finalizar' || etapaPedida === 'confirmacoes') && !convocacaoDoPro)))
@@ -576,8 +580,9 @@ function Pagina({
    * não deixa desfazer `promovido_em` (salvar_jogos faz coalesce) e o seletor
    * precisa poder religar.
    */
+  // Grátis (086): a espera com data para os convidados é do plano Amador
   const mostraSeletorDeEspera =
-    !pro && jogo.status === 'aberto' && !jogo.listaFechada && inicioDo(jogo) > Date.now();
+    !pro && !gratis && jogo.status === 'aberto' && !jogo.listaFechada && inicioDo(jogo) > Date.now();
   const esperaLigada = fase.tipo === 'mensalistas';
   function trocarEspera() {
     if (esperaLigada) {
@@ -1024,7 +1029,7 @@ function Pagina({
       <div className="no-scrollbar mt-4 flex gap-1.5 overflow-x-auto" role="tablist">
         {/* Profissional: o técnico escala, não há sorteio nem aba de times */}
         {/* Estatística e scout só no profissional (Guilherme, 25/12/2026: "as ferramentas avançadas somente para o profissional") */}
-        {ABAS.filter((a) => (!pro || a.id !== 'times') && (pro || a.id !== 'estatistica') && (!raquete || a.id === 'confirmados')).map((a) => (
+        {ABAS.filter((a) => (!pro || a.id !== 'times') && (pro || a.id !== 'estatistica') && (!soBusca(jogo.sport) || a.id === 'confirmados')).map((a) => (
           <button
             key={a.id}
             role="tab"
@@ -3387,6 +3392,8 @@ function PassoAPasso({
   const s = jogo.sorteio;
   const comTimes = Boolean(s && s.teams.length >= 2);
   const jogando = Boolean(liveDoJogo);
+  // Pelada no Grátis (086): Convite › Confirmação › Finalizar, como a raquete
+  const gratis = useGratis() && !pro;
   // Partida no placar que é de OUTRO jogo (ou partida rápida): escalar fica
   // travado, e antes o toque em "Escalar" não fazia nada (Guilherme, 13/12/2026)
   const liveQualquer = useMatchStore((st) => st.live);
@@ -4303,8 +4310,9 @@ function PassoAPasso({
   // A própria página é a confirmação: sem a janela do navegador em cima (mapa de fluxos, 15/12/2026)
   if (etapa === 'encerrar') {
     // Amador: finalizar o jogo só depois de uma partida finalizada (20/12/2026)
-    // Raquete (25/12/2026): não há partida, finaliza direto
-    const raquete = soBusca(jogo.sport);
+    // Raquete (25/12/2026): não há partida, finaliza direto. Grátis (086) também,
+    // e sem cobrar: o Financeiro é do plano Amador
+    const raquete = soBusca(jogo.sport) || gratis;
     const semPartida = !pro && !raquete && !partidas.length;
     const travado = jogando || semPartida;
     return (
@@ -4313,7 +4321,7 @@ function PassoAPasso({
           {pro
             ? 'Encerrar tira o jogo dos links e guarda as partidas em Anteriores.'
             : raquete
-            ? jogo.cobraDiaria === false
+            ? jogo.cobraDiaria === false || gratis
               ? 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores.'
               : jogo.avulso
                 ? 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores. Escolha se cobra o valor avulso de todos os confirmados.'
@@ -4326,7 +4334,7 @@ function PassoAPasso({
           {jogando && (pro ? ' Há uma partida em andamento: encerre a partida antes.' : ' Há uma partida em andamento: finalize o placar antes.')}
           {semPartida && !jogando && ' Libera depois que a primeira partida for finalizada em Partida.'}
         </p>
-        {jogo.cobraDiaria === false ? (
+        {jogo.cobraDiaria === false || gratis ? (
           <Button className="w-full" size="lg" disabled={travado} onClick={() => onEncerrar(false, true)}>
             <Flag size={17} />
             {pro ? 'Encerrar o jogo' : 'Finalizar o jogo'}
@@ -4479,7 +4487,7 @@ function PassoAPasso({
   // "Finalizar o jogo", dentro da Partida; o cartão Encerrar saiu.
   // Raquete (25/12/2026, "apenas para buscar jogadores"): Convite ›
   // Confirmação › Finalizar o jogo, sem sorteio, partida nem estatística.
-  if (soBusca(jogo.sport))
+  if (soBusca(jogo.sport) || gratis)
     return (
       <div className="mt-4 flex flex-col gap-2">
         <Etapa
@@ -4490,11 +4498,19 @@ function PassoAPasso({
           onAbrir={() => onAbrir('lista')}
         />
         <Etapa n={2} titulo="Confirmação" resumo={resumo1} estado="agora" onAbrir={() => onAbrir('confirmar')} />
+        {gratis && !soBusca(jogo.sport) && (
+          <SoNoAmador
+            titulo="Sorteio e placar"
+            texto="Sorteio equilibrado, times no WhatsApp e placar são do plano Amador. Seu grupo está no Grátis."
+          />
+        )}
         <Etapa
           n={3}
           titulo="Finalizar o jogo"
           resumo={
-            jogo.cobraDiaria === false
+            gratis
+              ? 'Depois do jogo: tira o jogo dos links e guarda a lista'
+              : jogo.cobraDiaria === false
               ? 'Depois do jogo: tira o jogo dos links e guarda a lista'
               : jogo.avulso
                 ? 'Depois do jogo: com ou sem cobrar o valor avulso de todos'

@@ -67,13 +67,19 @@ export const CARENCIA_DIAS = 5;
 
 export interface SituacaoDoPlano {
   /**
-   * `carencia`: venceu há menos de 5 dias, ainda liberado. `gratis` = VENCIDO:
-   * o plano Grátis acabou em 10/12/2026 (048); o nome ficou para não mexer em
-   * quem já lê o tipo. Sem plano, o grupo fica só para consulta.
+   * `carencia`: venceu há menos de 5 dias, ainda liberado. `gratis` = sem
+   * plano: na pelada é o Grátis de agendamento (086, 25/12/2026: jogos,
+   * links, confirmações e site; o resto é do Amador); no time profissional,
+   * só consulta, como desde a 048.
    */
   tipo: 'cortesia' | 'vip' | 'teste_vip' | 'pago' | 'teste' | 'carencia' | 'gratis';
   /** Tudo liberado (inclui a carência) */
   premium: boolean;
+  /**
+   * Pode editar (086): com o plano, sempre; vencido, a pelada cai no Grátis
+   * de agendamento e continua editando. Só o time profissional trava.
+   */
+  edita: boolean;
   /** Até quando vale (pago ou teste); na carência, quando trava */
   ate: string | null;
   /** Dias que faltam, arredondados para cima (pago, teste ou carência) */
@@ -84,19 +90,19 @@ export interface SituacaoDoPlano {
 
 export function situacaoDoPlano(p: PlanoDoGrupo, agora = new Date()): SituacaoDoPlano {
   const faltam = (iso: string) => Math.ceil((new Date(iso).getTime() - agora.getTime()) / 86_400_000);
-  if (p.cortesia) return { tipo: 'cortesia', premium: true, ate: null, dias: null };
+  if (p.cortesia) return { tipo: 'cortesia', premium: true, edita: true, ate: null, dias: null };
   if (p.vipAte && new Date(p.vipAte) > agora)
-    return { tipo: 'vip', premium: true, ate: p.vipAte, dias: faltam(p.vipAte) };
+    return { tipo: 'vip', premium: true, edita: true, ate: p.vipAte, dias: faltam(p.vipAte) };
   // Time profissional: só o Profissional libera — o Amador e o teste dele não contam
   const datas = (p.pro ? [p.vipAte, p.vipTesteAte] : [p.vipAte, p.pagoAte, p.testeAte]).filter(Boolean) as string[];
   if (p.pro) {
     if (p.vipTesteAte && new Date(p.vipTesteAte) > agora)
-      return { tipo: 'teste_vip', premium: true, ate: p.vipTesteAte, dias: faltam(p.vipTesteAte) };
+      return { tipo: 'teste_vip', premium: true, edita: true, ate: p.vipTesteAte, dias: faltam(p.vipTesteAte) };
   } else {
     if (p.pagoAte && new Date(p.pagoAte) > agora)
-      return { tipo: 'pago', premium: true, ate: p.pagoAte, dias: faltam(p.pagoAte) };
+      return { tipo: 'pago', premium: true, edita: true, ate: p.pagoAte, dias: faltam(p.pagoAte) };
     if (p.testeAte && new Date(p.testeAte) > agora)
-      return { tipo: 'teste', premium: true, ate: p.testeAte, dias: faltam(p.testeAte) };
+      return { tipo: 'teste', premium: true, edita: true, ate: p.testeAte, dias: faltam(p.testeAte) };
   }
   // Venceu: a data mais recente decide a carência (a mesma conta de grupo_premium)
   const ultima = datas.sort().at(-1) ?? null;
@@ -105,21 +111,25 @@ export function situacaoDoPlano(p: PlanoDoGrupo, agora = new Date()): SituacaoDo
     if (trava > agora)
       return {
         tipo: 'carencia',
-        premium: true,
+        premium: true, edita: true,
         ate: trava.toISOString(),
         dias: faltam(trava.toISOString()),
         vencidoEm: ultima,
       };
   }
-  return { tipo: 'gratis', premium: false, ate: null, dias: null, vencidoEm: ultima };
+  return { tipo: 'gratis', premium: false, edita: !p.pro, ate: null, dias: null, vencidoEm: ultima };
 }
 
 /**
- * Pode entrar mais alguém? Sem o Grátis (048), não há mais limite de 20: com
- * o plano entra todo mundo; vencido, ninguém — o banco recusaria e a
- * sincronização travaria. Devolve o aviso, ou null.
+ * Pode entrar mais alguém? Não há limite de atletas (o de 20 da 021 saiu de
+ * vez na 086): quem edita cadastra à vontade; o time profissional vencido,
+ * ninguém — o banco recusaria e a sincronização travaria. Devolve o aviso,
+ * ou null.
  */
-export function avisoDeLimite(premium: boolean, _atuais?: number, novos = 1): string | null {
-  if (premium || novos <= 0) return null;
-  return 'O plano do grupo venceu e ele está só para consulta. Para voltar a editar, veja Ajustes › Plano.';
+export function avisoDeLimite(edita: boolean, _atuais?: number, novos = 1): string | null {
+  if (edita || novos <= 0) return null;
+  return 'O plano do time venceu e ele está só para consulta. Para voltar a editar, veja Menu › Assinatura.';
 }
+
+/** Mensagem dos recursos do plano Amador quando o grupo está no Grátis (086) */
+export const SO_NO_AMADOR = 'Este recurso é do plano Amador. O grupo está no Grátis: veja Menu ☰ › Assinatura.';

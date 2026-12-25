@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { CampoNascimento } from '@/components/ui/CampoNascimento'
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { avisoDeLimite } from '@/lib/plano';
-import { usePremium } from '@/store/usePlano';
+import { useEdita } from '@/store/usePlano';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, MessageCircle, Trash2, X } from 'lucide-react';
 import type { Player, PlayerKind, SkillLevel } from '@/types';
@@ -26,7 +26,7 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
   const navigate = useNavigate();
   const sport = useAppStore((s) => s.sport);
   const updatePlayer = useAppStore((s) => s.updatePlayer);
-  const premium = usePremium();
+  const premium = useEdita();
   const removePlayer = useAppStore((s) => s.removePlayer);
 
   const [name, setName] = useState(player.name);

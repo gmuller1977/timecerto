@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/store/useAuth';
 import { findActiveGroup, logoDoGrupo, salvarLogoDoGrupo, tirarLogoDoGrupo, type CloudGroup } from '@/lib/cloud';
 import { explain } from '@/components/cloud/partes';
+import { situacaoDoPlano } from '@/lib/plano';
 
 /** Lado máximo da logo guardada: a imagem da lista desenha em 96 px */
 const LADO = 512;
@@ -70,6 +71,7 @@ export function LogoDoGrupo() {
   }, [ready, session]);
 
   if (!ready || !session || !group) return null;
+  const semPlano = !situacaoDoPlano(group.plano).premium;
 
   async function enviar(arquivo: File) {
     if (!group) return;
@@ -137,8 +139,14 @@ export function LogoDoGrupo() {
         }}
       />
       {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
+      {/* Grátis (086): pôr ou trocar a logo é do plano Amador; tirar continua */}
+      {semPlano && (
+        <p className="mt-2 text-xs leading-relaxed text-ink-400">
+          A logo do grupo é do plano Amador. Seu grupo está no Grátis: veja Menu ☰ › Assinatura.
+        </p>
+      )}
       <div className="mt-3 flex gap-2">
-        <Button variant="secondary" className="flex-1" disabled={busy} onClick={() => entrada.current?.click()}>
+        <Button variant="secondary" className="flex-1" disabled={busy || semPlano} onClick={() => entrada.current?.click()}>
           {busy ? 'Enviando…' : logo ? 'Trocar logo' : 'Enviar logo'}
         </Button>
         {logo && (

@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils';
 import { explain } from '@/components/cloud/partes';
 import { SeloDaNota } from '@/components/jogo/NotaDoConvidado';
 import type { Jogo, Player } from '@/types';
+import { useGratis } from '@/store/usePlano';
+import { SoNoAmador } from '@/components/cloud/AvisoDoGratis';
 
 /**
  * Avaliar os convidados do jogo encerrado (migração 084, pedido do Guilherme
@@ -32,6 +34,7 @@ export function AvaliarConvidados({ jogo, players }: { jogo: Jogo; players: Play
   const [feitas, setFeitas] = useState<Record<string, AvaliacaoDoJogo> | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
+  const gratis = useGratis();
 
   useEffect(() => {
     if (!jogo.remoteId) return;
@@ -45,6 +48,16 @@ export function AvaliarConvidados({ jogo, players }: { jogo: Jogo; players: Play
   }, [jogo.remoteId]);
 
   if (!jogo.remoteId || convidados.length === 0) return null;
+  // Grátis (086): a nota do convidado é do plano Amador (o banco também recusa)
+  if (gratis)
+    return (
+      <div className="mt-4">
+        <SoNoAmador
+          titulo="Avaliar os convidados"
+          texto="A nota do convidado é do plano Amador. Seu grupo está no Grátis."
+        />
+      </div>
+    );
   const faltam = feitas ? convidados.filter((p) => !feitas[p.remoteId!]).length : null;
 
   return (

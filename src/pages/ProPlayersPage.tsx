@@ -6,7 +6,7 @@ import { comoPro } from '@/lib/pro';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Radio, Send, UserPlus } from 'lucide-react';
 import { avisoDeLimite } from '@/lib/plano';
-import { usePremium } from '@/store/usePlano';
+import { useEdita } from '@/store/usePlano';
 import { Button } from '@/components/ui/Button';
 import { useMatchStore } from '@/store/useMatchStore';
 import { AGE_GROUP_LABEL, NAIPE_LABEL, ageOn, bodyLine, linhaDePosicoes } from '@/lib/pro';
@@ -34,7 +34,7 @@ export function ProPlayersPage() {
   }, [cadastro, matches]);
   // Plano grátis: até 20 atletas no time (migração 022). O banco recusaria o
   // 21º e a sincronização do elenco travaria; a tela avisa antes
-  const premium = usePremium();
+  const premium = useEdita();
 
   // O pedido vira atleta do elenco. No grátis, o limite de 20 vale aqui também
   function aprovar(id: string) {

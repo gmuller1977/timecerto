@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Link2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
-import { usePremium } from '@/store/usePlano';
+import { useEdita } from '@/store/usePlano';
 import { avisoDeLimite } from '@/lib/plano';
 import { camposDoPro } from '@/lib/pro';
 import { Button } from '@/components/ui/Button';
@@ -20,7 +20,7 @@ export function ProNovoAtletaPage() {
   const time = useGrupoAtivo();
   const cadastro = useAppStore((s) => s.players);
   const addPlayerCompleto = useAppStore((s) => s.addPlayerCompleto);
-  const premium = usePremium();
+  const premium = useEdita();
   const noElenco = cadastro.filter((p) => !p.pending).length;
 
   // O link de cadastro do time (migração 027): o mesmo código da pelada

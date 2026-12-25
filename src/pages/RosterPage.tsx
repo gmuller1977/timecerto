@@ -3,7 +3,7 @@ import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { useNavigate } from 'react-router-dom';
 import { GrupoNoCabecalho } from '@/components/ui/TrocaDeGrupo';
 import { avisoDeLimite } from '@/lib/plano';
-import { usePremium } from '@/store/usePlano';
+import { useEdita } from '@/store/usePlano';
 import { ChevronRight, Search, UserPlus, X } from 'lucide-react';
 import { PlayerSheet } from '@/components/players/PlayerSheet';
 import { StarRating } from '@/components/ui/StarRating';
@@ -51,7 +51,7 @@ export function RosterPage() {
    */
   // Plano grátis: até 20 mensalistas (migração 021). O banco recusaria o
   // 21º, e a sincronização travaria; por isso a tela avisa antes
-  const premium = usePremium();
+  const premium = useEdita();
   const mensalistasAtuais = allPlayers.filter((p) => !p.pending && p.kind !== 'convidado').length;
   function approve(p: Player) {
     const aviso = p.kind === 'convidado' ? null : avisoDeLimite(premium, mensalistasAtuais);

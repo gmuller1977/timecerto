@@ -345,8 +345,8 @@ export function FinanceiroPage() {
         <div className="mb-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
           <p className="text-sm font-semibold text-amber-100">Financeiro só para consulta</p>
           <p className="mt-0.5 text-xs leading-relaxed text-amber-100/80">
-            O Financeiro é do plano pago. Tudo o que foi lançado continua aqui, mas para lançar de novo o grupo
-            precisa do plano — veja Menu ☰ › Assinatura.
+            O Financeiro é do plano Amador. Tudo o que foi lançado continua aqui, mas no plano Grátis não dá para
+            lançar nem cobrar — veja Menu ☰ › Assinatura.
           </p>
         </div>
       )}

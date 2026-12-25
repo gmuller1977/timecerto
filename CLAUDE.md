@@ -569,6 +569,37 @@ acima no que diz do grátis e do limite de 20 mensalistas.
   de e-mail, o WhatsApp de Ajustes (`groups.admin_whatsapp`) com botão, e o
   plano contratado com a situação ao lado (migração 051).
 
+### Plano Grátis de agendamento (migração 086, 25/12/2026)
+
+Pedido do Guilherme ("o agendamento pode ser gratuito para todos, mas as
+outras funções teriam que pagar"), divisão aprovada por ele. Substitui o
+"trava" da 048 **só na pelada**: grupo amador sem plano (depois do teste ou da
+carência) cai no **Grátis** e continua editando — jogos, atletas sem limite
+(o gatilho de 20 mensalistas da 021 saiu), links, confirmações com vagas e
+fila, publicar no site e aprovar pedidos. Ficam no Amador: Financeiro (021),
+bloqueio por atraso (no Grátis não vale), mais de um administrador (o
+organizador só edita com plano), sorteio, times no link e placar,
+"Lista de espera" com data (`promover_em`), Pix com comprovante no site,
+nota do convidado e logo. O time profissional vencido segue só consulta.
+
+- Banco: `grupo_liberado(gid)` (pelada sempre; pro só com plano) entra em
+  `can_manage_group`, `conferir_pendencia`, `guest_plano`, `rede_jogos`,
+  `rede_jogo` e `rede_pedir_vaga`. Gatilhos sem erro (para não quebrar a
+  sincronização): `events_do_plano` não guarda sorteio, times nem
+  `promover_em` novos; `matches_do_plano` não guarda partida nova. Com erro:
+  placar pelo link, nota do convidado, logo. `guest_group` sem diária
+  antecipada no Grátis.
+- Pedido de vaga no Grátis: entrada sempre com aprovação, valor 0 no pedido
+  (`pedidos_de_vaga_do_plano`), `rede_aprovar` põe direto na lista;
+  `rede_jogo_json` devolve `pagamentoPorFora` e o site diz "combinado com o
+  organizador".
+- App: `SituacaoDoPlano.edita`, `useEdita` (trava de edição) e `useGratis`
+  (pelada no Grátis). No Grátis o jogo segue o caminho da raquete (Convite ›
+  Confirmação › Finalizar sem cobrar) com o cartão travado "Sorteio e
+  placar" (`SoNoAmador`); `/sortear` e `/partida` mostram o aviso
+  (`SoComPlano`); aviso na Agenda (`AvisoDoGratis`); Assinatura com o cartão
+  Grátis. Página de vendas não mudou.
+
 ### Jornada do administrador de vôlei (11/12/2026)
 
 Correções pedidas pelo Guilherme depois de uma jornada completa como

@@ -9,7 +9,7 @@ import { useMatchStore } from '@/store/useMatchStore';
 import { nomeDeExibicao } from '@/lib/nome';
 import { chaveDoCampeonato, jogosDoCampeonato, useJogoStore } from '@/store/useJogoStore';
 import { useHydrated } from '@/store/useHydrated';
-import { usePremium } from '@/store/usePlano';
+import { useEdita } from '@/store/usePlano';
 import { Button } from '@/components/ui/Button';
 import { CampoData, CampoHorario } from '@/components/ui/Seletores';
 import { SeloStatus } from '@/components/jogo/SeloStatus';
@@ -103,7 +103,7 @@ function Conteudo({ c, jogos, voltar }: { c: Campeonato; jogos: Jogo[]; voltar: 
   const todos = useJogoStore((s) => s.campeonatos ?? []);
   const cadastro = useAppStore((s) => s.players);
   const live = useMatchStore((s) => s.live);
-  const premium = usePremium();
+  const premium = useEdita();
   const [editando, setEditando] = useState(false);
   const [convocando, setConvocando] = useState(false);
   const [novo, setNovo] = useState<null | { adversario: string; date: string; time: string; place: string }>(null);

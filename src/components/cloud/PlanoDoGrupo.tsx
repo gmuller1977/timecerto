@@ -63,7 +63,9 @@ export function PlanoDoGrupo() {
               ? 'Teste do Amador'
               : sit.tipo === 'carencia'
                 ? 'Plano vencido · carência'
-                : 'Plano vencido';
+                : sit.edita
+                  ? 'Grátis'
+                  : 'Plano vencido';
   const detalhe =
     sit.tipo === 'cortesia'
       ? 'Tudo liberado, sem prazo.'
@@ -72,10 +74,14 @@ export function PlanoDoGrupo() {
         : sit.tipo === 'teste_vip'
           ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. O teste é um só por conta e vale para todos os seus times. Depois, sem o Profissional, os times ficam só para consulta — nada se perde, só trava.`
           : sit.tipo === 'teste'
-            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem o pagamento, o grupo fica só para consulta — nada se perde, só trava.`
+            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem o pagamento, o grupo passa para o Grátis: jogos, lista pelo link e site continuam; sorteio, placar e financeiro param.`
             : sit.tipo === 'carencia'
-              ? `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o grupo fica só para consulta e a lista pelo link fecha. Pague abaixo para não travar.`
-              : `${sit.vencidoEm ? `Venceu em ${data(sit.vencidoEm)}. ` : ''}O grupo está só para consulta: ninguém edita e a lista pelo link está fechada. Nada se perdeu — pagou, volta tudo como estava.`;
+              ? pro
+                ? `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o time fica só para consulta e a lista pelo link fecha. Pague abaixo para não travar.`
+                : `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o grupo passa para o Grátis: jogos, lista pelo link e site continuam; sorteio, placar e financeiro param.`
+              : sit.edita
+                ? `${sit.vencidoEm ? `O plano venceu em ${data(sit.vencidoEm)}. ` : ''}Jogos, link do WhatsApp, confirmações e o site continuam liberados. Sorteio, placar, financeiro, mais administradores, nota do convidado e logo são do plano Amador. Nada se perdeu: pagou, volta tudo.`
+                : `${sit.vencidoEm ? `Venceu em ${data(sit.vencidoEm)}. ` : ''}O time está só para consulta: ninguém edita e a lista pelo link está fechada. Nada se perdeu — pagou, volta tudo como estava.`;
 
   const quem = pro ? 'atletas' : 'mensalistas';
   const hoje = pro ? atletasDoTime : mensalistas;
@@ -84,11 +90,19 @@ export function PlanoDoGrupo() {
    * tela mostrava só o plano em uso. O Grátis acabou em 10/12/2026 (048):
    * sobram os dois pagos.
    */
-  const pago = [
-    { t: 'Agenda, confirmação pelo link, lista de espera e sorteio', ok: true },
-    { t: 'Financeiro completo: mensalidades, diárias, Pix, cobranças e caixa', ok: true },
-    { t: 'Mais de um administrador', ok: true },
+  // Grátis de agendamento (086, 25/12/2026): a pelada sem plano não trava mais
+  const gratis = [
+    { t: 'Jogos ilimitados, link do WhatsApp e confirmações com vagas e fila', ok: true },
+    { t: 'Publicar o jogo no site e aprovar quem pede vaga (pagamento combinado por fora)', ok: true },
     { t: `${quem[0].toUpperCase()}${quem.slice(1)} sem limite (hoje: ${hoje})`, ok: true },
+    { t: 'Sorteio, placar, financeiro e mais administradores', ok: false },
+  ];
+  const pago = [
+    { t: 'Tudo do Grátis', ok: true },
+    { t: 'Financeiro completo: mensalidades, diárias, Pix, cobranças, bloqueio de quem deve e caixa', ok: true },
+    { t: 'Sorteio equilibrado, times no WhatsApp e placar', ok: true },
+    { t: 'Lista de espera com data para os convidados e Pix com comprovante pelo site', ok: true },
+    { t: 'Mais de um administrador, nota do convidado e logo do grupo', ok: true },
   ];
   // VIP (migração 037): tudo do Pago + o modo profissional
   const vip = [
@@ -98,12 +112,14 @@ export function PlanoDoGrupo() {
     { t: '30 dias de teste, uma vez por conta', ok: true },
   ];
   // Qual cartão é o "Seu plano": cortesia é tudo liberado, cai no de cima
-  const atual: 'nenhum' | 'pago' | 'vip' =
+  const atual: 'nenhum' | 'gratis' | 'pago' | 'vip' =
     sit.tipo === 'vip' || sit.tipo === 'teste_vip' || (sit.tipo === 'cortesia' && pro)
       ? 'vip'
       : sit.tipo === 'pago' || sit.tipo === 'teste' || sit.tipo === 'cortesia'
         ? 'pago'
-        : 'nenhum';
+        : sit.tipo === 'gratis' && sit.edita
+          ? 'gratis'
+          : 'nenhum';
 
   // O teste sempre aparece com a data — inclusive para quem já assinou ou é cortesia
   // No time profissional, o teste que importa é o do VIP (migração 037)
@@ -187,7 +203,9 @@ export function PlanoDoGrupo() {
 
       {!sit.premium && !souDono && (
         <p className="mt-2 text-xs leading-relaxed text-amber-200">
-          Quem paga é o dono do grupo. Até lá, o que você mudar fica só neste aparelho e não vai para o grupo.
+          {sit.edita
+            ? 'No Grátis só o dono administra o grupo (mais administradores é do plano Amador). Até o dono pagar, o que você mudar fica só neste aparelho.'
+            : 'Quem paga é o dono do grupo. Até lá, o que você mudar fica só neste aparelho e não vai para o grupo.'}
         </p>
       )}
 
@@ -200,6 +218,13 @@ export function PlanoDoGrupo() {
       {/* O que cada plano inclui */}
       <p className="mt-4 text-xs font-semibold text-ink-300">O que cada plano inclui</p>
       <div className="mt-2 flex flex-col gap-2">
+        {!pro &&
+          cartao({
+            nome: 'Grátis',
+            preco: 'Sem custo, para sempre',
+            lista: gratis,
+            atual: atual === 'gratis',
+          })}
         {cartao({
           nome: 'Amador',
           preco: `${formatBRL(PRECO_DO_PLANO_CENTS)} por mês, para todos os seus grupos amadores, sem limite de jogos`,

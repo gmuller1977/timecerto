@@ -28,3 +28,9 @@ export const usePlano = create<PlanoState>()((set) => ({
 
 /** Liberado? Enquanto não se sabe, sim: quem decide de verdade é o banco */
 export const usePremium = () => usePlano((s) => s.situacao?.premium ?? true);
+
+/** Pode editar? Na pelada sem plano, sim: é o Grátis de agendamento (086) */
+export const useEdita = () => usePlano((s) => s.situacao?.edita ?? true);
+
+/** Pelada no Grátis (086): agenda e lista liberadas, sorteio, placar e o resto travados */
+export const useGratis = () => usePlano((s) => Boolean(s.situacao && s.situacao.tipo === 'gratis' && s.situacao.edita));

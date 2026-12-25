@@ -3,7 +3,7 @@ import { CampoData, CampoDataHora, CampoHorario } from '@/components/ui/Seletore
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Trophy } from 'lucide-react';
-import { usePlano } from '@/store/usePlano';
+import { usePlano, useGratis } from '@/store/usePlano';
 import { promoverEmPadrao, usaPromocao, type PromocaoDoGrupo } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO, type TipoDeJogo } from '@/types';
 import { Button } from '@/components/ui/Button';
@@ -201,7 +201,10 @@ export function FormJogo({
     jogo ? Boolean(jogo.promoverEm) : usaPromocao(promoGrupo),
   );
   const [esperaTocada, setEsperaTocada] = useState(false);
-  const comPromocao = !pro && comEspera;
+  // Grátis (086): vagas e fila continuam; a data para os convidados entrarem
+  // depois dos mensalistas é do plano Amador (o banco também não guarda)
+  const gratis = useGratis() && !pro;
+  const comPromocao = !pro && comEspera && !gratis;
   const paraCampo = (iso: string) => {
     const d = new Date(iso);
     const p2 = (n: number) => String(n).padStart(2, '0');
@@ -543,7 +546,9 @@ export function FormJogo({
               className={`${input} mt-1`}
             />
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
-              {avulso
+              {gratis
+                ? 'Aparece no convite e no site. No plano Grátis o pagamento é combinado com você por fora; cobrar pelo app é do plano Amador.'
+                : avulso
                 ? 'Cobrado de todos os confirmados, mensalistas também, ao finalizar o jogo.'
                 : 'Cobrado só dos convidados. Mensalista não paga a mais.'}
             </span>
@@ -558,10 +563,17 @@ export function FormJogo({
               ]}
             />
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
-              {comEspera
+              {comEspera && gratis
+                ? 'Quem passa das vagas fica na fila, pela ordem de inscrição, e entra quando abre vaga. Mensalista confirmado sempre joga.'
+                : comEspera
                 ? 'Mensalista confirma primeiro; convidado entra na espera até a data abaixo.'
                 : 'Todos entram pela ordem de inscrição, sem limite de vagas.'}
             </span>
+            {comEspera && gratis && (
+              <span className="mt-1 block text-[12px] leading-snug text-ink-500">
+                Dar a vez aos mensalistas até uma data é do plano Amador.
+              </span>
+            )}
           </div>
         </>
       )}
@@ -618,7 +630,7 @@ export function FormJogo({
             {redeNaNuvem === undefined
               ? 'Conferindo se o jogo já está no site…'
               : naRede
-                ? 'O jogo aparece na busca do site. Quem vem de fora vê o dia, o local, o nível, o valor do jogo e só as iniciais de quem vai, e paga antes pelo seu Pix.'
+                ? `O jogo aparece na busca do site. Quem vem de fora vê o dia, o local, o nível, o valor do jogo e só as iniciais de quem vai, e ${gratis ? 'você aprova cada pedido e combina o pagamento' : 'paga antes pelo seu Pix'}.`
                 : estavaNaRede
                   ? 'Ao salvar, o jogo sai da busca do site.'
                   : 'Só quem é do grupo vê o jogo, pelos links do WhatsApp.'}

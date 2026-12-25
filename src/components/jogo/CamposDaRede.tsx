@@ -1,6 +1,7 @@
 import { NIVEIS } from '@/lib/nivel';
 import { PRAZOS_DO_PIX, type DadosDaRede } from '@/lib/redeDoJogo';
 import { soBusca } from '@/lib/sports';
+import { useGratis } from '@/store/usePlano';
 import { cn } from '@/lib/utils';
 import type { SkillLevel, SportId } from '@/types';
 
@@ -27,6 +28,7 @@ export function CamposDaRede({
 }) {
   const n = l.vagas ?? 4;
   const raquete = soBusca(esporte);
+  const gratis = useGratis();
   // Raquete: três níveis (pedido do Guilherme, 25/12/2026); os nomes são os mesmos do vôlei
   const niveis: SkillLevel[] = raquete ? [2, 3, 4] : [1, 2, 3, 4, 5];
   return (
@@ -125,21 +127,32 @@ export function CamposDaRede({
               </Pilula>
             ))}
       </Grupo>
-      <Grupo titulo="Entrada">
-        <Pilula ativo={l.entrada === 'aprovacao'} onClick={() => muda({ entrada: 'aprovacao' })}>
-          Eu aprovo cada pedido
-        </Pilula>
-        <Pilula ativo={l.entrada === 'direta'} onClick={() => muda({ entrada: 'direta' })}>
-          Entra direto
-        </Pilula>
-      </Grupo>
-      <Grupo titulo="Prazo para pagar o Pix">
-        {PRAZOS_DO_PIX.map((p) => (
-          <Pilula key={p.min} ativo={l.prazo_min === p.min} onClick={() => muda({ prazo_min: p.min })}>
-            {p.rotulo}
-          </Pilula>
-        ))}
-      </Grupo>
+      {gratis ? (
+        /* Grátis (086): o organizador aprova cada pedido e combina o pagamento
+           por fora; entrada direta e Pix com comprovante são do plano Amador */
+        <p className="mt-3 text-[13px] leading-snug text-ink-400">
+          Você aprova cada pedido e combina o pagamento com a pessoa. Entrada direta e Pix com comprovante pelo site
+          são do plano Amador.
+        </p>
+      ) : (
+        <>
+          <Grupo titulo="Entrada">
+            <Pilula ativo={l.entrada === 'aprovacao'} onClick={() => muda({ entrada: 'aprovacao' })}>
+              Eu aprovo cada pedido
+            </Pilula>
+            <Pilula ativo={l.entrada === 'direta'} onClick={() => muda({ entrada: 'direta' })}>
+              Entra direto
+            </Pilula>
+          </Grupo>
+          <Grupo titulo="Prazo para pagar o Pix">
+            {PRAZOS_DO_PIX.map((p) => (
+              <Pilula key={p.min} ativo={l.prazo_min === p.min} onClick={() => muda({ prazo_min: p.min })}>
+                {p.rotulo}
+              </Pilula>
+            ))}
+          </Grupo>
+        </>
+      )}
 
     </>
   );
