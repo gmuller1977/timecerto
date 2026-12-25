@@ -315,7 +315,7 @@ export function AvisosDoAdmin() {
           busy={busy}
           erro={erro}
           textoAtivar="Ativar avisos neste celular"
-          explicacao="Você fica sabendo quando alguém sai da lista fechada, quando o chamado da fila de espera aceita ou recusa, e quando sobra vaga sem ninguém esperando."
+          explicacao="Você fica sabendo quando alguém pede vaga pelo site ou manda o comprovante do Pix, quando alguém sai da lista fechada, quando o chamado da fila de espera aceita ou recusa, e quando sobra vaga sem ninguém esperando."
           onAtivar={ativar}
           onDesativar={desativar}
         />

@@ -57,8 +57,26 @@ Deno.serve(async (req) => {
   }
   if (!aviso) return new Response('já enviado', { status: 200 });
 
-  let busca = supabase.from('push_inscricoes').select('id, endpoint, p256dh, auth').eq('group_id', aviso.group_id);
-  busca = aviso.destino === 'admins' ? busca.not('user_id', 'is', null) : busca.eq('player_id', aviso.player_id);
+  let busca = supabase.from('push_inscricoes').select('id, endpoint, p256dh, auth');
+  if (aviso.destino === 'admins') {
+    // Os celulares de quem administra o grupo, em qualquer grupo em que a
+    // inscrição tenha sido feita: cada celular guarda UMA inscrição, a do
+    // grupo que estava aberto em Ajustes, e o administrador de dois grupos
+    // ficava sem os avisos do outro (082)
+    const { data: admins, error: e1 } = await supabase
+      .from('group_members')
+      .select('user_id')
+      .eq('group_id', aviso.group_id)
+      .in('role', ['dono', 'organizador']);
+    if (e1) {
+      console.error('ler administradores', e1);
+      return new Response('erro ao ler os administradores', { status: 500 });
+    }
+    const ids = (admins ?? []).map((a) => a.user_id as string);
+    busca = busca.in('user_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
+  } else {
+    busca = busca.eq('group_id', aviso.group_id).eq('player_id', aviso.player_id);
+  }
   const { data: inscricoes, error: e2 } = await busca;
   if (e2) {
     console.error('ler inscrições', e2);
@@ -78,7 +96,7 @@ Deno.serve(async (req) => {
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         conteudo,
         // Aviso de vaga velho não serve: some depois de 6 h sem entregar
-        { TTL: 6 * 3600, urgency: aviso.tipo === 'vaga' ? 'high' : 'normal' },
+        { TTL: 6 * 3600, urgency: aviso.tipo === 'vaga' || aviso.tipo.startsWith('pedido') ? 'high' : 'normal' },
       );
       entregues++;
     } catch (e) {

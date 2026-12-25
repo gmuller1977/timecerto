@@ -22,7 +22,8 @@ self.addEventListener('push', (event) => {
       badge: '/icon-192.png',
       // Mesmo tipo substitui o anterior: dois "jogo marcado" não empilham
       tag: aviso.tag || 'timecerto',
-      renotify: aviso.tag === 'vaga',
+      // O pedido de vaga reusa a marca no comprovante: tem de tocar de novo
+      renotify: aviso.tag === 'vaga' || String(aviso.tag || '').startsWith('pedido'),
       data: { url: aviso.url || '/' },
     }),
   );

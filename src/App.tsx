@@ -18,6 +18,7 @@ import { NovoGrupoPage } from "@/pages/NovoGrupoPage";
 import { AberturaPage } from "@/pages/AberturaPage";
 import { JogosPage } from "@/pages/JogosPage";
 import { JogoPage } from "@/pages/JogoPage";
+import { AbrirPedidoPage } from "@/pages/AbrirPedidoPage";
 import { RosterPage } from "@/pages/RosterPage";
 import { LineupPage } from "@/pages/LineupPage";
 import { ProPlayersPage } from "@/pages/ProPlayersPage";
@@ -256,6 +257,8 @@ export default function App() {
                 a primeira entrada, ou para trocar, por Ajustes */}
               <Route path="/" element={<AberturaPage />} />
               <Route path="/grupos/novo" element={<NovoGrupoPage />} />
+              {/* Toque no aviso de pedido de vaga pelo site (migração 082) */}
+              <Route path="/pedido/:evento" element={<AbrirPedidoPage />} />
               {/* Foco total, como o sorteio: sem barra de abas */}
               <Route path="/profissional/escalacao" element={<LineupPage />} />
               <Route
