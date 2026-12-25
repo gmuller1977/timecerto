@@ -7,6 +7,7 @@ import { nomeDoNivel } from '@/lib/nivel';
 import { mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { lerGrupoAtivo, lerGruposGuardados } from '@/lib/grupoAtivo';
+import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
 import {
   PISO,
   PUBLICO,
@@ -57,10 +58,26 @@ export function FaixaDemo() {
   );
 }
 
-/** Topo das páginas públicas: logo, entrar/meus jogos e "Organize seu jogo" */
+/** Topo das páginas públicas: logo, "Meus grupos" ou "Agendar", e entrar/meus jogos */
+/** Uma leitura da nuvem por abertura do site basta para o topo */
+let resumoPedido = false;
+
 export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
   const conta = useRede((s) => s.conta);
   const navigate = useNavigate();
+  const [comSessao] = useState(hasSavedSession);
+  const [resumo, setResumo] = useState(lerResumoDaConta);
+  useEffect(() => ouvirResumoDaConta(() => setResumo(lerResumoDaConta())), []);
+  useEffect(() => {
+    if (!comSessao || resumoPedido || !isCloudAvailable) return;
+    resumoPedido = true;
+    import('@/lib/rede/agendaNuvem').then((m) => m.lerMinhaAgenda()).catch(() => {});
+  }, [comSessao]);
+  // "Meus grupos" só para quem faz parte de um grupo (administra ou é atleta);
+  // sem grupo, "Agendar" (Guilherme, 25/12/2026). A resposta da nuvem vale;
+  // antes dela (ou sem a 091), a lista de grupos que o app guardou
+  const temGrupo =
+    comSessao && (resumo ? resumo.grupos > 0 : Boolean(lerGrupoAtivo()) || lerGruposGuardados().length > 0);
   return (
     <header className="safe-top sticky top-0 z-20 border-b border-ink-800/60 bg-ink-950/95 backdrop-blur">
       {!isCloudAvailable && <FaixaDemo />}
@@ -83,16 +100,16 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {/* Quem já administra um grupo volta a ele por aqui. Só a sessão não
-              basta: o atleta também entra com conta, e caía no cadastro de
-              grupo (25/12/2026) */}
-          {hasSavedSession() && (lerGrupoAtivo() || lerGruposGuardados().length > 0) ? (
-            <Link to="/modo" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
+          {temGrupo ? (
+            <Link to="/meus-grupos" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
               Meus grupos
             </Link>
           ) : (
-            <Link to="/planos" className="text-[13px] font-semibold text-ink-300">
-              Organize seu jogo
+            <Link
+              to={resumo?.agenda ? '/minha-agenda' : '/publicar'}
+              className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950"
+            >
+              Agendar
             </Link>
           )}
           {conta ? (

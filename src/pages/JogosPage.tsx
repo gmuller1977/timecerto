@@ -6,7 +6,7 @@ import { hasSavedSession } from '@/lib/sessao';
 import { faseNaTela, textoDaFase } from '@/lib/promocao';
 import { NOME_DA_COMPETICAO } from '@/types';
 import { PartidasPeloLink } from '@/components/scout/PartidasPeloLink';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarPlus, ChevronDown, ChevronRight, History, MapPin, Radio, Swords, Trophy, X } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -91,7 +91,9 @@ export function JogosPage() {
   const players = useAppStore((s) => s.players);
   const live = useMatchStore((s) => s.live);
   const matchCount = useMatchStore((s) => s.matches.filter((m) => m.mode !== 'profissional').length);
-  const [criando, setCriando] = useState(false);
+  // ?novo=1: vem do "Criar jogo" do site (Meus grupos), já abre o formulário
+  const [params] = useSearchParams();
+  const [criando, setCriando] = useState(() => params.get('novo') === '1');
   // Time profissional sem VIP (migração 037): só consulta — não cria jogo
   const edita = useEdita();
   // Time profissional vencido: só consulta. A pelada vencida cai no Grátis (086)

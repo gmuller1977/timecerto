@@ -16,6 +16,7 @@ import {
   fecharJogoDaAgenda,
   lerMinhaAgenda,
   publicarJogoDaAgenda,
+  type GrupoDaConta,
   type JogoDaAgenda,
   type MinhaAgenda,
 } from '@/lib/rede/agendaNuvem';
@@ -73,7 +74,7 @@ export function MinhaAgendaPage() {
           <section className="mt-6 rounded-2xl border border-ink-800 bg-ink-900 p-4">
             <p className="font-semibold text-ink-50">Você já tem um grupo</p>
             <p className="mt-1 text-sm text-ink-300">Publique os jogos pelo app do grupo, em Agenda › Novo jogo.</p>
-            <Link to="/modo" className="mt-3 inline-flex h-11 items-center rounded-xl bg-brand-500 px-4 font-bold text-ink-950">
+            <Link to="/meus-grupos" className="mt-3 inline-flex h-11 items-center rounded-xl bg-brand-500 px-4 font-bold text-ink-950">
               Ir para os meus grupos
             </Link>
           </section>
@@ -541,5 +542,142 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
         O jogo aparece na busca do site. Lista de presença, sorteio e cobrança pelo app são do plano Amador.
       </p>
     </div>
+  );
+}
+
+/**
+ * "Meus grupos" do site (Guilherme, 25/12/2026: "se tiver grupo, aparece os
+ * grupos que é atleta / e nesta pagina aparece criar jogo"). Lista os grupos
+ * que a conta administra (abrem no app) e aqueles em que ela está no cadastro
+ * como atleta. "Criar jogo" vai ao Novo jogo do grupo que ela administra; sem
+ * grupo de administrador, à agenda grátis do site.
+ */
+export function MeusGruposDoSitePage() {
+  const navigate = useNavigate();
+  const { carregando, erro, semConta, a } = useAgenda();
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [abrindo, setAbrindo] = useState(false);
+  if (semConta) return <Navigate to="/rede/entrar?volta=/meus-grupos" replace />;
+
+  const grupos = a?.grupos ?? [];
+  const administro = grupos.filter((g) => g.papel !== 'atleta');
+  const jogo = grupos.filter((g) => g.papel === 'atleta');
+
+  async function abrirNoApp(g: GrupoDaConta, novoJogo: boolean) {
+    setAbrindo(true);
+    const { ativarGrupo } = await import('@/store/trocarGrupo');
+    await ativarGrupo({ id: g.id, mode: g.modo, name: g.nome });
+    navigate(g.modo === 'profissional' ? '/profissional/jogo' : novoJogo ? '/amador?novo=1' : '/amador');
+  }
+
+  function criarJogo() {
+    if (administro.length === 1) return void abrirNoApp(administro[0], true);
+    if (administro.length > 1) return setEscolhendo((v) => !v);
+    navigate(a?.agenda ? '/minha-agenda' : '/publicar');
+  }
+
+  return (
+    <Pagina>
+      <TopoDaRede voltar="/buscar" />
+      <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-16 md:max-w-2xl md:px-6">
+        <h1 className="text-2xl font-extrabold text-ink-50">Meus grupos</h1>
+
+        {carregando ? (
+          <p className="mt-6 text-sm text-ink-400">Carregando…</p>
+        ) : erro ? (
+          <p className="mt-6 rounded-xl bg-red-500/10 px-3 py-3 text-sm text-red-300">{erro}</p>
+        ) : (
+          <>
+            <button
+              disabled={abrindo}
+              onClick={criarJogo}
+              className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98] disabled:opacity-60"
+            >
+              <CalendarPlus size={20} /> Criar jogo
+            </button>
+            {escolhendo && (
+              <div className="mt-2 flex flex-col gap-2 rounded-2xl border border-ink-800 bg-ink-900 p-3">
+                <p className="text-sm text-ink-300">Em qual grupo?</p>
+                {administro.map((g) => (
+                  <button
+                    key={g.id}
+                    disabled={abrindo}
+                    onClick={() => abrirNoApp(g, true)}
+                    className="flex h-11 items-center justify-between rounded-xl border border-ink-700 px-3 text-left text-[15px] font-semibold text-ink-50"
+                  >
+                    <span className="truncate">{g.nome}</span>
+                    <ChevronRight size={18} className="shrink-0 text-ink-500" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {administro.length > 0 && (
+              <ListaDeGrupos titulo="Que eu administro" grupos={administro} onToque={(g) => abrirNoApp(g, false)} />
+            )}
+            {jogo.length > 0 && (
+              <ListaDeGrupos titulo="Em que eu jogo" grupos={jogo} onToque={() => navigate('/jogos')} />
+            )}
+            {a?.agenda && (
+              <Link
+                to="/minha-agenda"
+                className="mt-6 flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3.5"
+              >
+                <CalendarPlus size={20} className="shrink-0 text-brand-300" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink-50">Minha agenda</span>
+                  <span className="block text-xs text-ink-400">Os jogos que você publicou no site</span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-ink-500" />
+              </Link>
+            )}
+            {!grupos.length && !a?.agenda && (
+              <p className="mt-6 text-sm text-ink-400">Você ainda não faz parte de nenhum grupo.</p>
+            )}
+          </>
+        )}
+      </main>
+    </Pagina>
+  );
+}
+
+function ListaDeGrupos({
+  titulo,
+  grupos,
+  onToque,
+}: {
+  titulo: string;
+  grupos: GrupoDaConta[];
+  onToque: (g: GrupoDaConta) => void;
+}) {
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 text-xs font-bold tracking-wide text-ink-400 uppercase">{titulo}</h2>
+      <div className="flex flex-col gap-2">
+        {grupos.map((g) => {
+          const esporte = g.modo === 'profissional' ? SPORTS.volei : g.esporte ? SPORTS[g.esporte] : null;
+          return (
+            <button
+              key={g.id}
+              onClick={() => onToque(g)}
+              className="flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3.5 text-left active:scale-[0.99]"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-xl">
+                {esporte?.emoji ?? '🏐'}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[16px] font-semibold text-ink-50">{g.nome}</span>
+                <span className="block text-xs text-ink-400">
+                  {g.papel === 'atleta'
+                    ? 'Você joga aqui · ver os jogos'
+                    : `${g.modo === 'profissional' ? 'Profissional' : 'Amador'} · ${g.papel === 'dono' ? 'você é o dono' : 'você é administrador'}`}
+                </span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-ink-500" />
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

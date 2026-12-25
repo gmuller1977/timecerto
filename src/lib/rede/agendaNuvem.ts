@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { guardarResumoDaConta } from '@/lib/rede/resumoDaConta';
 import type { DadosDaRede } from '@/lib/redeDoJogo';
 import type { SportId } from '@/types';
 import type { ContatoDoSite } from '@/lib/rede/conversaNuvem';
@@ -26,9 +27,20 @@ export interface JogoDaAgenda {
   naoLidas: number;
 }
 
+/** Um grupo da conta: administra ou está no cadastro como atleta */
+export interface GrupoDaConta {
+  id: string;
+  nome: string;
+  esporte: SportId | null;
+  modo: 'amador' | 'profissional';
+  papel: 'dono' | 'administrador' | 'atleta';
+}
+
 export interface MinhaAgenda {
   /** A conta já administra um grupo: publica pelo app */
   temGrupo: boolean;
+  /** Sem a versão nova da 091, vem vazio */
+  grupos?: GrupoDaConta[];
   agenda: {
     nome: string | null;
     whatsapp: string | null;
@@ -76,7 +88,9 @@ export async function lerMinhaAgenda(): Promise<Resultado<MinhaAgenda>> {
   if (!s.session) return { ok: false, erro: 'Entre com a sua conta.', semConta: true };
   const { data, error } = await supabase.rpc('rede_minha_agenda');
   if (error) return { ok: false, erro: mensagem(error) };
-  return { ok: true, v: data as MinhaAgenda };
+  const v = data as MinhaAgenda;
+  guardarResumoDaConta({ grupos: (v.grupos ?? []).length, agenda: Boolean(v.agenda) });
+  return { ok: true, v };
 }
 
 export async function publicarJogoDaAgenda(p: JogoParaPublicar): Promise<Resultado<string>> {

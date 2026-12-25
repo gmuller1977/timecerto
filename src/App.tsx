@@ -98,6 +98,9 @@ const EntrarRedePage = lazy(() =>
 const MeusJogosPage = rede("MeusJogosPage");
 // Conversa pelo site (090): atleta e administrador, traz o cliente do Supabase
 // 091: a agenda do site (Grátis sem grupo); traz o Supabase, então fica à parte
+const MeusGruposDoSitePage = lazy(() =>
+  import("@/pages/rede/MinhaAgendaPage").then((m) => ({ default: m.MeusGruposDoSitePage })),
+);
 const MinhaAgendaPage = lazy(() =>
   import("@/pages/rede/MinhaAgendaPage").then((m) => ({ default: m.MinhaAgendaPage })),
 );
@@ -273,6 +276,7 @@ export default function App() {
             <Route path="/rede/organizador" element={<OrganizadorDemoPage />} />
             <Route path="/meus-jogos" element={<MeusJogosPage />} />
             <Route path="/minha-agenda" element={<MinhaAgendaPage />} />
+            <Route path="/meus-grupos" element={<MeusGruposDoSitePage />} />
             <Route path="/publicar" element={<PublicarJogoPage />} />
             <Route path="/publicar/:id" element={<PublicarJogoPage />} />
             <Route path="/conversa/:pedido" element={<ConversaPage />} />

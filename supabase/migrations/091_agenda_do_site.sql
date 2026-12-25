@@ -50,6 +50,31 @@ begin
   select * into g from public.groups where id = gid;
   return jsonb_build_object(
     'temGrupo', public.conta_tem_grupo(),
+    -- Os grupos da conta no site (Guilherme, 25/12/2026: "se tiver grupo,
+    -- aparece os grupos que é atleta"): os que administra e os em que está
+    -- no cadastro (players.user_id). Sem a agenda escondida.
+    'grupos', coalesce((
+      select jsonb_agg(x order by x->>'nome') from (
+        (select distinct on (gg.id) jsonb_build_object(
+                 'id', gg.id, 'nome', gg.name, 'esporte', gg.sport, 'modo', gg.mode,
+                 'papel', case when m.role = 'dono' then 'dono' else 'administrador' end) as x
+          from public.group_members m
+          join public.groups gg on gg.id = m.group_id
+         where m.user_id = auth.uid() and m.role in ('dono', 'organizador') and not gg.so_agenda
+         order by gg.id, (m.role = 'dono') desc)
+        union all
+        (select distinct on (gg.id) jsonb_build_object(
+                 'id', gg.id, 'nome', gg.name, 'esporte', gg.sport, 'modo', gg.mode,
+                 'papel', 'atleta')
+          from public.players pl
+          join public.groups gg on gg.id = pl.group_id
+         where pl.user_id = auth.uid() and pl.deleted_at is null and pl.active
+           and not coalesce(pl.pending, false) and not gg.so_agenda
+           and not exists (select 1 from public.group_members m2
+                            where m2.group_id = gg.id and m2.user_id = auth.uid()
+                              and m2.role in ('dono', 'organizador'))
+         order by gg.id)
+      ) t), '[]'::jsonb),
     'agenda', case when gid is null then null else jsonb_build_object(
       'nome', g.admin_nome,
       'whatsapp', g.admin_whatsapp,
