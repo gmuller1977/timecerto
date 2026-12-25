@@ -137,7 +137,14 @@ function ElencoDaPelada() {
   return mode === "profissional" ? (
     <Navigate to="/profissional" replace />
   ) : (
-    <RosterPage />
+    // Grátis (086, Guilherme: "no gratuito não consegue ver nada pelo app")
+    <SoComPlano
+      titulo="Atletas"
+      aba
+      texto="O cadastro dos atletas, os links de cadastro e as fichas são do plano Amador. No Grátis você só cria e divulga os jogos; quem se inscreve fala com você no WhatsApp. Nada do que já estava cadastrado se perde."
+    >
+      <RosterPage />
+    </SoComPlano>
   );
 }
 
@@ -155,7 +162,9 @@ function NovoAtletaDaPelada() {
   return mode === "profissional" ? (
     <Navigate to="/profissional/atletas/novo" replace />
   ) : (
-    <NovoAtletaPage />
+    <SoComPlano titulo="Atletas">
+      <NovoAtletaPage />
+    </SoComPlano>
   );
 }
 
@@ -307,7 +316,7 @@ export default function App() {
                 {/* Novo atleta: cadastro na hora e o link de cadastro (11/12/2026) */}
                 <Route path="/atleta/novo" element={<NovoAtletaDaPelada />} />
                 <Route path="/elenco/novo" element={<Navigate to="/atleta/novo" replace />} />
-                <Route path="/jogador/:id" element={<PlayerProfilePage />} />
+                <Route path="/jogador/:id" element={<SoComPlano titulo="Ficha do atleta"><PlayerProfilePage /></SoComPlano>} />
                 <Route
                   path="/financeiro"
                   element={

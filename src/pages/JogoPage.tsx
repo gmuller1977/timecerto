@@ -397,7 +397,10 @@ function Pagina({
   // A página de uma etapa (só no passo a passo; encerrado volta às abas)
   const etapa =
     passoAPasso && !(pro && (etapaPedida === 'sorteio' || ((etapaPedida === 'finalizar' || etapaPedida === 'confirmacoes') && !convocacaoDoPro)))
-      ? etapaPedida
+      ? // Grátis (086, "toda a gestão é manual"): só Editar e Finalizar têm página
+        gratis && !soBusca(jogo.sport) && etapaPedida !== 'editar' && etapaPedida !== 'encerrar'
+        ? null
+        : etapaPedida
       : null;
   // Etapa "Finalizar convocação": abre direto a folha das camisas, sem a
   // página vazia de antes (jornada do técnico, 14/12/2026)
@@ -3337,7 +3340,7 @@ function FolhaPartidaFinalizada({
 }
 
 function PassoAPasso({
-  etapa,
+  etapa: etapaPedida,
   pro = false,
   convocacao = false,
   podeEscalar = false,
@@ -3399,8 +3402,11 @@ function PassoAPasso({
   const s = jogo.sorteio;
   const comTimes = Boolean(s && s.teams.length >= 2);
   const jogando = Boolean(liveDoJogo);
-  // Pelada no Grátis (086): inscritos do site › Finalizar (sem lista no app)
+  // Pelada no Grátis (086): só Finalizar (gestão manual, sem lista no app)
   const gratis = useGratis() && !pro;
+  // Grátis (086, Guilherme: "no gratuito toda a gestão é manual"): só a
+  // página de Finalizar; um endereço guardado de outra etapa cai nas etapas
+  const etapa = gratis && !soBusca(jogo.sport) && etapaPedida !== 'encerrar' ? null : etapaPedida;
   // Partida no placar que é de OUTRO jogo (ou partida rápida): escalar fica
   // travado, e antes o toque em "Escalar" não fazia nada (Guilherme, 13/12/2026)
   const liveQualquer = useMatchStore((st) => st.live);
@@ -4494,20 +4500,20 @@ function PassoAPasso({
   // "Finalizar o jogo", dentro da Partida; o cartão Encerrar saiu.
   // Raquete (25/12/2026, "apenas para buscar jogadores"): Convite ›
   // Confirmação › Finalizar o jogo, sem sorteio, partida nem estatística.
-  // Plano Grátis (086, Guilherme: "penso no grátis somente divulgar vagas"):
-  // sem lista no app. A página mostra quem se inscreveu pelo site, com o
-  // WhatsApp de cada um, o que é do Amador e o Finalizar
+  // Plano Grátis (086, Guilherme: "No gratuito não consegue ver nada pelo
+  // app, somente consegue publicar"; "toda a gestão é manual"): o app não
+  // mostra inscritos nem lista. Só o que é do Amador e o Finalizar
   if (gratis && !soBusca(jogo.sport))
     return (
       <div className="mt-4 flex flex-col gap-2">
-        {hasSavedSession() && isCloudAvailable && (
-          <Suspense fallback={null}>
-            <PedidosDoSite jogo={jogo} />
-          </Suspense>
-        )}
+        <p className="rounded-xl border border-ink-800 px-3 py-3 text-xs leading-relaxed text-ink-400">
+          <span className="block text-sm font-semibold text-ink-200">Divulgação no site</span>
+          Quem se inscreve pelo site recebe o seu WhatsApp e fala direto com você. A lista, quem vai e o
+          pagamento você combina por lá: no Grátis a gestão é manual.
+        </p>
         <SoNoAmador
-          titulo="Lista de presença, sorteio e placar"
-          texto="Convite pelo link do WhatsApp, confirmação na lista do app, sorteio, placar e cobrança são do plano Amador. No Grátis você divulga o jogo no site e combina com os inscritos pelo WhatsApp."
+          titulo="Inscritos, lista de presença, sorteio e placar"
+          texto="Ver os inscritos no app, convite pelo link do WhatsApp, confirmação na lista, sorteio, placar e cobrança são do plano Amador."
         />
         <Etapa
           n={1}

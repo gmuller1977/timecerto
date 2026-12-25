@@ -6,11 +6,14 @@
 -- A pelada (grupo amador) não trava mais quando o plano vence: cai no GRÁTIS.
 -- No Grátis o organizador:
 --   • cria e edita os jogos e o grupo, e publica o jogo na busca do site;
---   • vê quem se inscreveu pelo site, com o WhatsApp de cada um.
+--   • e só. O app não mostra os inscritos nem avisa no celular (Guilherme:
+--     "No gratuito não consegue ver nada pelo app, somente consegue
+--     publicar"; "No gratuito toda a gestão é manual").
 -- O atleta entra na conta, se inscreve no jogo e recebe o WhatsApp do
 -- organizador para combinar a vaga e o pagamento. O número só aparece para
 -- quem entrou na conta e se inscreveu, nunca na página pública.
 -- Fica no plano Amador (R$ 19,90) e no teste de 30 dias:
+--   • ver os inscritos do site no app, com aviso no celular;
 --   • lista de presença e confirmação no app: links do WhatsApp (/c, /v),
 --     vou / não vou, vagas, fila e espera, "Vou" do mensalista pelo site;
 --   • pedido de vaga com aprovação, Pix e comprovante pelo site;
@@ -383,7 +386,10 @@ $$;
 revoke execute on function public.rede_desistir(uuid) from public, anon;
 grant  execute on function public.rede_desistir(uuid) to authenticated;
 
--- Os pedidos do jogo para o organizador (076 + as inscrições do Grátis)
+-- Os pedidos do jogo para o organizador (076). No Grátis o app não mostra os
+-- inscritos (Guilherme: "no gratuito não consegue ver nada pelo app, somente
+-- consegue publicar"; "toda a gestão é manual"): quem se inscreve chama o
+-- organizador no WhatsApp. Ver os inscritos no app é do plano.
 create or replace function public.rede_pedidos_do_jogo(p_event uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare gid uuid;
@@ -391,6 +397,9 @@ begin
   select group_id into gid from public.events where id = p_event;
   if gid is null or not public.can_manage_group(gid) then
     raise exception 'Jogo não encontrado';
+  end if;
+  if not public.grupo_premium(gid) then
+    return '[]'::jsonb;
   end if;
   perform public.rede_vencer(p_event);
   return coalesce((
@@ -428,7 +437,8 @@ $$;
 revoke execute on function public.rede_sou_mensalista(uuid) from public, anon;
 grant  execute on function public.rede_sou_mensalista(uuid) to authenticated;
 
--- Aviso no celular do organizador (082) + a inscrição do Grátis
+-- Aviso no celular do organizador (082). A inscrição do Grátis ('contato')
+-- não avisa: no Grátis a gestão é manual, quem se inscreve chama no WhatsApp
 create or replace function public.aviso_do_pedido()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
@@ -440,7 +450,7 @@ declare
   marca  text := 'pedido-' || left(new.id::text, 8);
 begin
   if tg_op = 'INSERT' then
-    if new.situacao not in ('aprovacao', 'pagar', 'espera', 'conferir', 'contato') then return null; end if;
+    if new.situacao not in ('aprovacao', 'pagar', 'espera', 'conferir') then return null; end if;
   elsif not (
        (new.situacao = 'conferir' and old.situacao = 'pagar' and new.comprovante is not null)
     or (new.nao_vai_em is not null and old.nao_vai_em is null)) then
@@ -457,11 +467,8 @@ begin
 
     if tg_op = 'INSERT' then
       perform public.avisar_admins_em(new.group_id, new.event_id, marca,
-        case when new.situacao = 'contato' then 'Inscrição pelo site · ' else 'Pedido de vaga · ' end
-          || coalesce(grupo, 'TimeCerto'),
+        'Pedido de vaga · ' || coalesce(grupo, 'TimeCerto'),
         case
-          when new.situacao = 'contato' then
-            quem || ' se inscreveu no jogo de ' || quando || ' pelo site e vai te chamar no WhatsApp.'
           when new.situacao = 'aprovacao' then
             quem || ' pediu vaga no jogo de ' || quando || '. Toque para aprovar ou recusar.'
           when new.situacao = 'espera' then

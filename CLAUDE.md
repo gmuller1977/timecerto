@@ -575,8 +575,10 @@ Pedido do Guilherme: "penso no grátis somente divulgar vagas, onde aparece no
 site, o atleta faz o login antes de se inscrever (...) após isso, recebe o
 link para falar com o administrador no whatsapp. A confirmação no app será
 pago". Substitui o "trava" da 048 **só na pelada**: grupo amador sem plano
-(depois do teste ou da carência) cai no **Grátis**: o dono cria e edita jogos,
-grupo e atletas, e publica o jogo na busca do site. Ficam no Amador: lista de
+(depois do teste ou da carência) cai no **Grátis**: o dono cria e edita jogos
+e publica o jogo na busca do site, e só ("No gratuito não consegue ver nada
+pelo app, somente consegue publicar"; "No gratuito toda a gestão é manual").
+Ficam no Amador: ver os inscritos no app, Atletas, lista de
 presença e confirmação no app (links /c e /v, vou/não vou, vagas, fila,
 espera, o "Vou" do mensalista pelo site), pedido de vaga com aprovação e Pix,
 Financeiro, mais de um administrador, sorteio, times no link, placar, nota do
@@ -594,16 +596,18 @@ convidado e logo. O time profissional vencido segue só consulta.
   Pix ou lista). `rede_pedido_json` devolve `organizador` (nome e
   `groups.admin_whatsapp`) só no pedido da própria conta: o número nunca sai
   em `rede_jogo_json`, que só diz `soContato`. `rede_sou_mensalista` devolve
-  nulo no Grátis (o mensalista se inscreve como todo mundo). Aviso no celular
-  do organizador "Inscrição pelo site".
+  nulo no Grátis (o mensalista se inscreve como todo mundo). Sem aviso no
+  celular do organizador, e `rede_pedidos_do_jogo` devolve lista vazia sem o
+  plano: quem se inscreve chama no WhatsApp.
 - Site: "Quero jogar" › conta › ficha › "Me inscrever" › página do jogo com
   "Falar com o organizador" (WhatsApp com a mensagem pronta) e "Cancelar";
   sem "Quem vai" (no Grátis não há lista no app). Meus jogos: selo
   "Inscrito".
 - App: `SituacaoDoPlano.edita`, `useEdita` e `useGratis`. Jogo no Grátis:
-  "Inscritos pelo site" (`PedidosDoSite`, com WhatsApp de cada um), cartão
-  travado "Lista de presença, sorteio e placar" (`SoNoAmador`) e Finalizar.
-  `/sortear` e `/partida` com `SoComPlano`; aviso na Agenda
+  cartão "Divulgação no site" (gestão manual), cartão travado "Inscritos,
+  lista de presença, sorteio e placar" (`SoNoAmador`), Editar e Finalizar;
+  outra `?etapa=` volta às etapas. `/sortear`, `/partida`, `/atleta`,
+  `/atleta/novo` e `/jogador/:id` com `SoComPlano`; aviso na Agenda
   (`AvisoDoGratis`); Assinatura com o cartão Grátis. Página de vendas não
   mudou. A ficha do atleta e o destaque dos jogos perto dele são outra
   conversa (087).

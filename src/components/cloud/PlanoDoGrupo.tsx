@@ -74,13 +74,13 @@ export function PlanoDoGrupo() {
         : sit.tipo === 'teste_vip'
           ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. O teste é um só por conta e vale para todos os seus times. Depois, sem o Profissional, os times ficam só para consulta — nada se perde, só trava.`
           : sit.tipo === 'teste'
-            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem o pagamento, o grupo passa para o Grátis: você segue criando jogos e divulgando as vagas no site; lista de presença, confirmação, sorteio, placar e financeiro param.`
+            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem o pagamento, o grupo passa para o Grátis: você segue criando jogos e divulgando as vagas no site, e o resto vira manual pelo WhatsApp; atletas, lista de presença, confirmação, sorteio, placar e financeiro param no app.`
             : sit.tipo === 'carencia'
               ? pro
                 ? `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o time fica só para consulta e a lista pelo link fecha. Pague abaixo para não travar.`
-                : `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o grupo passa para o Grátis: você segue criando jogos e divulgando as vagas no site; lista de presença, confirmação, sorteio, placar e financeiro param.`
+                : `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o grupo passa para o Grátis: você segue criando jogos e divulgando as vagas no site, e o resto vira manual pelo WhatsApp; atletas, lista de presença, confirmação, sorteio, placar e financeiro param no app.`
               : sit.edita
-                ? `${sit.vencidoEm ? `O plano venceu em ${data(sit.vencidoEm)}. ` : ''}Você segue criando jogos e divulgando as vagas no site, e quem se inscreve recebe o seu WhatsApp. Lista de presença, confirmação, sorteio, placar, financeiro, mais administradores, nota do convidado e logo são do plano Amador. Nada se perdeu: pagou, volta tudo.`
+                ? `${sit.vencidoEm ? `O plano venceu em ${data(sit.vencidoEm)}. ` : ''}Você segue criando jogos e divulgando as vagas no site, e quem se inscreve recebe o seu WhatsApp: a gestão é manual, por lá. Atletas, inscritos, lista de presença, confirmação, sorteio, placar, financeiro, mais administradores, nota do convidado e logo são do plano Amador. Nada se perdeu: pagou, volta tudo.`
                 : `${sit.vencidoEm ? `Venceu em ${data(sit.vencidoEm)}. ` : ''}O time está só para consulta: ninguém edita e a lista pelo link está fechada. Nada se perdeu — pagou, volta tudo como estava.`;
 
   const quem = pro ? 'atletas' : 'mensalistas';
@@ -93,13 +93,13 @@ export function PlanoDoGrupo() {
   // Plano Grátis (086, 25/12/2026): só divulgar as vagas no site
   const gratis = [
     { t: 'Jogos ilimitados, divulgados na busca do site', ok: true },
-    { t: 'Quem se inscreve pelo site recebe o seu WhatsApp para combinar a vaga e o pagamento', ok: true },
-    { t: 'Lista de presença e confirmação pelo app, sorteio, placar e financeiro', ok: false },
+    { t: 'Quem se inscreve pelo site recebe o seu WhatsApp: a gestão é manual, por lá', ok: true },
+    { t: 'Inscritos, atletas, lista de presença e confirmação no app, sorteio, placar e financeiro', ok: false },
   ];
   const pago = [
     { t: 'Tudo do Grátis', ok: true },
     { t: `Lista de presença e confirmação pelo app: link do WhatsApp, vagas, fila e espera (${quem} sem limite, hoje ${hoje})`, ok: true },
-    { t: 'Pedido de vaga pelo site com aprovação, Pix e comprovante', ok: true },
+    { t: 'Atletas no app e pedido de vaga pelo site com aprovação, Pix e comprovante', ok: true },
     { t: 'Financeiro completo: mensalidades, diárias, Pix, cobranças, bloqueio de quem deve e caixa', ok: true },
     { t: 'Sorteio equilibrado, times no WhatsApp e placar', ok: true },
     { t: 'Lista de espera com data para os convidados', ok: true },
