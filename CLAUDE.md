@@ -729,6 +729,18 @@ ficou no grátis não precisa guardar").
   grupo; mostra "Procurar jogos" e o convite. Vendas e planos usam
   `/entrar?volta=/grupos/novo`.
 
+### Times e placar na agenda (migração 095, 25/12/2026)
+
+Guilherme: no Grátis não há avaliação; "quantidade de jogos, ganhos e perdas
+com base no placar do jogo que é pedido ao finalizar" (opção "Times e
+placar"). Em `/minha-agenda`, "Finalizar o jogo" abre `FinalizarComPlacar`:
+inscritos e o organizador (`rede_jogadores_do_jogo_da_agenda`) vão a A ou B,
+placar, e `rede_finalizar_com_placar` grava `events.resultado` e encerra;
+"Finalizar sem placar" segue o fechar de antes. Meus jogos mostra jogos,
+vitórias e derrotas de `rede_meu_retrospecto`. Sem a 095, "—" e o finalizar
+antigo. O topo do site não tem mais "Agendar" (só "Meus grupos" com grupo);
+a aba Início do app e o app instalado do assinante abrem `/meus-grupos`.
+
 ### Ajustes da agenda do site (migração 093, 25/12/2026)
 
 Guilherme: "Pode fazer tudo" (lista do que faltava no Grátis).
