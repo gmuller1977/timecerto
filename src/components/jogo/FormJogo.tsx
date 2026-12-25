@@ -201,8 +201,8 @@ export function FormJogo({
     jogo ? Boolean(jogo.promoverEm) : usaPromocao(promoGrupo),
   );
   const [esperaTocada, setEsperaTocada] = useState(false);
-  // Grátis (086): vagas e fila continuam; a data para os convidados entrarem
-  // depois dos mensalistas é do plano Amador (o banco também não guarda)
+  // Grátis (086): o jogo é divulgado no site; lista no app e a data para os
+  // convidados entrarem depois dos mensalistas são do plano Amador
   const gratis = useGratis() && !pro;
   const comPromocao = !pro && comEspera && !gratis;
   const paraCampo = (iso: string) => {
@@ -547,7 +547,7 @@ export function FormJogo({
             />
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
               {gratis
-                ? 'Aparece no convite e no site. No plano Grátis o pagamento é combinado com você por fora; cobrar pelo app é do plano Amador.'
+                ? 'Aparece no site. No Grátis você combina o pagamento com quem se inscrever, pelo WhatsApp; cobrar pelo app é do plano Amador.'
                 : avulso
                 ? 'Cobrado de todos os confirmados, mensalistas também, ao finalizar o jogo.'
                 : 'Cobrado só dos convidados. Mensalista não paga a mais.'}
@@ -563,17 +563,14 @@ export function FormJogo({
               ]}
             />
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
-              {comEspera && gratis
-                ? 'Quem passa das vagas fica na fila, pela ordem de inscrição, e entra quando abre vaga. Mensalista confirmado sempre joga.'
+              {gratis
+                ? comEspera
+                  ? 'O site mostra quantas vagas o jogo tem. Quem entra você combina no WhatsApp: a lista de presença no app é do plano Amador.'
+                  : 'O site mostra "Vagas abertas", sem limite. Quem entra você combina no WhatsApp.'
                 : comEspera
                 ? 'Mensalista confirma primeiro; convidado entra na espera até a data abaixo.'
                 : 'Todos entram pela ordem de inscrição, sem limite de vagas.'}
             </span>
-            {comEspera && gratis && (
-              <span className="mt-1 block text-[12px] leading-snug text-ink-500">
-                Dar a vez aos mensalistas até uma data é do plano Amador.
-              </span>
-            )}
           </div>
         </>
       )}
@@ -630,10 +627,14 @@ export function FormJogo({
             {redeNaNuvem === undefined
               ? 'Conferindo se o jogo já está no site…'
               : naRede
-                ? `O jogo aparece na busca do site. Quem vem de fora vê o dia, o local, o nível, o valor do jogo e só as iniciais de quem vai, e ${gratis ? 'você aprova cada pedido e combina o pagamento' : 'paga antes pelo seu Pix'}.`
+                ? gratis
+                  ? 'O jogo aparece na busca do site com o dia, o local, o nível e o valor. Quem se inscreve recebe o seu WhatsApp para combinar a vaga e o pagamento.'
+                  : 'O jogo aparece na busca do site. Quem vem de fora vê o dia, o local, o nível, o valor do jogo e só as iniciais de quem vai, e paga antes pelo seu Pix.'
                 : estavaNaRede
                   ? 'Ao salvar, o jogo sai da busca do site.'
-                  : 'Só quem é do grupo vê o jogo, pelos links do WhatsApp.'}
+                  : gratis
+                    ? 'O jogo fica só no app. No Grátis, abrir no site é como os atletas chegam até você.'
+                    : 'Só quem é do grupo vê o jogo, pelos links do WhatsApp.'}
           </span>
           {naRede && (
             <div className="mt-2 rounded-xl bg-ink-800 px-3 pb-4 pt-1">

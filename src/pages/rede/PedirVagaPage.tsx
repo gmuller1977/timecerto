@@ -79,14 +79,14 @@ export function PedirVagaPage() {
         <>
           {erro && <p className="mb-2 text-center text-sm text-red-300">{erro}</p>}
           <Button size="lg" className="w-full" disabled={!aceite || enviando} onClick={pedir}>
-            {enviando ? 'Enviando…' : faseEspera ? 'Entrar na lista de espera' : lotado ? 'Entrar na fila de espera' : 'Pedir minha vaga'}
+            {enviando ? 'Enviando…' : jogo.soContato ? 'Me inscrever' : faseEspera ? 'Entrar na lista de espera' : lotado ? 'Entrar na fila de espera' : 'Pedir minha vaga'}
           </Button>
         </>
       }
     >
       <TopoDaRede voltar={`/j/${jogo.id}`} />
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-36">
-        <h1 className="text-2xl font-extrabold text-ink-50">{faseEspera ? 'Lista de espera' : lotado ? 'Entrar na fila' : 'Confirmar o pedido'}</h1>
+        <h1 className="text-2xl font-extrabold text-ink-50">{jogo.soContato ? 'Inscrever-se no jogo' : faseEspera ? 'Lista de espera' : lotado ? 'Entrar na fila' : 'Confirmar o pedido'}</h1>
         <p className="mt-1 text-sm text-ink-400">
           Como {conta.apelido || conta.nome.split(' ')[0]}{conta.posicao ? ` · ${conta.posicao}` : ''}
         </p>
@@ -103,7 +103,7 @@ export function PedirVagaPage() {
             </li>
             <li className="flex gap-2">
               <Wallet size={18} className="mt-0.5 shrink-0 text-ink-500" />{' '}
-              {jogo.pagamentoPorFora
+              {jogo.soContato
                 ? `${jogo.valorCents > 0 ? `${reais(jogo.valorCents)}, ` : ''}pagamento combinado com o organizador`
                 : `${reais(jogo.valorCents)} por Pix ao organizador`}
             </li>
@@ -113,12 +113,12 @@ export function PedirVagaPage() {
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <p className="font-semibold text-ink-50">Como funciona</p>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-300">
-            {jogo.pagamentoPorFora ? (
-              // Grupo no plano Grátis (086): o organizador aprova e combina o pagamento
+            {jogo.soContato ? (
+              // Grupo no plano Grátis (086): o site só divulga; o resto é no WhatsApp
               <>
-                <li>O organizador vê seu perfil e aprova o pedido.</li>
-                <li>Aprovado, você já está na lista do jogo.</li>
-                <li>O pagamento é combinado direto com ele: nada é pago pelo site.</li>
+                <li>Você se inscreve e o organizador vê o seu perfil.</li>
+                <li>Na hora, você recebe o WhatsApp dele para combinar a vaga e o pagamento.</li>
+                <li>Quem confirma a vaga é o organizador. Nada é pago pelo site.</li>
               </>
             ) : faseEspera ? (
               <>
@@ -147,11 +147,13 @@ export function PedirVagaPage() {
                 <li>O organizador confere e sua vaga está garantida. Sem pagar no prazo, a vaga volta para a fila.</li>
               </>
             )}
-            <li>
-              {r.devolucaoAteHoras != null
-                ? `Desistiu até ${r.devolucaoAteHoras} h antes do jogo: o organizador devolve ou deixa como crédito.`
-                : 'Desistência ou falta: o valor fica como crédito no grupo.'}
-            </li>
+            {!jogo.soContato && (
+              <li>
+                {r.devolucaoAteHoras != null
+                  ? `Desistiu até ${r.devolucaoAteHoras} h antes do jogo: o organizador devolve ou deixa como crédito.`
+                  : 'Desistência ou falta: o valor fica como crédito no grupo.'}
+              </li>
+            )}
           </ol>
         </section>
 

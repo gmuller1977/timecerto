@@ -128,11 +128,11 @@ export function CamposDaRede({
             ))}
       </Grupo>
       {gratis ? (
-        /* Grátis (086): o organizador aprova cada pedido e combina o pagamento
-           por fora; entrada direta e Pix com comprovante são do plano Amador */
+        /* Grátis (086): quem se inscreve recebe o WhatsApp do organizador;
+           aprovação, entrada direta e Pix com comprovante são do plano Amador */
         <p className="mt-3 text-[13px] leading-snug text-ink-400">
-          Você aprova cada pedido e combina o pagamento com a pessoa. Entrada direta e Pix com comprovante pelo site
-          são do plano Amador.
+          Quem se inscreve recebe o seu WhatsApp (o do cadastro do grupo) e vocês combinam a vaga e o pagamento.
+          Aprovar pelo app, entrada direta e Pix com comprovante pelo site são do plano Amador.
         </p>
       ) : (
         <>

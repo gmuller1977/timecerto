@@ -14,7 +14,7 @@ import { doBanco, useJogosRede, type Bruto } from '@/lib/rede/jogos';
 interface PedidoBanco {
   id: string;
   jogoId: string;
-  situacao: 'aprovacao' | 'espera' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
+  situacao: 'aprovacao' | 'espera' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido' | 'contato';
   valorCents: number;
   pagarAte: string | null;
   comprovante: string | null;
@@ -22,6 +22,8 @@ interface PedidoBanco {
   criadoEm: string;
   naoVaiEm?: string | null;
   pix?: Pedido['pix'];
+  /** 086: só na inscrição do Grátis */
+  organizador?: Pedido['organizador'];
   jogo?: Bruto | null;
 }
 
@@ -44,6 +46,9 @@ function paraPedido(p: PedidoBanco): Pedido {
       return { ...base, situacao: 'confirmada', pago: true };
     case 'recusado':
       return { ...base, situacao: 'recusada' };
+    case 'contato':
+      // 086: grupo no Grátis: inscrição, com o WhatsApp do organizador
+      return { ...base, situacao: 'inscrito', organizador: p.organizador };
     default:
       return { ...base, situacao: 'desistiu', naoVai: !!p.naoVaiEm };
   }

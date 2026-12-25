@@ -58,8 +58,11 @@ export interface JogoAberto {
   convidadosEntramEm?: string | null;
   /** 075: lista fechada: quem chega entra na espera */
   listaFechada?: boolean;
-  /** 086: grupo no plano Grátis: sem Pix pelo site, o pagamento é combinado com o organizador */
-  pagamentoPorFora?: boolean;
+  /**
+   * 086: grupo no plano Grátis: o site só divulga. Quem se inscreve recebe o
+   * WhatsApp do organizador e os dois combinam a vaga e o pagamento.
+   */
+  soContato?: boolean;
   /** 080: jogo avulso: o valor vale para todos, mensalista também */
   avulso?: boolean;
   /** 081: lista aberta sem vagas: o site mostra "Vagas abertas" */
@@ -321,7 +324,9 @@ export type SituacaoPedido =
   | 'confirmada'
   | 'fila'
   | 'recusada'
-  | 'desistiu';
+  | 'desistiu'
+  // 086: inscrito num jogo de grupo no Grátis; combina com o organizador
+  | 'inscrito';
 
 export interface Pedido {
   /** Id do pedido no banco (migração 067); ausente na demonstração */
@@ -337,6 +342,8 @@ export interface Pedido {
   pago?: boolean;
   /** 073: avisou que não vai depois de pagar (o valor fica com o organizador) */
   naoVai?: boolean;
+  /** 086: o contato do organizador, só para quem se inscreveu (Grátis) */
+  organizador?: { nome: string; whatsapp: string | null };
 }
 
 export interface Avaliacao {

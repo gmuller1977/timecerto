@@ -4,6 +4,7 @@ import { compartilharImagemDaLista, prepararImagemDaLista } from '@/lib/imagemDa
 import { dadosDaListaDoLink } from '@/lib/listaDoLink';
 import type { DadosDaLista } from '@/lib/listaDoJogo';
 import { isCloudAvailable } from '@/lib/sessao';
+import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { useJogoDaRede, useJogosDaRede } from '@/lib/rede/jogos';
 import { useMensalistaDoJogo, usePedidoDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -127,6 +128,18 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
   };
 
   const pedir = () => navigate(conta ? `/j/${jogo.id}/vaga` : `/rede/entrar?volta=/j/${jogo.id}/vaga`);
+  // 086: inscrito num jogo de grupo no Grátis fala com o organizador. O número
+  // só chega com o pedido da própria conta, nunca na página pública
+  const contato = s === 'inscrito' ? pedido?.organizador : undefined;
+  const falarComOrganizador = () => {
+    if (!contato?.whatsapp) return;
+    const eu = conta ? conta.apelido || conta.nome.split(' ')[0] : '';
+    abrirWhatsappComTexto(
+      `Oi, ${contato.nome.split(' ')[0]}! ${eu ? `Aqui é ${eu}. ` : ''}Me inscrevi pelo TimeCerto no jogo ${jogo.titulo}, ${quandoCurto(jogo.quando)}, ${jogo.local}. Ainda tem vaga?`,
+      undefined,
+      contato.whatsapp,
+    );
+  };
   const proximoDoGrupo = JOGOS.find((j) => j.grupo === jogo.grupo && j.id !== jogo.id && !passou(j));
   const outrosDoGrupo = JOGOS.filter((j) => j.grupo === jogo.grupo && j.id !== jogo.id && !passou(j));
 
@@ -218,9 +231,35 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           {faseEspera
             ? 'Entrar na lista de espera'
             : l > 0
-              ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'}${jogo.pagamentoPorFora ? '' : ` · ${reais(jogo.valorCents)}`}`
+              ? `${s === 'vencida' ? 'Pedir de novo' : 'Quero jogar'}${jogo.soContato ? '' : ` · ${reais(jogo.valorCents)}`}`
               : 'Entrar na fila de espera'}
         </Button>
+      </>
+    );
+  } else if (s === 'inscrito') {
+    // 086: Grátis: a vaga e o pagamento são combinados no WhatsApp
+    rodape = (
+      <>
+        <p className="mb-2 text-center text-xs text-ink-300">
+          {contato?.whatsapp
+            ? `Você se inscreveu. Fale com ${contato.nome.split(' ')[0]} para garantir a vaga e combinar o pagamento.`
+            : 'Você se inscreveu. O organizador ainda não cadastrou o WhatsApp no app: ele vê sua inscrição e te chama.'}
+        </p>
+        <div className="flex gap-2">
+          {contato?.whatsapp && (
+            <Button size="lg" className="min-w-0 flex-1" onClick={falarComOrganizador}>
+              <MessageCircle size={18} /> Chamar no WhatsApp
+            </Button>
+          )}
+          <Button
+            size="lg"
+            variant="secondary"
+            className={contato?.whatsapp ? 'shrink-0' : 'w-full'}
+            onClick={() => setDesistir(true)}
+          >
+            Cancelar
+          </Button>
+        </div>
       </>
     );
   } else if (s === 'reservada') {
@@ -240,10 +279,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         <div className="min-w-0 flex-1">
           <SeloDoPedido pedido={pedido} />
           <p className="mt-1 text-xs text-ink-400">
-            {s === 'aguardando' &&
-              (jogo.pagamentoPorFora
-                ? 'O organizador aprova e você entra na lista. O pagamento é combinado com ele.'
-                : 'O organizador aprova e você recebe o Pix para pagar.')}
+            {s === 'aguardando' && 'O organizador aprova e você recebe o Pix para pagar.'}
             {s === 'conferencia' && 'O organizador está conferindo seu Pix.'}
             {s === 'confirmada' &&
               (isCloudAvailable
@@ -360,15 +396,15 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
                   {reais(jogo.valorCents)} é o valor para convidados. A sua mensalidade segue com o organizador.
                 </span>
               </>
-            ) : jogo.pagamentoPorFora ? (
-              // Grupo no plano Grátis (086): sem Pix pelo site
+            ) : jogo.soContato ? (
+              // Grupo no plano Grátis (086): o site só divulga
               <>
                 {jogo.valorCents > 0 ? reais(jogo.valorCents) : 'Valor'}{' '}
                 <span className="text-ink-400">
                   {jogo.valorCents > 0 ? (jogo.avulso ? 'por pessoa' : 'para convidados') : 'a combinar'}
                 </span>
                 <span className="block text-[13px] text-ink-400">
-                  O pagamento é combinado direto com o organizador. Nada é pago pelo site.
+                  Nada é pago pelo site: o pagamento é combinado com o organizador no WhatsApp.
                 </span>
               </>
             ) : (
@@ -391,7 +427,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           <Linha icone={<Clock size={18} />}>
             {mensalista
               ? 'Mensalista entra direto: toque em Vou'
-              : r.entrada === 'direta'
+              : jogo.soContato
+                ? 'Inscreva-se e combine a vaga com o organizador pelo WhatsApp'
+                : r.entrada === 'direta'
                 ? 'Entrada direta: pagou, está dentro'
                 : 'O organizador aprova cada pedido'}
           </Linha>
@@ -400,7 +438,19 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         </aside>
 
         <div className="min-w-0 lg:col-start-1">
-        {/* Quem vai */}
+        {/* Quem vai. No Grátis (086) não há lista no app: só o nível da turma */}
+        {jogo.soContato ? (
+          <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+            <p className="font-semibold text-ink-50">Como entrar</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-300">
+              Inscreva-se com a sua conta e você recebe o WhatsApp do organizador para combinar a vaga e o pagamento.
+              Quem confirma a vaga é ele.
+            </p>
+            <p className="mt-3 text-xs text-ink-400">
+              Nível médio da turma: <strong className="text-ink-200">{NIVEIS[jogo.nivel].nome}</strong>
+            </p>
+          </section>
+        ) : (
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="font-semibold text-ink-50">Quem vai</p>
@@ -420,6 +470,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               <CompartilharAListaDoSite key={`${mensalista?.resposta}-${s}`} jogoId={jogo.id} />
             )}
         </section>
+        )}
 
         {/* Descrição */}
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
@@ -443,7 +494,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={() => setDuvida(true)}>
+            <Button variant="secondary" onClick={() => (contato?.whatsapp ? falarComOrganizador() : setDuvida(true))}>
               <MessageCircle size={16} /> Tirar dúvida
             </Button>
             <Button variant="secondary" onClick={() => seguir(jogo.grupo)}>
@@ -452,7 +503,11 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             </Button>
           </div>
           {duvida && (
-            <p className="mt-2 text-xs text-ink-400">Na versão real, abre o WhatsApp do organizador com a mensagem pronta.</p>
+            <p className="mt-2 text-xs text-ink-400">
+              {jogo.soContato
+                ? 'Inscreva-se no jogo para receber o WhatsApp do organizador.'
+                : 'Na versão real, abre o WhatsApp do organizador com a mensagem pronta.'}
+            </p>
           )}
         </section>
 
@@ -476,7 +531,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
       <Folha
         aberta={desistir}
         onFechar={() => setDesistir(false)}
-        titulo={s === 'fila' ? 'Sair da fila de espera?' : jaPagou ? 'Não vai poder ir?' : 'Cancelar o pedido?'}
+        titulo={s === 'fila' ? 'Sair da fila de espera?' : s === 'inscrito' ? 'Cancelar a inscrição?' : jaPagou ? 'Não vai poder ir?' : 'Cancelar o pedido?'}
         rodape={
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setDesistir(false)}>
@@ -497,7 +552,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
                 setDesistir(false);
               }}
             >
-              {s === 'fila' ? 'Sair da fila' : jaPagou ? 'Não vou' : 'Cancelar pedido'}
+              {s === 'fila' ? 'Sair da fila' : s === 'inscrito' ? 'Cancelar inscrição' : jaPagou ? 'Não vou' : 'Cancelar pedido'}
             </Button>
           </div>
         }
@@ -505,7 +560,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         {erroDesistir && <p className="mb-2 text-sm text-red-300">{erroDesistir}</p>}
         <p className="text-[15px] leading-relaxed text-ink-300">
           {isCloudAvailable
-            ? s === 'fila'
+            ? s === 'inscrito'
+              ? 'Sua inscrição sai da lista do organizador. Se já combinou a vaga com ele, avise pelo WhatsApp.'
+              : s === 'fila'
               ? 'Você sai da lista de espera e não recebe o Pix quando os convidados entrarem.'
               : s === 'confirmada'
               ? 'Seu nome sai da lista do jogo e a vaga fica livre. O valor pago fica com o organizador: ele combina com você se vira crédito para o próximo jogo ou se devolve.'

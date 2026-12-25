@@ -249,7 +249,7 @@ export function JogosPage() {
           {situacao.dias === 1 ? '1 dia' : `${situacao.dias} dias`};{' '}
           {pro
             ? 'depois o time fica só para consulta.'
-            : 'depois o grupo passa para o Grátis: jogos, lista e site continuam, mas sorteio, placar e financeiro param.'}{' '}
+            : 'depois o grupo passa para o Grátis: você segue criando jogos e divulgando no site, mas lista de presença, sorteio, placar e financeiro param.'}{' '}
           Pague no Menu ☰ › Assinatura.
         </p>
       )}
@@ -462,7 +462,9 @@ function CartaoJogo({
   const dist = vagasDoJogo(jogo, players);
   const jogam = dist.mensalistasConfirmados + dist.convidadosComVaga;
   const esporte = SPORTS[jogo.sport];
-  const comVagas = !jogo.competicao && (status === 'recebendo' || status === 'lista_fechada' || status === 'agendado');
+  // Grátis (086): sem lista no app, o cartão não fala de vagas nem confirmados
+  const gratis = useGratis() && !jogo.competicao;
+  const comVagas = !gratis && !jogo.competicao && (status === 'recebendo' || status === 'lista_fechada' || status === 'agendado');
   return (
     <button
       onClick={onOpen}
@@ -531,6 +533,11 @@ function CartaoJogo({
             {textoDaFase(faseNaTela(jogo))}
           </span>
         )}
+        {gratis && jogo.status === 'aberto' ? (
+          <span className="mt-1.5 block text-xs text-ink-400">
+            Divulgação no site · os inscritos aparecem na página do jogo
+          </span>
+        ) : (
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-400">
           <SeloStatus
             status={status}
@@ -549,6 +556,7 @@ function CartaoJogo({
             </span>
           )}
         </span>
+        )}
         {/* v2 (22/12/2026): vagas num relance, no jogo amador aberto */}
         {comVagas && <VagasDoJogo jogo={jogo} players={players} dist={dist} />}
         {/* O motivo do cancelamento fica no histórico (11/12/2026) */}

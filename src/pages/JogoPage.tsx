@@ -819,12 +819,19 @@ function Pagina({
                 {grupoAtivo?.name ?? (pro ? 'Jogo' : 'Dia de jogo')}
               </h1>
               <span className="shrink-0 pt-0.5">
+                {/* Grátis (086): sem lista no app, o selo não fala de lista */}
+                {gratis && jogo.status === 'aberto' ? (
+                  <span className="rounded-md bg-ink-800 px-2 py-1 text-[11px] font-semibold tracking-wide text-ink-200 uppercase">
+                    Agendado
+                  </span>
+                ) : (
                 <SeloStatus
                   status={statusDoJogo(jogo, { proximoId: proximo?.id ?? null, jogoAoVivo: live?.jogoId ?? null })}
                   convocacao={jogo.convocados != null}
                   finalizada={Boolean(jogo.convocacaoFinal)}
                   fase={fase}
                 />
+                )}
               </span>
             </div>
             {/* Profissional: o tipo de jogo e se é convocação ou convite (estava na linha do título) */}
@@ -3392,7 +3399,7 @@ function PassoAPasso({
   const s = jogo.sorteio;
   const comTimes = Boolean(s && s.teams.length >= 2);
   const jogando = Boolean(liveDoJogo);
-  // Pelada no Grátis (086): Convite › Confirmação › Finalizar, como a raquete
+  // Pelada no Grátis (086): inscritos do site › Finalizar (sem lista no app)
   const gratis = useGratis() && !pro;
   // Partida no placar que é de OUTRO jogo (ou partida rápida): escalar fica
   // travado, e antes o toque em "Escalar" não fazia nada (Guilherme, 13/12/2026)
@@ -4322,7 +4329,7 @@ function PassoAPasso({
             ? 'Encerrar tira o jogo dos links e guarda as partidas em Anteriores.'
             : raquete
             ? jogo.cobraDiaria === false || gratis
-              ? 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores.'
+              ? gratis ? 'Finalizar o jogo tira ele do site e guarda em Anteriores.' : 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores.'
               : jogo.avulso
                 ? 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores. Escolha se cobra o valor avulso de todos os confirmados.'
                 : 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'
@@ -4487,7 +4494,31 @@ function PassoAPasso({
   // "Finalizar o jogo", dentro da Partida; o cartão Encerrar saiu.
   // Raquete (25/12/2026, "apenas para buscar jogadores"): Convite ›
   // Confirmação › Finalizar o jogo, sem sorteio, partida nem estatística.
-  if (soBusca(jogo.sport) || gratis)
+  // Plano Grátis (086, Guilherme: "penso no grátis somente divulgar vagas"):
+  // sem lista no app. A página mostra quem se inscreveu pelo site, com o
+  // WhatsApp de cada um, o que é do Amador e o Finalizar
+  if (gratis && !soBusca(jogo.sport))
+    return (
+      <div className="mt-4 flex flex-col gap-2">
+        {hasSavedSession() && isCloudAvailable && (
+          <Suspense fallback={null}>
+            <PedidosDoSite jogo={jogo} />
+          </Suspense>
+        )}
+        <SoNoAmador
+          titulo="Lista de presença, sorteio e placar"
+          texto="Convite pelo link do WhatsApp, confirmação na lista do app, sorteio, placar e cobrança são do plano Amador. No Grátis você divulga o jogo no site e combina com os inscritos pelo WhatsApp."
+        />
+        <Etapa
+          n={1}
+          titulo="Finalizar o jogo"
+          resumo="Depois do jogo: tira o jogo do site e guarda em Anteriores"
+          estado="depois"
+          onAbrir={() => onAbrir('encerrar')}
+        />
+      </div>
+    );
+  if (soBusca(jogo.sport))
     return (
       <div className="mt-4 flex flex-col gap-2">
         <Etapa
@@ -4498,19 +4529,11 @@ function PassoAPasso({
           onAbrir={() => onAbrir('lista')}
         />
         <Etapa n={2} titulo="Confirmação" resumo={resumo1} estado="agora" onAbrir={() => onAbrir('confirmar')} />
-        {gratis && !soBusca(jogo.sport) && (
-          <SoNoAmador
-            titulo="Sorteio e placar"
-            texto="Sorteio equilibrado, times no WhatsApp e placar são do plano Amador. Seu grupo está no Grátis."
-          />
-        )}
         <Etapa
           n={3}
           titulo="Finalizar o jogo"
           resumo={
-            gratis
-              ? 'Depois do jogo: tira o jogo dos links e guarda a lista'
-              : jogo.cobraDiaria === false
+            jogo.cobraDiaria === false
               ? 'Depois do jogo: tira o jogo dos links e guarda a lista'
               : jogo.avulso
                 ? 'Depois do jogo: com ou sem cobrar o valor avulso de todos'

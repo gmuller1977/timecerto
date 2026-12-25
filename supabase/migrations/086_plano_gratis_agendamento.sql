@@ -1,30 +1,29 @@
--- 086 · Plano Grátis de agendamento (pedido do Guilherme, 25/12/2026:
--- "Talvez o agendamento possa ser gratuito para todos, mas as outras funções
--- teriam que pagar"; divisão aprovada por ele: "Faz sentido").
+-- 086 · Plano Grátis: divulgar vagas no site (Guilherme, 25/12/2026:
+-- "Penso no grátis somente divulgar vagas, onde aparece no site, o atleta
+-- faz o login antes de se inscrever (...) Após isso, recebe o link para falar
+-- com o administrador no whatsapp. A confirmação no app será pago").
 --
--- O que muda: a pelada (grupo amador) não trava mais quando o plano vence.
--- Ela cai no GRÁTIS, que tem o agendamento:
---   • criar e editar jogos, atletas e o grupo;
---   • links do WhatsApp e confirmações (vou / não vou, vagas, fila);
---   • publicar o jogo no site e aprovar quem pede vaga, SEM Pix pelo site:
---     o pagamento é combinado com o organizador por fora.
--- Ficam no plano Amador (R$ 19,90) e no teste de 30 dias:
---   • Financeiro (já era: gatilhos da 021, só consulta sem plano);
---   • bloqueio por pagamento em atraso (044);
---   • mais de um administrador (já era: 021);
---   • sorteio, times no link e placar;
---   • "Lista de espera" com data para os convidados (promover_em);
---   • Pix com comprovante no pedido de vaga do site;
---   • nota do convidado (084) e logo do grupo (083).
+-- A pelada (grupo amador) não trava mais quando o plano vence: cai no GRÁTIS.
+-- No Grátis o organizador:
+--   • cria e edita os jogos e o grupo, e publica o jogo na busca do site;
+--   • vê quem se inscreveu pelo site, com o WhatsApp de cada um.
+-- O atleta entra na conta, se inscreve no jogo e recebe o WhatsApp do
+-- organizador para combinar a vaga e o pagamento. O número só aparece para
+-- quem entrou na conta e se inscreveu, nunca na página pública.
+-- Fica no plano Amador (R$ 19,90) e no teste de 30 dias:
+--   • lista de presença e confirmação no app: links do WhatsApp (/c, /v),
+--     vou / não vou, vagas, fila e espera, "Vou" do mensalista pelo site;
+--   • pedido de vaga com aprovação, Pix e comprovante pelo site;
+--   • Financeiro, bloqueio por atraso, mais de um administrador (já eram);
+--   • sorteio, times no link e placar, nota do convidado e logo do grupo.
 -- O time profissional não muda: vencido + carência, fica só para consulta.
 --
 -- Quem já existe:
 --   • cortesia, plano pago, teste e carência: nada muda até a data vencer;
---   • grupo amador vencido (travado desde a 048): volta a editar no Grátis
---     assim que esta migração rodar. Nenhum dado é apagado: times, partidas,
---     cobranças e notas antigas continuam lá para consulta.
+--   • pelada vencida (travada desde a 048): volta a criar jogos e publicar no
+--     site assim que esta migração rodar. Nada é apagado: listas, times,
+--     partidas, cobranças e notas antigas continuam lá para consulta.
 --   • grupo novo continua nascendo com o teste de 30 dias de tudo.
--- O limite de 20 mensalistas da 021 sai: o Grátis não tem limite de atletas.
 --
 -- Rodar uma vez no SQL Editor, DEPOIS da 085. Pode rodar de novo sem erro.
 
@@ -39,8 +38,10 @@ revoke execute on function public.grupo_liberado(uuid) from public, anon;
 grant  execute on function public.grupo_liberado(uuid) to authenticated;
 
 -- ── Editar ──────────────────────────────────────────────────
--- Dono: com o básico liberado (na pelada, sempre). Organizador (segundo
--- administrador): só com o plano, porque mais de um administrador é pago.
+-- Dono: com o básico liberado (na pelada, sempre: criar jogos, publicar no
+-- site, editar o grupo e os atletas). Organizador (segundo administrador):
+-- só com o plano, porque mais de um administrador é pago. O que é do plano
+-- tem o próprio gatilho (lista, sorteio, placar, financeiro…).
 create or replace function public.can_manage_group(gid uuid)
 returns boolean language sql security definer stable set search_path = public as $$
   select exists (
@@ -51,17 +52,14 @@ returns boolean language sql security definer stable set search_path = public as
 $$;
 
 -- ── A lista pelo link ───────────────────────────────────────
--- Grátis aceita entrar na lista. O bloqueio por atraso (044) é do Financeiro:
--- sem o plano ninguém consegue dar baixa, então ele não vale no Grátis.
+-- Confirmar na lista do app é do plano: no Grátis o link não aceita entrar
+-- (a mensagem é a mesma da 048). Com o plano, o bloqueio por atraso (044).
 create or replace function public.conferir_pendencia(gid uuid, p_player uuid, p_outro boolean default false)
 returns void language plpgsql stable security definer set search_path = public as $$
 declare nome text;
 begin
-  if not public.grupo_liberado(gid) then
-    raise exception 'A lista deste grupo está fechada porque o plano do app venceu. Fale com o organizador.';
-  end if;
   if not public.grupo_premium(gid) then
-    return;
+    raise exception 'A lista deste grupo está fechada porque o plano do app venceu. Fale com o organizador.';
   end if;
   if not coalesce((select bloquear_devedor from public.groups where id = gid), false) then
     return;
@@ -78,13 +76,13 @@ end;
 $$;
 revoke execute on function public.conferir_pendencia(uuid, uuid, boolean) from public, anon, authenticated;
 
--- O aviso "lista fechada pelo plano" no link: só o profissional vencido
+-- O aviso "lista fechada pelo plano" no link (048): no Grátis também
 create or replace function public.guest_plano(code text)
 returns boolean language plpgsql stable security definer set search_path = public as $$
 declare r record;
 begin
   select * into r from public.guest_resolve(code);
-  return public.grupo_liberado(r.gid);
+  return public.grupo_premium(r.gid);
 end;
 $$;
 revoke execute on function public.guest_plano(text) from public;
@@ -184,9 +182,47 @@ create trigger groups_logo_do_plano
   before update of logo_url on public.groups
   for each row execute function public.logo_do_plano();
 
--- ── Pedido de vaga pelo site sem Pix ────────────────────────
--- No Grátis: entrada sempre com aprovação, valor zero no pedido (o Pix é
--- combinado por fora) e, aprovado, entra direto na lista.
+-- ── Lista de presença e confirmação: do plano ───────────────
+-- No Grátis o banco não guarda vou / não vou da pelada, venha de onde vier
+-- (app do organizador, links, site). Sem erro: a sincronização do app manda
+-- as respostas junto com o resto e não pode travar. Os links já recusam
+-- antes, pelo conferir_pendencia, com a mensagem na tela.
+-- O nome começa com "a_" para rodar antes dos outros gatilhos da tabela
+-- (fila, aprovado, diárias), que então nem chegam a rodar.
+create or replace function public.presenca_do_plano()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare gid uuid;
+begin
+  select e.group_id into gid from public.events e where e.id = new.event_id;
+  if public.grupo_premium(gid)
+     or (select g.mode from public.groups g where g.id = gid) = 'profissional' then
+    return new;
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists attendance_a_do_plano on public.attendance;
+create trigger attendance_a_do_plano
+  before insert or update on public.attendance
+  for each row execute function public.presenca_do_plano();
+
+-- ── Inscrição pelo site (situação nova: 'contato') ──────────
+-- No Grátis o pedido de vaga vira inscrição: o atleta recebe o WhatsApp do
+-- organizador e os dois combinam a vaga e o pagamento. Não reserva vaga nem
+-- entra na lista do app.
+alter table public.pedidos_de_vaga drop constraint if exists pedidos_de_vaga_situacao_check;
+alter table public.pedidos_de_vaga add constraint pedidos_de_vaga_situacao_check check (situacao in
+  ('aprovacao', 'espera', 'pagar', 'conferir', 'confirmado', 'recusado', 'cancelado', 'vencido', 'contato'));
+
+drop index if exists public.pedidos_de_vaga_um_vivo;
+create unique index pedidos_de_vaga_um_vivo
+  on public.pedidos_de_vaga (event_id, user_id)
+  where situacao in ('aprovacao', 'espera', 'pagar', 'conferir', 'confirmado', 'contato');
+
+-- Garantia do banco: sem o plano, nenhum pedido vai para aprovação, Pix ou
+-- lista. A inserção vira 'contato'; a passagem para aprovação, pagar,
+-- conferir ou confirmado não acontece (em silêncio: o rede_vencer roda nas
+-- leituras do site e não pode dar erro). Cancelar e recusar continuam.
 create or replace function public.pedido_do_plano()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -194,14 +230,15 @@ begin
     return new;
   end if;
   if tg_op = 'INSERT' then
-    new.valor_cents := 0;
-  end if;
-  -- Ninguém vai para "pagar" ou "conferir" sem passar pela aprovação
-  if new.situacao in ('pagar', 'conferir')
-     and (tg_op = 'INSERT' or old.situacao = 'espera') then
-    new.situacao := 'aprovacao';
+    new.situacao := 'contato';
     new.pagar_ate := null;
     new.pago_informado_em := null;
+    new.comprovante := null;
+    return new;
+  end if;
+  if new.situacao is distinct from old.situacao
+     and new.situacao in ('aprovacao', 'espera', 'pagar', 'conferir', 'confirmado') then
+    return old;
   end if;
   return new;
 end;
@@ -211,40 +248,254 @@ create trigger pedidos_de_vaga_do_plano
   before insert or update on public.pedidos_de_vaga
   for each row execute function public.pedido_do_plano();
 
--- Aprovar no Grátis: entra na lista na hora (sem prazo de Pix nem conferência)
-create or replace function public.rede_aprovar(p_id uuid)
-returns void language plpgsql security definer set search_path = public as $$
-declare p public.pedidos_de_vaga; prazo int;
+-- O pedido para o atleta (073) + o WhatsApp do organizador na inscrição.
+-- Esta função só é chamada com os pedidos da própria conta (rede_meu_pedido,
+-- rede_meus_pedidos, rede_pedir_vaga): o número nunca vai à página pública.
+create or replace function public.rede_pedido_json(p public.pedidos_de_vaga, p_organizador boolean)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'id', p.id,
+    'jogoId', p.event_id,
+    'situacao', case when p.situacao = 'pagar' and p.pagar_ate < now() then 'vencido' else p.situacao end,
+    'valorCents', p.valor_cents,
+    'pagarAte', p.pagar_ate,
+    'pagoInformadoEm', p.pago_informado_em,
+    'comprovante', p.comprovante,
+    'motivo', p.motivo,
+    'criadoEm', p.criado_em,
+    'naoVaiEm', p.nao_vai_em,
+    'cienteEm', p.ciente_em,
+    -- Estava na lista (o Pix já é pagamento no Financeiro)
+    'estavaNaLista', p.player_id is not null
+  )
+  || case when not p_organizador and p.situacao = 'pagar' and p.pagar_ate >= now() then (
+       select jsonb_build_object('pix', jsonb_build_object(
+                'chave', g.pix_chave, 'nome', g.pix_nome, 'cidade', g.pix_cidade))
+         from public.groups g where g.id = p.group_id)
+     else '{}'::jsonb end
+  -- 086: inscrito no Grátis recebe o contato do organizador
+  || case when not p_organizador and p.situacao = 'contato' then (
+       select jsonb_build_object('organizador', jsonb_build_object(
+                'nome', coalesce(nullif(btrim(g.admin_nome), ''),
+                                 (select pr.name from public.profiles pr where pr.id = g.owner_id), g.name),
+                'whatsapp', nullif(btrim(g.admin_whatsapp), '')))
+         from public.groups g where g.id = p.group_id)
+     else '{}'::jsonb end
+  || case when p_organizador then (
+       select jsonb_build_object('atleta', jsonb_build_object(
+                'nome', a.nome, 'apelido', a.apelido, 'whatsapp', a.whatsapp,
+                'idade', extract(year from age(current_date, a.nascimento))::int,
+                'posicao', a.posicao, 'nivel', a.nivel, 'pisos', to_jsonb(a.pisos)))
+         from public.atletas a where a.user_id = p.user_id)
+     else '{}'::jsonb end
+  || case when p_organizador then public.rede_cadastro_json(p) else '{}'::jsonb end;
+$$;
+revoke execute on function public.rede_pedido_json(public.pedidos_de_vaga, boolean) from public, anon, authenticated;
+
+-- Pedir a vaga (076), com o Grátis: pelada sem plano recebe inscrição
+create or replace function public.rede_pedir_vaga(p_event uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  e public.events;
+  r public.jogos_na_rede;
+  g public.groups;
+  ja public.pedidos_de_vaga;
+  novo public.pedidos_de_vaga;
+  valor int;
 begin
-  p := public.rede_pedido_do_organizador(p_id);
-  if p.situacao <> 'aprovacao' then
-    raise exception 'Este pedido já foi respondido';
+  if uid is null then
+    raise exception 'Entre com a sua conta para pedir a vaga';
   end if;
-  perform public.rede_vencer(p.event_id);
-  if public.rede_livres(p.event_id) <= 0 then
-    raise exception 'Não há mais vaga para a rede neste jogo. Aumente as vagas no jogo.';
+  if not exists (select 1 from public.atletas where user_id = uid) then
+    raise exception 'Preencha a sua ficha de atleta antes de pedir a vaga';
   end if;
-  if not public.grupo_premium(p.group_id) then
-    p.valor_cents := 0;
-    perform public.rede_confirmar_interno(p);
-    return;
+  select * into e from public.events where id = p_event;
+  select * into r from public.jogos_na_rede where event_id = p_event;
+  select * into g from public.groups where id = e.group_id;
+  if e.id is null or r.event_id is null or not r.aberto or e.closed
+     or coalesce(e.status, 'programado') <> 'programado' or e.starts_at <= now()
+     or g.mode <> 'amador' or not public.grupo_liberado(g.id) then
+    raise exception 'Este jogo não está recebendo pedidos pelo site';
   end if;
-  select prazo_min into prazo from public.jogos_na_rede where event_id = p.event_id;
-  if p.valor_cents = 0 then
+
+  perform public.rede_vencer(p_event);
+  -- Pedido vivo: devolve o mesmo (tocar duas vezes não pede duas vagas)
+  select * into ja from public.pedidos_de_vaga
+   where event_id = p_event and user_id = uid
+     and situacao in ('aprovacao', 'espera', 'pagar', 'conferir', 'confirmado', 'contato');
+  if ja.id is not null then
+    return public.rede_pedido_json(ja, false);
+  end if;
+
+  valor := coalesce(e.valor_cents, g.diaria_cents, 0);
+
+  -- 086: Grátis = inscrição, com o WhatsApp do organizador na volta
+  if not public.grupo_premium(g.id) then
+    insert into public.pedidos_de_vaga (event_id, group_id, user_id, situacao, valor_cents)
+    values (p_event, g.id, uid, 'contato', valor)
+    returning * into novo;
+    return public.rede_pedido_json(novo, false);
+  end if;
+
+  -- 076: na fase dos mensalistas, espera sem pagar (lotado ou não)
+  if public.rede_fase_mensalistas(p_event) then
+    insert into public.pedidos_de_vaga (event_id, group_id, user_id, situacao, valor_cents)
+    values (p_event, g.id, uid, 'espera', valor)
+    returning * into novo;
+    return public.rede_pedido_json(novo, false);
+  end if;
+
+  if public.rede_livres(p_event) <= 0 then
+    raise exception 'O jogo está lotado';
+  end if;
+
+  insert into public.pedidos_de_vaga (event_id, group_id, user_id, situacao, valor_cents, pagar_ate)
+  values (p_event, g.id, uid,
+          case when r.entrada = 'direta' then 'pagar' else 'aprovacao' end,
+          valor,
+          case when r.entrada = 'direta' then now() + make_interval(mins => r.prazo_min) end)
+  returning * into novo;
+
+  -- Jogo sem valor e entrada direta: não há o que pagar, mas quem confirma
+  -- é sempre o organizador
+  if valor = 0 and novo.situacao = 'pagar' then
     update public.pedidos_de_vaga set situacao = 'conferir', pago_informado_em = now(), atualizado_em = now()
-     where id = p_id;
-  else
-    update public.pedidos_de_vaga
-       set situacao = 'pagar', pagar_ate = now() + make_interval(mins => coalesce(prazo, 60)), atualizado_em = now()
-     where id = p_id;
+     where id = novo.id returning * into novo;
+  end if;
+  return public.rede_pedido_json(novo, false);
+end;
+$$;
+revoke execute on function public.rede_pedir_vaga(uuid) from public, anon;
+grant  execute on function public.rede_pedir_vaga(uuid) to authenticated;
+
+-- Cancelar a inscrição (076 + 'contato')
+create or replace function public.rede_desistir(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update public.pedidos_de_vaga set situacao = 'cancelado', atualizado_em = now()
+   where id = p_id and user_id = auth.uid() and situacao in ('aprovacao', 'espera', 'pagar', 'contato');
+  if not found then
+    raise exception 'Depois de pagar, quem desfaz é o organizador: fale com ele.';
   end if;
 end;
 $$;
-revoke execute on function public.rede_aprovar(uuid) from public, anon;
-grant  execute on function public.rede_aprovar(uuid) to authenticated;
+revoke execute on function public.rede_desistir(uuid) from public, anon;
+grant  execute on function public.rede_desistir(uuid) to authenticated;
+
+-- Os pedidos do jogo para o organizador (076 + as inscrições do Grátis)
+create or replace function public.rede_pedidos_do_jogo(p_event uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare gid uuid;
+begin
+  select group_id into gid from public.events where id = p_event;
+  if gid is null or not public.can_manage_group(gid) then
+    raise exception 'Jogo não encontrado';
+  end if;
+  perform public.rede_vencer(p_event);
+  return coalesce((
+    select jsonb_agg(public.rede_pedido_json(p, true) order by p.criado_em)
+      from public.pedidos_de_vaga p
+     where p.event_id = p_event
+       and (p.situacao in ('aprovacao', 'espera', 'pagar', 'conferir', 'confirmado', 'contato')
+            or (p.nao_vai_em is not null and p.ciente_em is null)
+            or p.atualizado_em > now() - interval '2 days')), '[]'::jsonb);
+end;
+$$;
+revoke execute on function public.rede_pedidos_do_jogo(uuid) from public, anon;
+grant  execute on function public.rede_pedidos_do_jogo(uuid) to authenticated;
+
+-- Mensalista pelo site (074/076): o "Vou" é confirmação no app, do plano.
+-- No Grátis o mensalista se inscreve como todo mundo e fala com o organizador.
+create or replace function public.rede_sou_mensalista(p_event uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare p public.players; st text; fechada boolean;
+begin
+  perform public.rede_ligar_pelo_email();
+  if not public.grupo_premium((select e.group_id from public.events e where e.id = p_event)) then
+    return null;
+  end if;
+  p := public.rede_mensalista_do_jogo(p_event);
+  if p.id is null then return null; end if;
+  select status into st from public.attendance where event_id = p_event and player_id = p.id;
+  select list_closed into fechada from public.events where id = p_event;
+  return jsonb_build_object(
+    'nome', coalesce(nullif(btrim(p.nickname), ''), p.name),
+    'resposta', case when st in ('vou', 'nao_vou', 'espera', 'chamado') then st end,
+    'listaFechada', coalesce(fechada, false));
+end;
+$$;
+revoke execute on function public.rede_sou_mensalista(uuid) from public, anon;
+grant  execute on function public.rede_sou_mensalista(uuid) to authenticated;
+
+-- Aviso no celular do organizador (082) + a inscrição do Grátis
+create or replace function public.aviso_do_pedido()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  quem   text;
+  grupo  text;
+  quando text;
+  url    text;
+  -- Uma marca por pedido: o comprovante substitui o aviso do mesmo pedido
+  marca  text := 'pedido-' || left(new.id::text, 8);
+begin
+  if tg_op = 'INSERT' then
+    if new.situacao not in ('aprovacao', 'pagar', 'espera', 'conferir', 'contato') then return null; end if;
+  elsif not (
+       (new.situacao = 'conferir' and old.situacao = 'pagar' and new.comprovante is not null)
+    or (new.nao_vai_em is not null and old.nao_vai_em is null)) then
+    return null;
+  end if;
+
+  begin
+    select coalesce(nullif(btrim(a.apelido), ''), split_part(btrim(a.nome), ' ', 1))
+      into quem from public.atletas a where a.user_id = new.user_id;
+    quem := coalesce(quem, 'Alguém');
+    select g.name into grupo from public.groups g where g.id = new.group_id;
+    select public.quando_do_jogo(e.starts_at) into quando from public.events e where e.id = new.event_id;
+    url := '/#/pedido/' || new.event_id || '?g=' || new.group_id;
+
+    if tg_op = 'INSERT' then
+      perform public.avisar_admins_em(new.group_id, new.event_id, marca,
+        case when new.situacao = 'contato' then 'Inscrição pelo site · ' else 'Pedido de vaga · ' end
+          || coalesce(grupo, 'TimeCerto'),
+        case
+          when new.situacao = 'contato' then
+            quem || ' se inscreveu no jogo de ' || quando || ' pelo site e vai te chamar no WhatsApp.'
+          when new.situacao = 'aprovacao' then
+            quem || ' pediu vaga no jogo de ' || quando || '. Toque para aprovar ou recusar.'
+          when new.situacao = 'espera' then
+            quem || ' entrou na lista de espera do jogo de ' || quando || ' pelo site.'
+          when new.valor_cents > 0 then
+            quem || ' pegou uma vaga no jogo de ' || quando || ' e vai mandar o Pix de ' || public.reais(new.valor_cents)
+              || coalesce(' até ' || to_char(new.pagar_ate at time zone 'America/Sao_Paulo', 'HH24:MI'), '') || '.'
+          else
+            quem || ' pediu vaga no jogo de ' || quando || '. Toque para confirmar.'
+        end,
+        url);
+    elsif new.nao_vai_em is not null and old.nao_vai_em is null then
+      perform public.avisar_admins_em(new.group_id, new.event_id, marca,
+        quem || ' não vai poder ir · ' || coalesce(grupo, 'TimeCerto'),
+        quem || ' avisou pelo site que não vai ao jogo de ' || quando
+          || '. Toque para ver e decidir o que fazer com o valor.',
+        url);
+    else
+      perform public.avisar_admins_em(new.group_id, new.event_id, marca,
+        'Pix para conferir · ' || coalesce(grupo, 'TimeCerto'),
+        quem || ' mandou o comprovante de ' || public.reais(new.valor_cents) || ' do jogo de ' || quando
+          || '. Toque para conferir.',
+        url);
+    end if;
+  exception when others then
+    raise warning 'aviso do pedido de vaga %: %', new.id, sqlerrm;
+  end;
+  return null;
+end;
+$$;
 
 -- ── O jogo no site ──────────────────────────────────────────
--- Igual à 085, com a entrada e o pagamentoPorFora do Grátis.
+-- Igual à 085, com o Grátis: entrada por inscrição, sem as iniciais da
+-- lista do app (no Grátis não há confirmação no app) e a marca soContato.
 create or replace function public.rede_jogo_json(p_event uuid)
 returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
@@ -269,7 +520,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     'nivel', r.nivel,
     'valorCents', coalesce(e.valor_cents, g.diaria_cents, 0),
     'vagas', c.vao + res.qtd + public.rede_livres(e.id),
-    'confirmados', c.iniciais || res.iniciais,
+    'confirmados', case when public.grupo_premium(g.id) then c.iniciais || res.iniciais else '[]'::jsonb end,
     'descricao', coalesce(e.descricao, ''),
     -- 086: no Grátis a entrada é sempre com aprovação e sem Pix pelo site
     'entrada', case when public.grupo_premium(g.id) then r.entrada else 'aprovacao' end,
@@ -283,8 +534,8 @@ returns jsonb language sql stable security definer set search_path = public as $
     'semLimite', (r.vagas is null and e.slots is null),
     -- 085: o esporte do jogo (vôlei, tênis, beach tennis, padel…)
     'esporte', coalesce(e.sport, g.sport, 'volei'),
-    -- 086: grupo no Grátis combina o pagamento com o convidado por fora
-    'pagamentoPorFora', not public.grupo_premium(g.id)
+    -- 086: grupo no Grátis: o atleta se inscreve e fala com o organizador
+    'soContato', not public.grupo_premium(g.id)
   )
   from public.events e
   join public.jogos_na_rede r on r.event_id = e.id
@@ -337,27 +588,3 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 revoke execute on function public.rede_jogo(uuid) from public;
 grant  execute on function public.rede_jogo(uuid) to anon, authenticated;
-
--- rede_pedir_vaga (076) e guest_group (083): a versão que está no banco,
--- com uma troca só cada. Assim esta migração não leva junto uma cópia velha
--- dessas funções compridas. Se a troca não achar o trecho, para com erro.
-do $$
-declare def text; novo text;
-begin
-  -- Pedir vaga: aceita pelada no Grátis
-  def := pg_get_functiondef('public.rede_pedir_vaga(uuid)'::regprocedure);
-  novo := replace(def, 'not public.grupo_premium(g.id)', 'not public.grupo_liberado(g.id)');
-  if novo = def and position('grupo_liberado' in def) = 0 then
-    raise exception '086: trecho do plano não encontrado em rede_pedir_vaga';
-  end if;
-  execute novo;
-
-  -- Link do atleta: sem o plano, nada de diária antecipada nem Pix na tela
-  def := pg_get_functiondef('public.guest_group(text, uuid)'::regprocedure);
-  novo := replace(def, 'antecipada := ev.id is not null', 'antecipada := public.grupo_premium(g.id) and ev.id is not null');
-  if novo = def and position('antecipada := public.grupo_premium' in def) = 0 then
-    raise exception '086: trecho da diária antecipada não encontrado em guest_group';
-  end if;
-  execute novo;
-end;
-$$;

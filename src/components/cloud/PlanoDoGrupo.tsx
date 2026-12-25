@@ -74,13 +74,13 @@ export function PlanoDoGrupo() {
         : sit.tipo === 'teste_vip'
           ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. O teste é um só por conta e vale para todos os seus times. Depois, sem o Profissional, os times ficam só para consulta — nada se perde, só trava.`
           : sit.tipo === 'teste'
-            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem o pagamento, o grupo passa para o Grátis: jogos, lista pelo link e site continuam; sorteio, placar e financeiro param.`
+            ? `${faltam(sit.dias)}, até ${data(sit.ate!)}. Depois, sem o pagamento, o grupo passa para o Grátis: você segue criando jogos e divulgando as vagas no site; lista de presença, confirmação, sorteio, placar e financeiro param.`
             : sit.tipo === 'carencia'
               ? pro
                 ? `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o time fica só para consulta e a lista pelo link fecha. Pague abaixo para não travar.`
-                : `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o grupo passa para o Grátis: jogos, lista pelo link e site continuam; sorteio, placar e financeiro param.`
+                : `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o grupo passa para o Grátis: você segue criando jogos e divulgando as vagas no site; lista de presença, confirmação, sorteio, placar e financeiro param.`
               : sit.edita
-                ? `${sit.vencidoEm ? `O plano venceu em ${data(sit.vencidoEm)}. ` : ''}Jogos, link do WhatsApp, confirmações e o site continuam liberados. Sorteio, placar, financeiro, mais administradores, nota do convidado e logo são do plano Amador. Nada se perdeu: pagou, volta tudo.`
+                ? `${sit.vencidoEm ? `O plano venceu em ${data(sit.vencidoEm)}. ` : ''}Você segue criando jogos e divulgando as vagas no site, e quem se inscreve recebe o seu WhatsApp. Lista de presença, confirmação, sorteio, placar, financeiro, mais administradores, nota do convidado e logo são do plano Amador. Nada se perdeu: pagou, volta tudo.`
                 : `${sit.vencidoEm ? `Venceu em ${data(sit.vencidoEm)}. ` : ''}O time está só para consulta: ninguém edita e a lista pelo link está fechada. Nada se perdeu — pagou, volta tudo como estava.`;
 
   const quem = pro ? 'atletas' : 'mensalistas';
@@ -90,18 +90,19 @@ export function PlanoDoGrupo() {
    * tela mostrava só o plano em uso. O Grátis acabou em 10/12/2026 (048):
    * sobram os dois pagos.
    */
-  // Grátis de agendamento (086, 25/12/2026): a pelada sem plano não trava mais
+  // Plano Grátis (086, 25/12/2026): só divulgar as vagas no site
   const gratis = [
-    { t: 'Jogos ilimitados, link do WhatsApp e confirmações com vagas e fila', ok: true },
-    { t: 'Publicar o jogo no site e aprovar quem pede vaga (pagamento combinado por fora)', ok: true },
-    { t: `${quem[0].toUpperCase()}${quem.slice(1)} sem limite (hoje: ${hoje})`, ok: true },
-    { t: 'Sorteio, placar, financeiro e mais administradores', ok: false },
+    { t: 'Jogos ilimitados, divulgados na busca do site', ok: true },
+    { t: 'Quem se inscreve pelo site recebe o seu WhatsApp para combinar a vaga e o pagamento', ok: true },
+    { t: 'Lista de presença e confirmação pelo app, sorteio, placar e financeiro', ok: false },
   ];
   const pago = [
     { t: 'Tudo do Grátis', ok: true },
+    { t: `Lista de presença e confirmação pelo app: link do WhatsApp, vagas, fila e espera (${quem} sem limite, hoje ${hoje})`, ok: true },
+    { t: 'Pedido de vaga pelo site com aprovação, Pix e comprovante', ok: true },
     { t: 'Financeiro completo: mensalidades, diárias, Pix, cobranças, bloqueio de quem deve e caixa', ok: true },
     { t: 'Sorteio equilibrado, times no WhatsApp e placar', ok: true },
-    { t: 'Lista de espera com data para os convidados e Pix com comprovante pelo site', ok: true },
+    { t: 'Lista de espera com data para os convidados', ok: true },
     { t: 'Mais de um administrador, nota do convidado e logo do grupo', ok: true },
   ];
   // VIP (migração 037): tudo do Pago + o modo profissional
@@ -204,7 +205,7 @@ export function PlanoDoGrupo() {
       {!sit.premium && !souDono && (
         <p className="mt-2 text-xs leading-relaxed text-amber-200">
           {sit.edita
-            ? 'No Grátis só o dono administra o grupo (mais administradores é do plano Amador). Até o dono pagar, o que você mudar fica só neste aparelho.'
+            ? 'No Grátis só o dono administra o grupo (mais de um administrador é do plano Amador). Até o dono pagar, o que você mudar fica só neste aparelho.'
             : 'Quem paga é o dono do grupo. Até lá, o que você mudar fica só neste aparelho e não vai para o grupo.'}
         </p>
       )}

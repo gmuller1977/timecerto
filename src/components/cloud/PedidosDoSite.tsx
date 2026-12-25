@@ -20,6 +20,10 @@ import { SeloDaNota } from '@/components/jogo/NotaDoConvidado';
  * dele no Financeiro.
  *
  * Sem a 067 no banco, ou sem pedido nenhum, não aparece.
+ *
+ * Plano Grátis (086): o pedido é uma inscrição ('contato'). O atleta recebe o
+ * WhatsApp do organizador e os dois combinam; aqui só aparece quem se
+ * inscreveu, com o WhatsApp dele. No Grátis o cartão aparece mesmo vazio.
  */
 
 interface Atleta {
@@ -33,7 +37,7 @@ interface Atleta {
 
 interface PedidoDoJogo {
   id: string;
-  situacao: 'aprovacao' | 'espera' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido';
+  situacao: 'aprovacao' | 'espera' | 'pagar' | 'conferir' | 'confirmado' | 'recusado' | 'cancelado' | 'vencido' | 'contato';
   valorCents: number;
   pagarAte: string | null;
   pagoInformadoEm: string | null;
@@ -58,6 +62,8 @@ const avisouQueNaoVai = (p: PedidoDoJogo) => p.situacao === 'cancelado' && !!p.n
 const tipoDe = (t: string) => (t === 'convidado' ? 'convidado' : 'mensalista');
 
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const dia = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 /** Pede uma rodada da sincronização (a lista do jogo traz quem foi confirmado) */
@@ -105,7 +111,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
 
   if (!pedidos) return null;
   const vivos = pedidos.filter((p) => p.situacao !== 'cancelado' || avisouQueNaoVai(p));
-  if (vivos.length === 0) return null;
+  if (vivos.length === 0 && !gratis) return null;
   const esperando = vivos.filter((p) => p.situacao === 'aprovacao' || p.situacao === 'conferir' || avisouQueNaoVai(p)).length;
 
   async function agir(p: PedidoDoJogo, fn: string, args: Record<string, unknown> = {}) {
@@ -127,21 +133,26 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
     setEscolhendo(null);
     setEscolhido('');
     await ler();
-    // No Grátis (086) aprovar já põe na lista
-    if (fn === 'rede_confirmar' || fn === 'rede_ligar_cadastro' || (gratis && fn === 'rede_aprovar')) sincronizar();
+    if (fn === 'rede_confirmar' || fn === 'rede_ligar_cadastro') sincronizar();
   }
 
   function falar(p: PedidoDoJogo) {
     if (!p.atleta) return;
     const nome = p.atleta.apelido || p.atleta.nome.split(' ')[0];
-    abrirWhatsappComTexto(`Oi, ${nome}! Sobre o seu pedido de vaga no jogo pelo TimeCerto: `, undefined, p.atleta.whatsapp);
+    abrirWhatsappComTexto(
+      p.situacao === 'contato'
+        ? `Oi, ${nome}! Vi sua inscrição pelo TimeCerto no jogo. `
+        : `Oi, ${nome}! Sobre o seu pedido de vaga no jogo pelo TimeCerto: `,
+      undefined,
+      p.atleta.whatsapp,
+    );
   }
 
   return (
     <section className="mt-2 rounded-2xl border border-ink-800 bg-ink-900 p-4">
       <div className="flex items-center gap-2">
         <Globe size={18} className="shrink-0 text-brand-400" />
-        <p className="min-w-0 flex-1 font-semibold text-ink-50">Pedidos pelo site</p>
+        <p className="min-w-0 flex-1 font-semibold text-ink-50">{gratis ? 'Inscritos pelo site' : 'Pedidos pelo site'}</p>
         {esperando > 0 && (
           <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
             {esperando} {esperando === 1 ? 'espera' : 'esperam'} você
@@ -150,20 +161,27 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
       </div>
       <p className="mt-1 text-xs leading-relaxed text-ink-400">
         {gratis
-          ? 'Plano Grátis: aprovado, entra direto na lista como convidado. O pagamento você combina com a pessoa por fora (o Pix com comprovante pelo site é do plano Amador).'
+          ? 'Quem se inscreve pelo site recebe o seu WhatsApp para combinar a vaga e o pagamento. Toque no balão para chamar a pessoa.'
           : 'Quem vem pela busca paga antes, pelo Pix do grupo. Confirmado, entra na lista como convidado e o Pix aparece no Financeiro.'}
       </p>
       {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
+      {vivos.length === 0 && (
+        <p className="mt-3 rounded-xl border border-dashed border-ink-700 px-3 py-3 text-xs leading-relaxed text-ink-400">
+          Ninguém se inscreveu ainda. Para o jogo aparecer na busca do site, toque em Editar e escolha "Abrir no site".
+        </p>
+      )}
       <ul className="mt-3 flex flex-col gap-2">
         {vivos.map((p) => {
           const a = p.atleta;
           const nome = a ? a.apelido || a.nome : 'Atleta';
           const vencido = p.situacao === 'vencido';
-          const fechado = p.situacao === 'confirmado' || p.situacao === 'recusado' || p.situacao === 'cancelado';
+          // Inscrição do Grátis (086): sem aprovar nem confirmar, só o WhatsApp
+          const fechado =
+            p.situacao === 'confirmado' || p.situacao === 'recusado' || p.situacao === 'cancelado' || p.situacao === 'contato';
           return (
             <li
               key={p.id}
-              className={cn('rounded-xl border p-3', fechado && !p.cadastro?.doSite && !avisouQueNaoVai(p) ? 'border-ink-800 opacity-70' : 'border-ink-700 bg-ink-950/50')}
+              className={cn('rounded-xl border p-3', fechado && p.situacao !== 'contato' && !p.cadastro?.doSite && !avisouQueNaoVai(p) ? 'border-ink-800 opacity-70' : 'border-ink-700 bg-ink-950/50')}
             >
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
@@ -181,7 +199,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                       'mt-1 text-xs font-semibold',
                       avisouQueNaoVai(p)
                         ? 'text-red-300'
-                        : p.situacao === 'confirmado'
+                        : p.situacao === 'confirmado' || p.situacao === 'contato'
                         ? 'text-brand-300'
                         : p.situacao === 'recusado' || vencido
                           ? 'text-red-300'
@@ -190,7 +208,8 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                             : 'text-amber-200',
                     )}
                   >
-                    {p.situacao === 'aprovacao' && (gratis ? 'Pediu a vaga · aprovar põe na lista' : 'Pediu a vaga · aprovar?')}
+                    {p.situacao === 'contato' && `Inscrito em ${dia(p.criadoEm)} · recebeu o seu WhatsApp`}
+                    {p.situacao === 'aprovacao' && 'Pediu a vaga · aprovar?'}
                     {p.situacao === 'espera' && 'Na lista de espera · recebe o Pix quando os convidados entrarem'}
                     {p.situacao === 'pagar' && `Aprovado · pagando ${reais(p.valorCents)} até ${hora(p.pagarAte!)}`}
                     {p.situacao === 'conferir' &&
@@ -238,7 +257,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                 </div>
               )}
 
-              {p.situacao !== 'recusado' && p.situacao !== 'cancelado' && (p.cadastro !== undefined || p.parecidos) && (
+              {p.situacao !== 'recusado' && p.situacao !== 'cancelado' && p.situacao !== 'contato' && (p.cadastro !== undefined || p.parecidos) && (
                 <div className="mt-2 rounded-lg border border-ink-800 bg-ink-900 px-2.5 py-2">
                   {p.cadastro && !p.cadastro.doSite ? (
                     <>

@@ -2,10 +2,10 @@ import { Lock, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 /**
- * Grátis de agendamento (migração 086, pedido do Guilherme em 25/12/2026:
- * "o agendamento pode ser gratuito para todos, mas as outras funções teriam
- * que pagar"). A pelada sem plano continua criando jogos, mandando o link e
- * recebendo confirmações e pedidos do site; o resto é do plano Amador.
+ * Plano Grátis (migração 086, pedido do Guilherme em 25/12/2026: "penso no
+ * grátis somente divulgar vagas (...) a confirmação no app será pago"). A
+ * pelada sem plano cria jogos e divulga as vagas no site; quem se inscreve
+ * recebe o WhatsApp do organizador. O resto é do plano Amador.
  */
 export function AvisoDoGratis() {
   const navigate = useNavigate();
@@ -18,8 +18,8 @@ export function AvisoDoGratis() {
       <Sparkles size={16} className="mt-0.5 shrink-0 text-brand-400" />
       <span className="min-w-0 text-xs leading-relaxed text-ink-300">
         <span className="block text-sm font-semibold text-ink-50">Grupo no plano Grátis</span>
-        Jogos, link do WhatsApp, confirmações e site continuam liberados. Sorteio, placar, financeiro e mais
-        administradores são do plano Amador.{' '}
+        Você cria os jogos e divulga as vagas no site; quem se inscreve recebe o seu WhatsApp. Lista de
+        presença, confirmação, sorteio, placar e financeiro são do plano Amador.{' '}
         <span className="font-semibold text-brand-300">Ver a assinatura</span>
       </span>
     </button>

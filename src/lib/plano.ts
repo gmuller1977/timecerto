@@ -68,8 +68,8 @@ export const CARENCIA_DIAS = 5;
 export interface SituacaoDoPlano {
   /**
    * `carencia`: venceu há menos de 5 dias, ainda liberado. `gratis` = sem
-   * plano: na pelada é o Grátis de agendamento (086, 25/12/2026: jogos,
-   * links, confirmações e site; o resto é do Amador); no time profissional,
+   * plano: na pelada é o Grátis (086, 25/12/2026: jogos e divulgação no site,
+   * quem se inscreve recebe o WhatsApp do organizador; o resto é do Amador); no time profissional,
    * só consulta, como desde a 048.
    */
   tipo: 'cortesia' | 'vip' | 'teste_vip' | 'pago' | 'teste' | 'carencia' | 'gratis';
