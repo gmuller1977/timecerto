@@ -100,7 +100,8 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           </Link>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {temGrupo ? (
+          {/* Sem conta, só "Entrar" (Guilherme, 25/12/2026) */}
+          {!conta ? null : temGrupo ? (
             <Link to="/meus-grupos" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
               Meus grupos
             </Link>
