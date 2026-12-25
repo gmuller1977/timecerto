@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
+import { ESPORTES_DA_BUSCA, mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
 import {
   FILTROS_PADRAO,
   km,
@@ -75,13 +76,13 @@ export function InicioRedePage() {
             <span className="size-1.5 rounded-full bg-brand-400" /> Grátis para quem joga
           </p>
           <h1 className="mt-4 text-[34px] leading-[1.08] font-extrabold tracking-tight text-white md:text-[46px] lg:text-[56px]">
-            Quer jogar vôlei?
+            Quer jogar?
             <br />
             <span className="text-brand-300">Ache um jogo com vaga</span> perto de você.
           </h1>
           <p className="mt-4 text-[16px] leading-relaxed text-ink-200 md:max-w-xl md:text-[18px]">
-            Grupos de quadra e de areia abrem vagas aqui para quem quer jogar. Você escolhe o dia, o nível e o lugar,
-            pede a vaga e paga direto para quem organiza.
+            Grupos de vôlei, tênis, beach tennis e padel abrem vagas aqui para quem quer jogar. Você escolhe o esporte,
+            o dia, o nível e o lugar, pede a vaga e paga direto para quem organiza.
           </p>
 
           <form
@@ -113,6 +114,18 @@ export function InicioRedePage() {
           >
             <LocateFixed size={16} className="text-brand-300" /> Usar minha localização
           </button>
+          {/* Atalho por esporte (085): leva à busca já filtrada */}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {ESPORTES_DA_BUSCA.map((sp) => (
+              <button
+                key={sp.id}
+                onClick={() => buscar({ cidade: texto.trim() || (isCloudAvailable ? '' : CIDADE), esportes: [sp.id] })}
+                className="min-h-10 rounded-full border border-ink-600 bg-ink-900/70 px-3.5 text-sm font-semibold text-ink-100 active:scale-[0.98]"
+              >
+                {sp.emoji} {sp.name}
+              </button>
+            ))}
+          </div>
 
           </div>
 
@@ -238,7 +251,7 @@ export function InicioRedePage() {
         </Secao>
 
         {/* Por que */}
-        <Secao sobretitulo="Por que jogar pelo TimeCerto" titulo="Menos grupo de WhatsApp, mais vôlei">
+        <Secao sobretitulo="Por que jogar pelo TimeCerto" titulo="Menos grupo de WhatsApp, mais jogo">
           <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 lg:grid-cols-1">
             <Motivo icone={<Users size={20} />} titulo="Vaga de verdade">
               A lista se atualiza na hora. Se aparece vaga, ela existe, e você vê quem já vai.
@@ -261,8 +274,8 @@ export function InicioRedePage() {
           <p className="text-xs font-bold tracking-widest text-brand-300 uppercase">Organiza um jogo?</p>
           <h2 className="mt-2 text-2xl leading-tight font-extrabold text-ink-50 md:text-3xl">Encha as vagas do seu jogo sem correr atrás.</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-300 md:max-w-2xl">
-            Divulgue para quem procura vôlei perto de você e receba o pagamento antes do jogo. Lista, sorteio dos times,
-            placar e financeiro no mesmo app.
+            Divulgue para quem procura jogo perto de você e receba o pagamento antes do jogo. Lista, Pix e financeiro no
+            mesmo app; no vôlei, também sorteio dos times e placar.
           </p>
           <Link
             to="/planos"
@@ -309,7 +322,7 @@ export function InicioRedePage() {
 
         <footer className="mt-12 border-t border-ink-800 pt-6 text-center text-xs text-ink-500">
           <p className="font-semibold text-ink-300">TimeCerto</p>
-          <p className="mt-1">Jogos de vôlei de quadra e areia · Feito no Brasil</p>
+          <p className="mt-1">Vôlei, tênis, beach tennis e padel · Feito no Brasil</p>
           <p className="mt-3 flex justify-center gap-4">
             <Link to="/jogos" className="text-ink-300">Jogos</Link>
             <Link to="/planos" className="text-ink-300">Para organizadores</Link>
@@ -373,7 +386,7 @@ function MiniCartao({ jogo }: { jogo: JogoAberto }) {
           {reais(jogo.valorCents).replace(',00', '')}
         </span>
         <span className="absolute bottom-2 left-3 text-xs font-semibold text-ink-100">
-          {PISO[jogo.piso]} · {jogo.formato}
+          {seloDoEsporte(jogo)} · {mostraPiso(jogo) && `${PISO[jogo.piso]} · `}{nomeDoFormato(jogo.formato)}
         </span>
       </span>
       <span className="block p-3">

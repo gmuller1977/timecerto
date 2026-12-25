@@ -1,5 +1,7 @@
 import { diaDaPromocao } from '@/lib/promocao';
+import { SPORTS, soBusca } from '@/lib/sports';
 import { formatBRL } from '@/lib/utils';
+import type { SportId } from '@/types';
 
 /**
  * As opções do jogo amador (migração 064, pedido do Guilherme em 20/12/2026)
@@ -13,6 +15,13 @@ export interface OpcoesDoJogo {
   /** Falso = o jogo não cobra */
   cobraDiaria?: boolean;
   promoverEm?: string | null;
+  /** Raquete (25/12/2026): a linha do tipo leva o esporte ("🎾 Tênis · Jogo semanal") */
+  sport?: SportId;
+}
+
+/** O começo da linha do tipo: 🏐 no vôlei (como sempre), o esporte na raquete */
+export function marcaDoEsporte(sport?: SportId | null): string {
+  return sport && soBusca(sport) ? `${SPORTS[sport].emoji} ${SPORTS[sport].name} ·` : '🏐';
 }
 
 export function tipoDoJogo(o: OpcoesDoJogo): string {
@@ -39,5 +48,5 @@ export function listaDoJogoEmPalavras(o: OpcoesDoJogo, agora = Date.now()): stri
 /** As linhas do convite do WhatsApp */
 export function linhasDasOpcoes(o: OpcoesDoJogo): string[] {
   const valor = valorDoJogo(o);
-  return [`🏐 ${tipoDoJogo(o)}`, ...(valor ? [`💰 ${valor}`] : []), `📋 ${listaDoJogoEmPalavras(o)}`];
+  return [`${marcaDoEsporte(o.sport)} ${tipoDoJogo(o)}`, ...(valor ? [`💰 ${valor}`] : []), `📋 ${listaDoJogoEmPalavras(o)}`];
 }

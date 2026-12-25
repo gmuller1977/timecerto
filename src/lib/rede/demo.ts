@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { SkillLevel } from '@/types';
+import type { SkillLevel, SportId } from '@/types';
 import { isCloudAvailable } from '@/lib/sessao';
 
 /**
@@ -14,7 +14,8 @@ import { isCloudAvailable } from '@/lib/sessao';
 
 export type Piso = 'quadra' | 'praia';
 export type Publico = 'misto' | 'masculino' | 'feminino';
-export type Formato = '6x6' | '4x4' | '2x2';
+/** Simples e dupla: raquete (migração 085) */
+export type Formato = '6x6' | '4x4' | '2x2' | 'simples' | 'dupla';
 export type Entrada = 'direta' | 'aprovacao';
 
 export interface JogoAberto {
@@ -61,6 +62,8 @@ export interface JogoAberto {
   avulso?: boolean;
   /** 081: lista aberta sem vagas: o site mostra "Vagas abertas" */
   semLimite?: boolean;
+  /** 085: esporte do jogo; ausente = vôlei */
+  esporte?: SportId;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,6 +122,20 @@ export const JOGOS_DE_EXEMPLO: JogoAberto[] = [
     valorCents: 1500, vagas: 8, confirmados: gente(5, 4),
     descricao: 'Duplas trocando a cada jogo de 15 pontos. Bom para quem está começando na areia.',
     entrada: 'direta', prazoPagamentoMin: 60, devolucaoAteHoras: 12,
+  },
+  {
+    id: 'beach-sab',
+    titulo: 'Beach tennis de sábado à tarde',
+    grupo: 'Beach do Parque',
+    organizador: { nome: 'Rafael Couto', jogos: 18, desde: '2026' },
+    notaDoGrupo: { media: 4.7, total: 9 },
+    uf: 'PR', cidade: 'Curitiba', bairro: 'Mercês', local: 'Arena de areia do Parque',
+    distanciaKm: 5.2, mapa: { x: 30, y: 40 },
+    quando: proximo(6, 16), duracaoMin: 90,
+    piso: 'praia', publico: 'misto', formato: 'dupla', nivel: 3,
+    valorCents: 3000, vagas: 4, confirmados: gente(2, 7),
+    descricao: 'Falta uma dupla. Jogos de 6 games, troca de parceiros a cada jogo.',
+    entrada: 'aprovacao', prazoPagamentoMin: 60, devolucaoAteHoras: 12, esporte: 'beach_tenis',
   },
   {
     id: 'fem-qua',
@@ -345,6 +362,8 @@ export interface Filtros {
   publicos: Publico[];
   niveis: SkillLevel[];
   formatos: Formato[];
+  /** 085: esportes; ausente em filtros guardados antes = todos */
+  esportes?: SportId[];
   valorMax: number | null; // centavos
   soComVaga: boolean;
   hoje: boolean;
@@ -360,6 +379,7 @@ export const FILTROS_PADRAO: Filtros = {
   publicos: [],
   niveis: [],
   formatos: [],
+  esportes: [],
   valorMax: null,
   soComVaga: true,
   hoje: false,

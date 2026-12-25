@@ -1,4 +1,4 @@
-import { tipoDoJogo, valorDoJogo } from '@/lib/tipoDoJogo';
+import { marcaDoEsporte, tipoDoJogo, valorDoJogo } from '@/lib/tipoDoJogo';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AlertCircle, BellRing, Check, Hourglass, Lock, MapPin, MessageCircle, UserPlus, X } from 'lucide-react';
@@ -318,6 +318,7 @@ export function GuestGroupPage() {
           .slice(0, 3)
       : [];
   const souEu = viaConvidados || formModo === 'eu';
+  const temPosicoes = (SPORTS[data.group.sport as SportId]?.positions ?? []).length > 0;
 
   /*
    * "Você é…?" enquanto digita: o nome bate com alguém do grupo? No link de
@@ -517,9 +518,12 @@ export function GuestGroupPage() {
           )}
         </p>
       )}
-      <p className="mt-4 text-xs font-medium text-ink-400">
-        {souEu ? 'Sua posição' : 'Posição de quem você vai levar'}
-      </p>
+      {/* Raquete (25/12/2026) não tem posição: o campo some e não é cobrado */}
+      {temPosicoes && (
+        <p className="mt-4 text-xs font-medium text-ink-400">
+          {souEu ? 'Sua posição' : 'Posição de quem você vai levar'}
+        </p>
+      )}
       <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="Posição">
         {(SPORTS[data.group.sport as SportId]?.positions ?? []).map((pos) => (
           <button
@@ -557,7 +561,7 @@ export function GuestGroupPage() {
           disabled={
             saving ||
             newName.trim().length < 2 ||
-            !newPosition ||
+            (temPosicoes && !newPosition) ||
             // Quem se inscreve informa o número; quem leva alguém, só se souber
             (souEu ? !isValidPhone(onlyDigits(newPhone)) : Boolean(newPhone) && !isValidPhone(onlyDigits(newPhone)))
           }
@@ -731,7 +735,7 @@ export function GuestGroupPage() {
           {/* Tipo e valor do jogo (migração 064, pedido do Guilherme em 20/12/2026) */}
           {!convocacao && data.group.mode !== 'profissional' && event.avulso !== undefined && (
             <p className="mt-2 text-sm text-ink-200">
-              🏐 {tipoDoJogo(event)}
+              {marcaDoEsporte(data.group.sport as SportId)} {tipoDoJogo(event)}
               {valorDoJogo(event) && <> · 💰 {valorDoJogo(event)}</>}
             </p>
           )}

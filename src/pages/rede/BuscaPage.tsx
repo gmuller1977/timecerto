@@ -6,6 +6,7 @@ import { Bell, List, LocateFixed, Map as MapaIcone, Search, SlidersHorizontal } 
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
+import { ESPORTES_DA_BUSCA, esporteDoJogo, nomeDoFormato } from '@/lib/rede/esportes';
 import type { SkillLevel } from '@/types';
 import {
   FILTROS_PADRAO,
@@ -57,6 +58,7 @@ function passa(j: JogoAberto, f: Filtros): boolean {
   if (f.publicos.length && !f.publicos.includes(j.publico)) return false;
   if (f.niveis.length && !f.niveis.includes(j.nivel)) return false;
   if (f.formatos.length && !f.formatos.includes(j.formato)) return false;
+  if (f.esportes?.length && !f.esportes.includes(esporteDoJogo(j))) return false;
   if (f.valorMax != null && j.valorCents > f.valorMax) return false;
   return true;
 }
@@ -103,7 +105,7 @@ export function BuscaPage() {
 
   const quantosFiltros =
     filtros.dias.length + filtros.periodos.length + filtros.pisos.length + filtros.publicos.length +
-    filtros.niveis.length + filtros.formatos.length + (filtros.raioKm != null ? 1 : 0) + (filtros.valorMax != null ? 1 : 0);
+    filtros.niveis.length + filtros.formatos.length + (filtros.esportes?.length ?? 0) + (filtros.raioKm != null ? 1 : 0) + (filtros.valorMax != null ? 1 : 0);
 
   return (
     <Pagina>
@@ -111,7 +113,7 @@ export function BuscaPage() {
       <main className="mx-auto w-full max-w-lg px-4 pb-16 md:max-w-3xl md:px-6 lg:max-w-6xl">
         {/* Busca */}
         <section className="pt-4">
-          <h1 className="text-xl font-extrabold text-ink-50 md:pt-4 md:text-3xl">Jogos de vôlei com vaga</h1>
+          <h1 className="text-xl font-extrabold text-ink-50 md:pt-4 md:text-3xl">Jogos com vaga</h1>
           <form
             className="mt-3 flex gap-2 md:max-w-xl"
             onSubmit={(e) => {
@@ -147,6 +149,16 @@ export function BuscaPage() {
           >
             <SlidersHorizontal size={15} /> Filtros{quantosFiltros > 0 && ` · ${quantosFiltros}`}
           </Chip>
+          {/* Esporte (085): um toque filtra só aquele; tocar de novo volta a todos */}
+          {ESPORTES_DA_BUSCA.map((sp) => (
+            <Chip
+              key={sp.id}
+              ativo={Boolean(filtros.esportes?.includes(sp.id))}
+              onClick={() => setFiltros({ esportes: alterna(filtros.esportes ?? [], sp.id) })}
+            >
+              {sp.emoji} {sp.name}
+            </Chip>
+          ))}
           <Chip ativo={filtros.hoje} onClick={() => setFiltros({ hoje: !filtros.hoje, fimDeSemana: false })}>
             Hoje
           </Chip>
@@ -346,6 +358,13 @@ function FolhaDeFiltros({ aberta, onFechar, contar }: { aberta: boolean; onFecha
           </Chip>
         ))}
       </Grupo>
+      <Grupo titulo="Esporte">
+        {ESPORTES_DA_BUSCA.map((sp) => (
+          <Chip key={sp.id} ativo={Boolean(f.esportes?.includes(sp.id))} onClick={() => muda({ esportes: alterna(f.esportes ?? [], sp.id) })}>
+            {sp.emoji} {sp.name}
+          </Chip>
+        ))}
+      </Grupo>
       <Grupo titulo="Dia da semana">
         {DIAS_DA_SEMANA.map((d, i) => (
           <Chip key={d} ativo={f.dias.includes(i)} onClick={() => muda({ dias: alterna(f.dias, i) })} className="min-w-12">
@@ -382,10 +401,11 @@ function FolhaDeFiltros({ aberta, onFechar, contar }: { aberta: boolean; onFecha
         ))}
       </Grupo>
       <Grupo titulo="Formato">
-        {(['6x6', '4x4', '2x2'] as Formato[]).map((x) => (
+        {(['6x6', '4x4', '2x2', 'simples', 'dupla'] as Formato[]).map((x) => (
           <Chip key={x} ativo={f.formatos.includes(x)} onClick={() => muda({ formatos: alterna(f.formatos, x) })}>
-            {x}
+            {nomeDoFormato(x)}
             {x === '2x2' && ' (areia)'}
+            {(x === 'simples' || x === 'dupla') && ' (raquete)'}
           </Chip>
         ))}
       </Grupo>

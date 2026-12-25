@@ -49,6 +49,38 @@ export const SPORTS: Record<SportId, SportConfig> = {
       { id: 'livre', label: 'Joga em qualquer', short: 'LIV', idealPerTeam: 0 },
     ],
   },
+  // Raquete (pedido do Guilherme, 25/12/2026: "para essas modalidades seria
+  // apenas para buscar jogadores"): sem posições, sorteio, placar nem scout
+  tenis: {
+    id: 'tenis',
+    name: 'Tênis',
+    emoji: '🎾',
+    defaultTeamSize: 2,
+    teamSizeOptions: [1, 2],
+    accent: 'brand',
+    positions: [],
+    soBusca: true,
+  },
+  beach_tenis: {
+    id: 'beach_tenis',
+    name: 'Beach tennis',
+    emoji: '🏖️',
+    defaultTeamSize: 2,
+    teamSizeOptions: [1, 2],
+    accent: 'brand',
+    positions: [],
+    soBusca: true,
+  },
+  padel: {
+    id: 'padel',
+    name: 'Padel',
+    emoji: '🏓',
+    defaultTeamSize: 2,
+    teamSizeOptions: [1, 2],
+    accent: 'brand',
+    positions: [],
+    soBusca: true,
+  },
 };
 
 export const SPORT_LIST = Object.values(SPORTS);
@@ -59,7 +91,12 @@ export const SPORT_LIST = Object.values(SPORTS);
  * basquete continuam no código e nos dados: grupos e jogos antigos desses
  * esportes seguem funcionando. Para voltar a oferecer, recoloque-os aqui.
  */
-export const ESPORTES_ATIVOS: SportId[] = ['volei'];
+export const ESPORTES_ATIVOS: SportId[] = ['volei', 'tenis', 'beach_tenis', 'padel'];
+
+/** Raquete: o jogo só junta gente (sem sorteio, placar, scout nem posições) */
+export function soBusca(sport: SportId | null | undefined): boolean {
+  return Boolean(sport && SPORTS[sport]?.soBusca);
+}
 
 export const SPORT_LIST_ATIVOS = SPORT_LIST.filter((s) => ESPORTES_ATIVOS.includes(s.id));
 
@@ -88,4 +125,7 @@ export const KEEPER_POSITION: Record<SportId, string | null> = {
   futebol: 'goleiro',
   volei: 'levantador',
   basquete: null,
+  tenis: null,
+  beach_tenis: null,
+  padel: null,
 };

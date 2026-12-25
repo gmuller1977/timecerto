@@ -296,6 +296,7 @@ function BotaoDeDivulgacao({
                 avulso: jogo.avulso,
                 convidadosEntramEm: promover ? jogo.promoverEm : null,
                 vagas: jogo.vagas,
+                esporte: jogo.sport,
               },
               livres,
               '',

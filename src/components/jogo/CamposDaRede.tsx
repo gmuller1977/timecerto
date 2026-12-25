@@ -1,7 +1,8 @@
 import { NIVEIS } from '@/lib/nivel';
 import { PRAZOS_DO_PIX, type DadosDaRede } from '@/lib/redeDoJogo';
+import { soBusca } from '@/lib/sports';
 import { cn } from '@/lib/utils';
-import type { SkillLevel } from '@/types';
+import type { SkillLevel, SportId } from '@/types';
 
 /**
  * Os campos de "Abrir vagas na rede" (migração 066): no Novo jogo e no cartão
@@ -13,6 +14,7 @@ export function CamposDaRede({
   vagasDoJogo,
   confirmados,
   semLimite = false,
+  esporte = 'volei',
 }: {
   valor: DadosDaRede;
   muda: (p: Partial<DadosDaRede>) => void;
@@ -20,8 +22,13 @@ export function CamposDaRede({
   confirmados?: number;
   /** Lista aberta: sem vagas para quem é de fora também (pedido do Guilherme, 22/12/2026) */
   semLimite?: boolean;
+  /** Raquete (085): formato simples/dupla e nível iniciante a avançado */
+  esporte?: SportId;
 }) {
   const n = l.vagas ?? 4;
+  const raquete = soBusca(esporte);
+  // Raquete: três níveis (pedido do Guilherme, 25/12/2026); os nomes são os mesmos do vôlei
+  const niveis: SkillLevel[] = raquete ? [2, 3, 4] : [1, 2, 3, 4, 5];
   return (
     <>
       <label className="mt-4 block text-sm font-medium text-ink-200">
@@ -80,13 +87,15 @@ export function CamposDaRede({
 
       <p className="mt-4 text-sm font-medium text-ink-200">Nível do jogo</p>
       <div className="mt-1 flex flex-wrap gap-2">
-        {([1, 2, 3, 4, 5] as SkillLevel[]).map((n) => (
+        {niveis.map((n) => (
           <Pilula key={n} ativo={l.nivel === n} onClick={() => muda({ nivel: n })}>
             {NIVEIS[n].nome}
           </Pilula>
         ))}
       </div>
 
+      {/* Raquete: a quadra é do esporte (beach tennis na areia), não se escolhe */}
+      {!raquete && (
       <Grupo titulo="Onde">
         <Pilula ativo={l.piso === 'quadra'} onClick={() => muda({ piso: 'quadra' })}>
           Quadra
@@ -95,6 +104,7 @@ export function CamposDaRede({
           Areia
         </Pilula>
       </Grupo>
+      )}
       <Grupo titulo="Quem joga">
         {(['misto', 'masculino', 'feminino'] as const).map((p) => (
           <Pilula key={p} ativo={l.publico === p} onClick={() => muda({ publico: p })}>
@@ -103,11 +113,17 @@ export function CamposDaRede({
         ))}
       </Grupo>
       <Grupo titulo="Formato">
-        {(['6x6', '4x4', '2x2'] as const).map((f) => (
-          <Pilula key={f} ativo={l.formato === f} onClick={() => muda({ formato: f })}>
-            {f}
-          </Pilula>
-        ))}
+        {raquete
+          ? (['simples', 'dupla'] as const).map((f) => (
+              <Pilula key={f} ativo={l.formato === f} onClick={() => muda({ formato: f })}>
+                {f === 'simples' ? 'Simples' : 'Dupla'}
+              </Pilula>
+            ))
+          : (['6x6', '4x4', '2x2'] as const).map((f) => (
+              <Pilula key={f} ativo={l.formato === f} onClick={() => muda({ formato: f })}>
+                {f}
+              </Pilula>
+            ))}
       </Grupo>
       <Grupo titulo="Entrada">
         <Pilula ativo={l.entrada === 'aprovacao'} onClick={() => muda({ entrada: 'aprovacao' })}>

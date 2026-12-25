@@ -104,18 +104,21 @@ export function NovoAtletaPage() {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StarRating value={skill} onChange={setSkill} size={24} nome="curto" />
-          <select
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
-            className="rounded-lg bg-ink-800 px-2 py-1.5 text-xs text-ink-300 outline-none"
-          >
-            <option value="">Posição</option>
-            {SPORTS[sport].positions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+          {/* Raquete (25/12/2026) não tem posição */}
+          {SPORTS[sport].positions.length > 0 && (
+            <select
+              value={position}
+              onChange={(e) => setPosition(e.target.value)}
+              className="rounded-lg bg-ink-800 px-2 py-1.5 text-xs text-ink-300 outline-none"
+            >
+              <option value="">Posição</option>
+              {SPORTS[sport].positions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <Button type="submit" size="lg" className="mt-3 w-full" disabled={!name.trim()}>
           <Plus size={18} strokeWidth={2.5} />

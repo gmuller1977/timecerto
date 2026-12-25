@@ -136,7 +136,8 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
           </div>
         </div>
 
-        <p className="mt-4 text-xs font-medium text-ink-400">Posição</p>
+        {/* Raquete (25/12/2026) não tem posição */}
+        {SPORTS[sport].positions.length > 0 && <p className="mt-4 text-xs font-medium text-ink-400">Posição</p>}
         <div className="mt-1 flex flex-wrap gap-2">
           {SPORTS[sport].positions.map((p) => (
             <button

@@ -22,7 +22,7 @@ import {
   statusDoJogo,
   type StatusDoJogo,
 } from '@/lib/jogo';
-import { SPORTS, esportesParaEscolher } from '@/lib/sports';
+import { SPORTS, esportesParaEscolher, soBusca } from '@/lib/sports';
 import { vagasDoJogo } from '@/lib/vagas';
 import { VagasDoJogo } from '@/components/jogo/VagasDoJogo';
 import { cn } from '@/lib/utils';
@@ -68,6 +68,8 @@ export function JogosPage() {
   const navigate = useNavigate();
   // No time (fase 2): sem partida direta nem filtro de esporte
   const pro = (useAppStore((s) => s.mode) ?? 'amador') === 'profissional';
+  // Esporte do grupo (o app segue o do último jogo aberto): raquete não tem placar
+  const sportDoGrupo = useAppStore((s) => s.sport);
   const jogos = useJogoStore((s) => s.jogos);
   const campeonatos = useJogoStore((s) => s.campeonatos ?? []);
   const criarCampeonato = useJogoStore((s) => s.criarCampeonato);
@@ -215,7 +217,8 @@ export function JogosPage() {
           </Button>
           {/* No time não há partida direta: o jogo é escalado */}
           {/* Partida rápida embaixo, menor: lado a lado com o principal estourava os 390 px */}
-          {!pro && (
+          {/* Raquete (25/12/2026): sem placar, então sem partida rápida */}
+          {!pro && !soBusca(sportDoGrupo) && (
             <button
               onClick={() => navigate('/partida')}
               className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-medium text-ink-300 active:bg-ink-900"

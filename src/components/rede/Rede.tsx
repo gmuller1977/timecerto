@@ -4,6 +4,7 @@ import { ArrowLeft, Clock, Lock, MapPin, RotateCcw, Star, Users } from 'lucide-r
 import { LogoIcon } from '@/components/ui/Logo';
 import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
+import { mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import {
   PISO,
@@ -254,10 +255,12 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
         </span>
       </span>
       <span className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+        {/* Selo do esporte (085) */}
+        <Etiqueta>{seloDoEsporte(jogo)}</Etiqueta>
         <Etiqueta>{nomeDoNivel(jogo.nivel)}</Etiqueta>
-        <Etiqueta>{jogo.formato}</Etiqueta>
+        <Etiqueta>{nomeDoFormato(jogo.formato)}</Etiqueta>
         <Etiqueta>{PUBLICO[jogo.publico]}</Etiqueta>
-        <Etiqueta>{PISO[jogo.piso]}</Etiqueta>
+        {mostraPiso(jogo) && <Etiqueta>{PISO[jogo.piso]}</Etiqueta>}
       </span>
       <AvisoDeEspera jogo={jogo} compacto className="mt-2" />
       <span className="mt-3 block rounded-xl bg-ink-950/60 px-3 py-2.5">

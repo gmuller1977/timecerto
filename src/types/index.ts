@@ -2,7 +2,8 @@
 // TimeCerto — Tipos centrais
 // ─────────────────────────────────────────────────────────────
 
-export type SportId = 'futebol' | 'volei' | 'basquete';
+/** Raquete (tênis, beach tennis, padel) desde 25/12/2026: só para juntar gente */
+export type SportId = 'futebol' | 'volei' | 'basquete' | 'tenis' | 'beach_tenis' | 'padel';
 
 export interface SportConfig {
   id: SportId;
@@ -16,6 +17,11 @@ export interface SportConfig {
   positions: Position[];
   /** Cor de destaque (token Tailwind) */
   accent: string;
+  /**
+   * Só para juntar gente (raquete, pedido do Guilherme em 25/12/2026): lista,
+   * vagas, Pix e site, sem sorteio, placar, scout nem posições.
+   */
+  soBusca?: boolean;
 }
 
 export interface Position {

@@ -28,6 +28,13 @@ export interface CriterioDoConvidado {
   grupo: 'Técnicos' | 'Comportamentais';
 }
 
+// Raquete (25/12/2026): os mesmos três técnicos para tênis, beach tennis e padel
+const RAQUETE: CriterioDoConvidado[] = [
+  { chave: 'saque_devolucao', nome: 'Saque e devolução', ajuda: '', grupo: 'Técnicos' },
+  { chave: 'golpes_fundo', nome: 'Golpes de fundo', ajuda: 'direita e esquerda', grupo: 'Técnicos' },
+  { chave: 'voleio_smash', nome: 'Voleio e smash', ajuda: 'jogo de rede', grupo: 'Técnicos' },
+];
+
 const TECNICOS: Record<SportId, CriterioDoConvidado[]> = {
   volei: [
     { chave: 'fundamentos', nome: 'Fundamentos', ajuda: 'passe e toque', grupo: 'Técnicos' },
@@ -44,6 +51,9 @@ const TECNICOS: Record<SportId, CriterioDoConvidado[]> = {
     { chave: 'passe_drible', nome: 'Passe e drible', ajuda: '', grupo: 'Técnicos' },
     { chave: 'defesa_rebote', nome: 'Defesa e rebote', ajuda: '', grupo: 'Técnicos' },
   ],
+  tenis: RAQUETE,
+  beach_tenis: RAQUETE,
+  padel: RAQUETE,
 };
 
 const COMPORTAMENTAIS: CriterioDoConvidado[] = [

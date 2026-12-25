@@ -24,6 +24,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { cn, initials } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
+import { mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
 import {
   PISO,
   PUBLICO,
@@ -333,7 +334,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             </span>
           </Linha>
           <Linha icone={<Users size={18} />}>
-            {PISO[jogo.piso]} · {PUBLICO[jogo.publico]} · {jogo.formato}
+            {seloDoEsporte(jogo)} · {mostraPiso(jogo) && `${PISO[jogo.piso]} · `}{PUBLICO[jogo.publico]} · {nomeDoFormato(jogo.formato)}
             {jogo.sistema && <span className="text-ink-400"> · sistema {jogo.sistema}</span>}
           </Linha>
           <Linha icone={<Gauge size={18} />}>

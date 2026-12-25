@@ -1,3 +1,6 @@
+import { soBusca } from '@/lib/sports';
+import type { SportId } from '@/types';
+
 /**
  * Dados do jogo na busca do site (migração 066), sem o Supabase: servem ao
  * Novo jogo (que guarda o pedido no aparelho até o jogo subir) e ao cartão do
@@ -11,7 +14,8 @@ export interface DadosDaRede {
   nivel: number;
   piso: 'quadra' | 'praia';
   publico: 'misto' | 'masculino' | 'feminino';
-  formato: '6x6' | '4x4' | '2x2';
+  /** Simples e dupla: raquete (migração 085) */
+  formato: '6x6' | '4x4' | '2x2' | 'simples' | 'dupla';
   /** null = sem limite (lista aberta sem vagas, migração 081) */
   vagas: number | null;
   entrada: 'direta' | 'aprovacao';
@@ -33,18 +37,26 @@ export function cidadeDoLocal(local?: string): string {
   return partes.length > 1 ? partes[partes.length - 1] : '';
 }
 
-export function dadosIniciais(place: string | undefined, sobra: number): DadosDaRede {
+/**
+ * Na raquete o formato é simples/dupla e o nível vai de iniciante a avançado
+ * (pedido do Guilherme, 25/12/2026); o beach tennis é na areia. Voltando ao
+ * vôlei, o padrão de antes.
+ */
+export function camposDaRedePorEsporte(sport: SportId): Pick<DadosDaRede, 'formato' | 'nivel' | 'piso'> {
+  if (!soBusca(sport)) return { formato: '6x6', nivel: 3, piso: 'quadra' };
+  return { formato: 'dupla', nivel: 3, piso: sport === 'beach_tenis' ? 'praia' : 'quadra' };
+}
+
+export function dadosIniciais(place: string | undefined, sobra: number, sport: SportId = 'volei'): DadosDaRede {
   return {
     aberto: true,
     cidade: cidadeDoLocal(place),
     bairro: null,
-    nivel: 3,
-    piso: 'quadra',
     publico: 'misto',
-    formato: '6x6',
     vagas: Math.max(1, Math.min(sobra, 100)),
     entrada: 'aprovacao',
     prazo_min: 60,
+    ...camposDaRedePorEsporte(sport),
   };
 }
 

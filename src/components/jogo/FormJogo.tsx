@@ -11,12 +11,12 @@ import { AvisoDeHorario } from '@/components/jogo/AvisoDeHorario';
 import { useAppStore } from '@/store/useAppStore';
 import { chaveDoCampeonato, jogosDoCampeonato, useJogoStore } from '@/store/useJogoStore';
 import { hoje } from '@/lib/jogo';
-import { SPORTS, esportesParaEscolher } from '@/lib/sports';
+import { SPORTS, esportesParaEscolher, soBusca } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import type { Jogo, SportId } from '@/types';
 import { CampoLocal } from '@/components/jogo/CampoLocal';
 import { CamposDaRede } from '@/components/jogo/CamposDaRede';
-import { cidadeDoLocal, conferirDadosDaRede, dadosIniciais, type DadosDaRede } from '@/lib/redeDoJogo';
+import { camposDaRedePorEsporte, cidadeDoLocal, conferirDadosDaRede, dadosIniciais, type DadosDaRede } from '@/lib/redeDoJogo';
 import { hasSavedSession } from '@/lib/sessao';
 
 /**
@@ -78,7 +78,7 @@ export function FormJogo({
   );
   const [naRede, setNaRede] = useState(Boolean(jogo?.redePendente?.aberto));
   const [rede, setRede] = useState<DadosDaRede>(
-    () => jogo?.redePendente ?? dadosIniciais(jogo?.place, jogo?.vagas ?? 4),
+    () => jogo?.redePendente ?? dadosIniciais(jogo?.place, jogo?.vagas ?? 4, jogo?.sport ?? (pro ? 'volei' : sportDoApp)),
   );
   useEffect(() => {
     if (!redeNoForm || redeNaNuvem !== undefined || !jogo?.remoteId) return;
@@ -278,6 +278,10 @@ export function FormJogo({
       setVagas(vagasPadrao(sp));
     }
     setSport(sp);
+    // Raquete × vôlei (25/12/2026): formato, nível e onde do site seguem o esporte
+    if (soBusca(sp) !== soBusca(sport) || sp === 'beach_tenis' || sport === 'beach_tenis') {
+      setRede((x) => ({ ...x, ...camposDaRedePorEsporte(sp) }));
+    }
   }
 
   // Os campos da promoção, quando o jogo usa (vazio = sem promoção)
@@ -436,7 +440,7 @@ export function FormJogo({
       )}
       <div className={pro || modalidades.length < 2 ? 'hidden' : undefined}>
         <span className="text-sm font-medium text-ink-200">Modalidade</span>
-        <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Modalidade">
+        <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Modalidade">
           {modalidades.map((s) => (
             <button
               key={s.id}
@@ -626,6 +630,7 @@ export function FormJogo({
                 muda={(p) => setRede((x) => ({ ...x, ...p }))}
                 vagasDoJogo={!semVagas && vagas.trim() ? Number(vagas) : null}
                 semLimite={semVagas}
+                esporte={sport}
               />
             </div>
           )}

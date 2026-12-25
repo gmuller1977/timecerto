@@ -6,7 +6,7 @@ import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { CategoriaENaipe } from '@/components/pro/CategoriaENaipe';
 import { Button } from '@/components/ui/Button';
 import { sairDoGrupo } from '@/store/trocarGrupo';
-import { ESPORTES_ATIVOS, SPORT_LIST_ATIVOS } from '@/lib/sports';
+import { ESPORTES_ATIVOS, SPORT_LIST_ATIVOS, SPORTS, soBusca } from '@/lib/sports';
 import { lerInteresse } from '@/lib/interesse';
 import { useAppStore } from '@/store/useAppStore';
 import type { AgeGroup, AppMode, Naipe, SportId } from '@/types';
@@ -291,7 +291,7 @@ export function NovoGrupoPage() {
               {tipoNovo === 'amador' && SPORT_LIST_ATIVOS.length > 1 && (
                 <div>
                   <p className="mb-1.5 text-xs text-ink-400">Esporte da turma</p>
-                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Esporte da turma">
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Esporte da turma">
                     {SPORT_LIST_ATIVOS.map((sp) => (
                       <button
                         key={sp.id}
@@ -311,6 +311,12 @@ export function NovoGrupoPage() {
                       </button>
                     ))}
                   </div>
+                  {soBusca(esporteNovo) && (
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-400">
+                      Na raquete o app junta a turma: lista, vagas, Pix e jogo aberto no site. Sem sorteio, placar
+                      nem posições.
+                    </p>
+                  )}
                 </div>
               )}
               <input
@@ -320,9 +326,9 @@ export function NovoGrupoPage() {
                 placeholder={
                   tipoNovo === 'profissional'
                     ? 'Nome (ex.: Sub-17 feminino)'
-                    : esporteNovo === 'volei'
-                      ? 'Nome (ex.: Vôlei de domingo)'
-                      : 'Nome (ex.: Vôlei de quinta)'
+                    : esporteNovo && esporteNovo !== 'volei'
+                      ? `Nome (ex.: ${SPORTS[esporteNovo].name} de sábado)`
+                      : 'Nome (ex.: Vôlei de domingo)'
                 }
                 aria-label="Nome do grupo"
                 className="w-full rounded-xl bg-ink-800 px-3 py-3 text-[15px] text-ink-50 placeholder:text-ink-500 outline-none"

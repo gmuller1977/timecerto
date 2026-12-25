@@ -66,7 +66,7 @@ import { vagasDoJogo, joga, type Situacao } from '@/lib/vagas';
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { TEAM_COLOR_CLASSES } from '@/lib/draw';
 import { computeAllStats, formatDate } from '@/lib/stats';
-import { SPORTS, nomeDaPosicao } from '@/lib/sports';
+import { SPORTS, nomeDaPosicao, soBusca } from '@/lib/sports';
 import { parteDetalhada, setsWonBy } from '@/lib/volleyStats';
 import { LETRAS, classificacao, montarChaves, resultadoDaPartida, situacaoDoTorneio, type JogoDoTorneio } from '@/lib/chaves';
 import { cn, formatBRL, initials } from '@/lib/utils';
@@ -388,6 +388,8 @@ function Pagina({
    */
   // No profissional também, desde 13/12/2026 (pedido do Guilherme), sem sorteio
   const passoAPasso = jogo.status === 'aberto';
+  // Raquete (25/12/2026): o jogo só junta gente, sem sorteio nem placar
+  const raquete = soBusca(jogo.sport);
   // A página de uma etapa (só no passo a passo; encerrado volta às abas)
   const etapa =
     passoAPasso && !(pro && (etapaPedida === 'sorteio' || ((etapaPedida === 'finalizar' || etapaPedida === 'confirmacoes') && !convocacaoDoPro)))
@@ -476,6 +478,8 @@ function Pagina({
                   desabilitado: players.length === 0,
                 }
               : { etapas: jogo.convocados != null ? ['confirmar', 'confirmacoes'] : ['lista', 'confirmar', 'confirmacoes'], texto: 'Escalar e começar', icone: <ClipboardList size={19} />, acao: escalar, desabilitado: Boolean(live) && !liveVazia }
+      : raquete
+        ? null
       : liveDoJogo
         ? { etapas: ['jogos'], texto: 'Continuar o jogo', icone: <Radio size={19} />, acao: () => navigate('/placar'), desabilitado: false }
       : // No passo a passo a próxima partida começa pelo cartão da página Partida
@@ -1019,7 +1023,7 @@ function Pagina({
       {/* Abas do jogo */}
       <div className="no-scrollbar mt-4 flex gap-1.5 overflow-x-auto" role="tablist">
         {/* Profissional: o técnico escala, não há sorteio nem aba de times */}
-        {ABAS.filter((a) => !pro || a.id !== 'times').map((a) => (
+        {ABAS.filter((a) => (!pro || a.id !== 'times') && (!raquete || a.id === 'confirmados')).map((a) => (
           <button
             key={a.id}
             role="tab"
@@ -4298,13 +4302,21 @@ function PassoAPasso({
   // A própria página é a confirmação: sem a janela do navegador em cima (mapa de fluxos, 15/12/2026)
   if (etapa === 'encerrar') {
     // Amador: finalizar o jogo só depois de uma partida finalizada (20/12/2026)
-    const semPartida = !pro && !partidas.length;
+    // Raquete (25/12/2026): não há partida, finaliza direto
+    const raquete = soBusca(jogo.sport);
+    const semPartida = !pro && !raquete && !partidas.length;
     const travado = jogando || semPartida;
     return (
       <div className="mt-2 flex flex-col gap-3">
         <p className="rounded-xl border border-ink-800 bg-ink-900 px-3 py-3 text-sm leading-relaxed text-ink-300">
           {pro
             ? 'Encerrar tira o jogo dos links e guarda as partidas em Anteriores.'
+            : raquete
+            ? jogo.cobraDiaria === false
+              ? 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores.'
+              : jogo.avulso
+                ? 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores. Escolha se cobra o valor avulso de todos os confirmados.'
+                : 'Finalizar o jogo tira ele dos links e guarda a lista em Anteriores. Escolha se cobra a diária dos convidados que jogaram.'
             : jogo.cobraDiaria === false
             ? 'Finalizar o jogo tira ele dos links e guarda times e partidas em Anteriores.'
             : jogo.avulso
@@ -4466,6 +4478,34 @@ function PassoAPasso({
   // Mesmo modelo do profissional (pedido do Guilherme, 14/12/2026): Convite ›
   // Confirmação › Sorteio › Partida › Estatística. O jogo termina em
   // "Finalizar o jogo", dentro da Partida; o cartão Encerrar saiu.
+  // Raquete (25/12/2026, "apenas para buscar jogadores"): Convite ›
+  // Confirmação › Finalizar o jogo, sem sorteio, partida nem estatística.
+  if (soBusca(jogo.sport))
+    return (
+      <div className="mt-4 flex flex-col gap-2">
+        <Etapa
+          n={1}
+          titulo="Convite"
+          resumo={jogo.listaFechada ? 'Lista fechada' : 'Mandar o link do jogo no WhatsApp'}
+          estado={jogam ? 'opcional' : 'agora'}
+          onAbrir={() => onAbrir('lista')}
+        />
+        <Etapa n={2} titulo="Confirmação" resumo={resumo1} estado="agora" onAbrir={() => onAbrir('confirmar')} />
+        <Etapa
+          n={3}
+          titulo="Finalizar o jogo"
+          resumo={
+            jogo.cobraDiaria === false
+              ? 'Depois do jogo: tira o jogo dos links e guarda a lista'
+              : jogo.avulso
+                ? 'Depois do jogo: com ou sem cobrar o valor avulso de todos'
+                : 'Depois do jogo: com ou sem cobrar a diária dos convidados'
+          }
+          estado={jogam ? 'agora' : 'depois'}
+          onAbrir={() => onAbrir('encerrar')}
+        />
+      </div>
+    );
   return (
     <div className="mt-4 flex flex-col gap-2">
       <Etapa

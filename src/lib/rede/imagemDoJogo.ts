@@ -1,5 +1,7 @@
 import { COR, caber, carregarImagem, fonte, retangulo } from '@/lib/imagemDaLista';
 import { NIVEIS } from '@/lib/nivel';
+import { esporteDoJogo, mostraPiso, nomeDoFormato } from '@/lib/rede/esportes';
+import { SPORTS } from '@/lib/sports';
 import { PISO, PUBLICO, reais, type JogoAberto } from '@/lib/rede/demo';
 
 /**
@@ -64,7 +66,7 @@ export type DivulgacaoDoJogo = Pick<JogoAberto, 'titulo' | 'grupo' | 'quando' | 
   Partial<
     Pick<
       JogoAberto,
-      'duracaoMin' | 'bairro' | 'cidade' | 'uf' | 'piso' | 'publico' | 'formato' | 'nivel' | 'avulso' | 'convidadosEntramEm'
+      'duracaoMin' | 'bairro' | 'cidade' | 'uf' | 'piso' | 'publico' | 'formato' | 'nivel' | 'avulso' | 'convidadosEntramEm' | 'esporte'
     >
   > & { vagas: number | null };
 
@@ -164,10 +166,17 @@ export async function gerarImagemDoJogo(j: DivulgacaoDoJogo, livres: number | nu
     ctx.fillText(caber(ctx, lugar, W - PAD * 2), PAD, y);
   }
 
-  // Chips: piso, público, formato, nível
+  // Chips: esporte (só fora do vôlei, 085), piso, público, formato, nível
   y += 50;
   let x = PAD;
-  for (const t of [j.piso && PISO[j.piso], j.publico && PUBLICO[j.publico], j.formato, j.nivel != null && `Nível ${NIVEIS[j.nivel].nome}`]) {
+  const raquete = !mostraPiso(j);
+  for (const t of [
+    raquete && SPORTS[esporteDoJogo(j)].name,
+    !raquete && j.piso && PISO[j.piso],
+    j.publico && PUBLICO[j.publico],
+    j.formato && nomeDoFormato(j.formato),
+    j.nivel != null && `Nível ${NIVEIS[j.nivel].nome}`,
+  ]) {
     if (!t) continue;
     ctx.font = fonte(700, 30);
     const w = ctx.measureText(t).width + 44;

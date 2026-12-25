@@ -275,6 +275,26 @@ app: só as funções `avaliar_convidado`, `tirar_avaliacao_de_convidado`,
 aparelho. Sem a 084, o cartão avisa para rodar a migração e a nota não
 aparece.
 
+### Esportes de raquete (amador, migração 085)
+
+Pedido do Guilherme (25/12/2026: "Vamos adicionar esportes de raquete?";
+"para essas modalidades seria apenas para buscar jogadores"). Tênis
+(`tenis`), beach tennis (`beach_tenis`) e padel (`padel`) entraram em
+`ESPORTES_ATIVOS` com `soBusca: true` (`soBusca()` em `lib/sports.ts`): sem
+posições, sorteio, placar, scout nem partida rápida. O jogo de raquete tem só
+Convite › Confirmação › Finalizar o jogo (finaliza sem partida); encerrado,
+só a aba Confirmados. Links e fichas escondem a posição (o convidado não
+precisa dela). No "Abrir no site" o formato é Simples/Dupla, o nível tem 3
+opções (2 Iniciante, 3 Intermediário, 4 Avançado, os mesmos nomes de
+`NIVEIS`) e o "Onde" some (beach tennis grava areia). O site
+(`lib/rede/esportes.ts`) filtra por esporte (chips e folha de filtros, e
+atalhos na página inicial), mostra o selo do esporte no cartão, na página e
+na imagem de divulgação, e fala de "jogos" em geral. Nota do convidado na
+raquete: Saque e devolução, Golpes de fundo, Voleio e smash. A 085 amplia as
+checagens de `groups.sport`, `events.sport` e `jogos_na_rede.formato` e põe
+`esporte` em `rede_jogo_json`. Sem a 085, grupo ou jogo de raquete não grava
+na nuvem e o site trata todo jogo como vôlei. O vôlei não muda.
+
 ### Fila de espera com confirmação (amador)
 
 Feito em 25/09/2026, migração 015, com o desenho aprovado pelo Guilherme.
