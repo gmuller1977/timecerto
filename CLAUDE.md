@@ -256,10 +256,13 @@ Sem a 068, aprovar mostra o aviso de rodar a migração. A nota do convidado
 
 Pedido do Guilherme (25/12/2026). No jogo ENCERRADO, o cartão "Avaliar os
 convidados" (`components/cloud/AvaliarConvidados.tsx`) lista os convidados que
-tinham vaga: nota de 1 a 5 e etiquetas (`ETIQUETAS_DO_CONVIDADO` em
-`lib/notaDoConvidado.ts`), ou "Não veio" (falta, sem nota). Dá para mudar ou
-tirar depois. A média, quantas avaliações, as faltas e as etiquetas mais
-marcadas aparecem (`SeloDaNota`, `components/jogo/NotaDoConvidado.tsx`) na
+tinham vaga: de 1 a 5 estrelas em cada critério (`CRITERIOS_DO_CONVIDADO`
+em `lib/notaDoConvidado.ts`, aprovados pelo Guilherme: técnicos Fundamentos,
+Ataque e saque, Defesa e recepção; comportamentais Pontualidade, Trabalho em
+equipe, Respeito), ou "Não veio" (falta, sem nota). A nota do jogo é a média
+dos critérios, calculada no banco (`criterios` jsonb; a chave é o que vale,
+o nome pode mudar). Dá para mudar ou tirar depois. A média, quantas
+avaliações, as faltas e o critério mais fraco abaixo de 3 aparecem (`SeloDaNota`, `components/jogo/NotaDoConvidado.tsx`) na
 fila/espera da Confirmação e nos pedidos do site (cadastro ligado e
 parecidos). **Só os administradores do MESMO grupo veem** (leitura por
 `e_admin_do_grupo`, gravação por `can_manage_group`); nem o atleta, nem o

@@ -4,33 +4,61 @@ import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 
 /**
  * Nota do convidado (migração 084, pedido do Guilherme em 25/12/2026).
- * Depois do jogo o administrador avalia quem veio de fora (1 a 5, etiquetas
- * ou "não veio"); quando a pessoa pede vaga de novo, a fila do jogo e os
- * pedidos do site mostram a média. Só os administradores do mesmo grupo veem.
+ * Depois do jogo o administrador avalia quem veio de fora: 1 a 5 estrelas em
+ * cada critério técnico e comportamental (a nota é a média), ou "não veio".
+ * Quando a pessoa pede vaga de novo, a fila do jogo e os pedidos do site
+ * mostram a média. Só os administradores do mesmo grupo veem.
  *
  * Sempre na nuvem, sem cópia no aparelho (como o Financeiro). O cliente do
  * Supabase só é carregado quando há sessão salva.
  */
 
-export const ETIQUETAS_DO_CONVIDADO = {
-  boas: ['Pontual', 'Bom de time', 'Jogo limpo', 'Nível certo'],
-  ruins: ['Atrasou', 'Nível abaixo', 'Reclamou muito', 'Desrespeitoso'],
-};
+/**
+ * Os critérios, aprovados pelo Guilherme (25/12/2026). A chave vai para o
+ * banco (`criterios` jsonb): trocar o NOME é livre, trocar a chave perde a
+ * média das avaliações antigas daquele critério.
+ */
+export const CRITERIOS_DO_CONVIDADO = [
+  { chave: 'fundamentos', nome: 'Fundamentos', ajuda: 'passe e toque', grupo: 'Técnicos' },
+  { chave: 'ataque_saque', nome: 'Ataque e saque', ajuda: '', grupo: 'Técnicos' },
+  { chave: 'defesa', nome: 'Defesa e recepção', ajuda: '', grupo: 'Técnicos' },
+  { chave: 'pontualidade', nome: 'Pontualidade', ajuda: '', grupo: 'Comportamentais' },
+  { chave: 'equipe', nome: 'Trabalho em equipe', ajuda: '', grupo: 'Comportamentais' },
+  { chave: 'respeito', nome: 'Respeito', ajuda: 'com colegas e adversários', grupo: 'Comportamentais' },
+] as const;
+
+export const nomeDoCriterio = (chave: string) =>
+  CRITERIOS_DO_CONVIDADO.find((c) => c.chave === chave)?.nome ?? chave;
+
+/** Média de estrelas dadas agora (todas as notas preenchidas), ou null */
+export function mediaDosCriterios(c: Record<string, number>): number | null {
+  const v = Object.values(c).filter((n) => n >= 1 && n <= 5);
+  return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
+}
 
 export interface ResumoDaNota {
   /** Média das notas (sem as faltas); nula se só tem falta */
   media: number | null;
   avaliacoes: number;
   faltas: number;
-  /** Etiquetas mais marcadas, com quantas vezes */
+  /** Média de cada critério */
+  criterios?: Record<string, number>;
+  /** Etiquetas (primeira versão, sem uso na tela) */
   etiquetas: { e: string; n: number }[];
   ultima: string | null;
 }
 
 export interface AvaliacaoDoJogo {
+  /** Média dos critérios (calculada no banco) */
   nota: number | null;
+  criterios: Record<string, number>;
   faltou: boolean;
-  etiquetas: string[];
+}
+
+/** O critério mais fraco, se ficou abaixo de 3: "Pontualidade 2,0" */
+export function pontoFraco(r: ResumoDaNota): string | null {
+  const c = Object.entries(r.criterios ?? {}).sort((a, b) => a[1] - b[1])[0];
+  return c && c[1] < 3 ? `${nomeDoCriterio(c[0])} ${notaEmTexto(c[1])}` : null;
 }
 
 /** "4,5" */
@@ -114,8 +142,7 @@ export async function avaliarConvidado(
   const { error } = await sb.rpc('avaliar_convidado', {
     p_event: eventId,
     p_player: playerId,
-    p_nota: a.faltou ? null : a.nota,
-    p_etiquetas: a.etiquetas,
+    p_criterios: a.faltou ? {} : a.criterios,
     p_faltou: a.faltou,
   });
   if (error) {

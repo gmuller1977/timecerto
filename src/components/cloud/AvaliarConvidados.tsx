@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Star, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
-  ETIQUETAS_DO_CONVIDADO,
+  CRITERIOS_DO_CONVIDADO,
   avaliacoesDoJogo,
   avaliarConvidado,
+  mediaDosCriterios,
+  nomeDoCriterio,
+  notaEmTexto,
   tirarAvaliacao,
   type AvaliacaoDoJogo,
 } from '@/lib/notaDoConvidado';
@@ -17,8 +20,8 @@ import type { Jogo, Player } from '@/types';
 
 /**
  * Avaliar os convidados do jogo encerrado (migração 084, pedido do Guilherme
- * em 25/12/2026). Os convidados que tinham vaga aparecem um por um: nota de
- * 1 a 5 e etiquetas, ou "Não veio". Dá para mudar depois. A nota volta na
+ * em 25/12/2026). Os convidados que tinham vaga aparecem um por um: de 1 a 5
+ * estrelas em cada critério técnico e comportamental, ou "Não veio". Dá para mudar depois. A nota volta na
  * fila do jogo e nos pedidos do site quando a pessoa pedir vaga de novo.
  */
 export function AvaliarConvidados({ jogo, players }: { jogo: Jogo; players: Player[] }) {
@@ -109,9 +112,10 @@ function Convidado({
   onAbrir: () => void;
   onSalvo: (a: AvaliacaoDoJogo | null) => void;
 }) {
-  const [nota, setNota] = useState(feita?.nota ?? 0);
+  const [criterios, setCriterios] = useState<Record<string, number>>(feita?.criterios ?? {});
   const [faltou, setFaltou] = useState(feita?.faltou ?? false);
-  const [etiquetas, setEtiquetas] = useState<string[]>(feita?.etiquetas ?? []);
+  const completo = CRITERIOS_DO_CONVIDADO.every((c) => (criterios[c.chave] ?? 0) > 0);
+  const media = mediaDosCriterios(criterios);
   const [indo, setIndo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const nome = nomeDeExibicao(player);
@@ -119,7 +123,7 @@ function Convidado({
   async function salvar() {
     setIndo(true);
     setErro(null);
-    const a: AvaliacaoDoJogo = { nota: faltou ? null : nota, faltou, etiquetas: faltou ? [] : etiquetas };
+    const a: AvaliacaoDoJogo = { nota: faltou ? null : media, faltou, criterios: faltou ? {} : criterios };
     try {
       await avaliarConvidado(jogo.remoteId!, player.remoteId!, a);
       onSalvo(a);
@@ -135,9 +139,8 @@ function Convidado({
     setErro(null);
     try {
       await tirarAvaliacao(jogo.remoteId!, player.remoteId!);
-      setNota(0);
+      setCriterios({});
       setFaltou(false);
-      setEtiquetas([]);
       onSalvo(null);
     } catch (e) {
       setErro(explain(e));
@@ -161,9 +164,14 @@ function Convidado({
                 {feita.faltou ? (
                   <span className="text-red-300">Não veio</span>
                 ) : (
-                  <span className="text-amber-300">{'★'.repeat(feita.nota ?? 0)}</span>
+                  <>
+                    <span className="font-semibold text-amber-300">★ {notaEmTexto(Number(feita.nota ?? 0))}</span>
+                    {(() => {
+                      const baixo = Object.entries(feita.criterios ?? {}).filter(([, n]) => n < 3);
+                      return baixo.length > 0 ? ` · baixo em ${baixo.map(([k]) => nomeDoCriterio(k)).join(', ')}` : '';
+                    })()}
+                  </>
                 )}
-                {feita.etiquetas.length > 0 && ` · ${feita.etiquetas.join(', ')}`}
               </span>
             ) : (
               <span className="block text-xs text-amber-200">Sem nota · tocar para avaliar</span>
@@ -175,29 +183,6 @@ function Convidado({
       </li>
     );
   }
-
-  const alternar = (e: string) => setEtiquetas((x) => (x.includes(e) ? x.filter((y) => y !== e) : [...x, e]));
-  const chip = (e: string, ruim: boolean) => {
-    const on = etiquetas.includes(e);
-    return (
-      <button
-        key={e}
-        type="button"
-        onClick={() => alternar(e)}
-        aria-pressed={on}
-        className={cn(
-          'min-h-9 rounded-full border px-3 py-1.5 text-[13px] font-medium',
-          on
-            ? ruim
-              ? 'border-red-400/60 bg-red-500/15 text-red-200'
-              : 'border-brand-500 bg-brand-500/15 text-brand-300'
-            : 'border-ink-700 text-ink-300',
-        )}
-      >
-        {e}
-      </button>
-    );
-  };
 
   return (
     <li className="rounded-xl border border-brand-500/40 bg-ink-950/50 p-3">
@@ -218,28 +203,49 @@ function Convidado({
         {faltou && <Check size={16} className="ml-auto" />}
       </button>
 
+      {!faltou &&
+        (['Técnicos', 'Comportamentais'] as const).map((grupo) => (
+          <div key={grupo} className="mt-3">
+            <p className="text-xs font-semibold tracking-wide text-ink-500 uppercase">{grupo}</p>
+            <div className="mt-1 flex flex-col divide-y divide-ink-800">
+              {CRITERIOS_DO_CONVIDADO.filter((c) => c.grupo === grupo).map((c) => {
+                const valor = criterios[c.chave] ?? 0;
+                return (
+                  <div key={c.chave} className="flex items-center gap-2 py-1.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-ink-100">{c.nome}</p>
+                      {c.ajuda && <p className="text-[11px] text-ink-500">{c.ajuda}</p>}
+                    </div>
+                    <div className="flex shrink-0">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setCriterios((x) => ({ ...x, [c.chave]: n }))}
+                          className="flex size-9 items-center justify-center active:scale-90"
+                          aria-label={`${c.nome}: ${n} ${n === 1 ? 'estrela' : 'estrelas'}`}
+                        >
+                          <Star size={24} className={n <= valor ? 'fill-amber-400 text-amber-400' : 'text-ink-600'} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
       {!faltou && (
-        <>
-          <p className="mt-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">Nota</p>
-          <div className="mt-1 flex gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setNota(n)}
-                className="p-1 active:scale-90"
-                aria-label={`Nota ${n}`}
-              >
-                <Star size={32} className={n <= nota ? 'fill-amber-400 text-amber-400' : 'text-ink-600'} />
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">Como foi (opcional)</p>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {ETIQUETAS_DO_CONVIDADO.boas.map((e) => chip(e, false))}
-            {ETIQUETAS_DO_CONVIDADO.ruins.map((e) => chip(e, true))}
-          </div>
-        </>
+        <p className="mt-2 text-sm text-ink-300">
+          {completo && media != null ? (
+            <>
+              Nota do jogo: <strong className="text-amber-300">★ {notaEmTexto(media)}</strong> (média dos critérios)
+            </>
+          ) : (
+            'Dê as estrelas de todos os critérios.'
+          )}
+        </p>
       )}
 
       {erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
@@ -249,7 +255,7 @@ function Convidado({
             Tirar a nota
           </Button>
         )}
-        <Button className="h-11 flex-1" disabled={indo || (!faltou && nota === 0)} onClick={salvar}>
+        <Button className="h-11 flex-1" disabled={indo || (!faltou && !completo)} onClick={salvar}>
           {indo ? 'Salvando…' : 'Salvar'}
         </Button>
       </div>

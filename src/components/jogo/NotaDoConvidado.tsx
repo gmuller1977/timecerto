@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { Star } from 'lucide-react';
-import { contagemDaNota, notaEmTexto, useNotasDosConvidados } from '@/lib/notaDoConvidado';
+import { contagemDaNota, notaEmTexto, pontoFraco, useNotasDosConvidados } from '@/lib/notaDoConvidado';
 import { cn } from '@/lib/utils';
 
 /**
- * A nota que o grupo deu a um atleta (084), numa linha: "★ 4,5 · 2 avaliações
- * · faltou 1 vez · Pontual". Sem avaliação, "Sem nota ainda" (só com
+ * A nota que o grupo deu a um atleta (084), numa linha: "★ 3,7 · 2 avaliações
+ * · faltou 1 vez · Pontualidade 2,0" (o critério mais fraco, se abaixo de 3).
+ * Sem avaliação, "Sem nota ainda" (só com
  * `mostrarSemNota`). Recebe o id da NUVEM do atleta.
  */
 export function SeloDaNota({
@@ -32,6 +33,7 @@ export function SeloDaNota({
   }
 
   const ruim = r.media != null && r.media < 3;
+  const fraco = pontoFraco(r);
   return (
     <span className={cn('flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-ink-400', className)}>
       {r.media != null && (
@@ -41,7 +43,7 @@ export function SeloDaNota({
         </span>
       )}
       <span className={cn(r.faltas > 0 && 'text-red-300')}>{contagemDaNota(r)}</span>
-      {r.etiquetas.length > 0 && <span className="truncate">· {r.etiquetas.slice(0, 2).map((x) => x.e).join(', ')}</span>}
+      {fraco && <span className="truncate text-red-300">· {fraco}</span>}
     </span>
   );
 }
