@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CampoNascimento } from "@/components/ui/CampoNascimento";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2, Mail } from "lucide-react";
+import { Loader2, Mail, Trash2 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { useAuth } from "@/store/useAuth";
 import {
@@ -390,6 +390,7 @@ function EntrarComConta({ volta, editar, semDestino }: { volta: string; editar: 
       inicial={ficha ?? doGrupo ?? vazia(email, nomeGoogle)}
       editando={editar}
       completando={!editar && !!(ficha ?? doGrupo)}
+      onExcluir={editar ? () => navigate("/rede/excluir-conta") : undefined}
       onSalvar={async (c) => {
         const r = await salvarMinhaFicha(c, session.user.id);
         if (!r.ok && !r.semTabela) return r.erro;
@@ -526,6 +527,7 @@ function Perfil({
   editando,
   completando = false,
   onSalvar,
+  onExcluir,
 }: {
   inicial: ContaAtleta;
   editando: boolean;
@@ -533,6 +535,8 @@ function Perfil({
   completando?: boolean;
   /** Devolve a mensagem de erro, ou null quando salvou */
   onSalvar: (c: ContaAtleta) => Promise<string | null>;
+  /** Só na conta de verdade, editando: abre a exclusão da conta (092) */
+  onExcluir?: () => void;
 }) {
   const [c, setC] = useState<ContaAtleta>(() => ({
     ...inicial,
@@ -858,6 +862,20 @@ function Perfil({
             </p>
           )}
         </div>
+        {editando && onExcluir && (
+          <div className="mt-10 border-t border-ink-800 pt-6">
+            <button
+              type="button"
+              onClick={onExcluir}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/40 text-sm font-semibold text-red-300"
+            >
+              <Trash2 size={16} /> Excluir minha conta
+            </button>
+            <p className="mt-2 text-center text-xs text-ink-500">
+              Apaga a conta e o perfil. Antes de confirmar, mostramos tudo o que sai.
+            </p>
+          </div>
+        )}
       </main>
     </Pagina>
   );
