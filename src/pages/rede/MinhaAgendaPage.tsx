@@ -4,13 +4,13 @@ import { CalendarPlus, Check, ChevronRight, MapPin, MessageCircle, Sparkles, Use
 import { Button } from '@/components/ui/Button';
 import { CampoData, CampoHorario } from '@/components/ui/Seletores';
 import { CampoLocal } from '@/components/jogo/CampoLocal';
-import { CamposDaRede, type SituacaoDoOnde } from '@/components/jogo/CamposDaRede';
+import { CamposDaRede, CidadeDoJogo, type SituacaoDoOnde } from '@/components/jogo/CamposDaRede';
 import { Pagina, TopoDaRede } from '@/components/rede/Rede';
 import { useRede, quandoCurto } from '@/lib/rede/demo';
 import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { centavosParaCampo, reaisParaCentavos } from '@/lib/financeiro';
 import { camposDaRedePorEsporte, cidadeDoLocal, dadosIniciais, type DadosDaRede } from '@/lib/redeDoJogo';
-import { acharOnde, guardarOnde, ondeGuardado, separarLocal } from '@/lib/mapa';
+import { acharOnde, guardarOnde, ondeDoPonto, ondeGuardado, separarLocal } from '@/lib/mapa';
 import { cn } from '@/lib/utils';
 import {
   fecharJogoDaAgenda,
@@ -326,6 +326,8 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
   const [zap, setZap] = useState(agenda.agenda?.whatsapp ?? conta?.whatsapp ?? '');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  const [erroCidade, setErroCidade] = useState('');
+  const [erroZap, setErroZap] = useState('');
   const primeiraVez = useRef(true);
 
   // Cidade e bairro saem do local, como no app (pedido do Guilherme, 25/12/2026)
@@ -345,7 +347,12 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
     setOnde('buscando');
     const ctrl = new AbortController();
     const t = setTimeout(() => {
-      acharOnde(p, ctrl.signal)
+      // Sem resposta em 8 s, segue sem achar: o campo Cidade aparece (no
+      // celular do Guilherme a busca ficou "procurando" e a tela travou)
+      Promise.race([
+        acharOnde(p, ctrl.signal),
+        new Promise<null>((ok) => setTimeout(() => ok(null), 8000)),
+      ])
         .catch(() => null)
         .then((r) => {
           if (ctrl.signal.aborted) return;
@@ -369,11 +376,57 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
     setRede((x) => ({ ...x, ...camposDaRedePorEsporte(s) }));
   }
 
+  function mudaRede(p: Partial<DadosDaRede>) {
+    setRede((x) => ({ ...x, ...p }));
+    if (p.cidade !== undefined) setErroCidade('');
+  }
+
+  // Quadra pequena o mapa aberto não acha pelo nome ("Jaraguá Padel", no teste
+  // do Guilherme): a localização do celular dá a cidade
+  function usarLocalizacao() {
+    if (!navigator.geolocation) return setErroCidade('Este aparelho não dá a localização. Escreva a cidade.');
+    setOnde('buscando');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const achado = await ondeDoPonto(pos.coords.latitude, pos.coords.longitude).catch(() => null);
+        if (!achado) {
+          setOnde('nao');
+          return setErroCidade('Não achamos a cidade pela localização. Escreva a cidade.');
+        }
+        guardarOnde(local.trim(), achado);
+        mudaRede(achado);
+        setOnde('achou');
+      },
+      () => {
+        setOnde('nao');
+        setErroCidade('Sem permissão para a localização. Escreva a cidade.');
+      },
+      { timeout: 10000, maximumAge: 600000 },
+    );
+  }
+
   async function publicar() {
     setErro('');
+    setErroCidade('');
+    setErroZap('');
     if (local.trim().length < 2) return setErro('Escreva o local do jogo.');
-    if (rede.cidade.trim().length < 2) return setErro('Escreva a cidade: é por ela que o atleta procura.');
+    // A cidade sai do local; sem achar, o campo aparece e o aviso fica nele
+    if (rede.cidade.trim().length < 2) {
+      if (onde !== 'buscando') setOnde('nao');
+      setErroCidade('Escreva a cidade: é por ela que o atleta procura.');
+      setTimeout(() => {
+        const el = document.getElementById('campo-cidade');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.querySelector('input')?.focus();
+      }, 50);
+      return;
+    }
     if (!nome.trim()) return setErro('Escreva o seu nome.');
+    if (contato === 'whatsapp' && !whatsappValido(zap)) {
+      setErroZap('Confira o WhatsApp: DDD e número, com 10 ou 11 números. Ex.: (47) 98882-3123');
+      setTimeout(() => document.getElementById('campo-zap')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+      return;
+    }
     const centavos = valor.trim() ? reaisParaCentavos(valor) : null;
     if (valor.trim() && centavos == null) return setErro('Valor inválido.');
     const quando = new Date(`${data}T${hora}:00`);
@@ -387,7 +440,7 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
       descricao: descricao.trim(),
       valorCents: centavos,
       nome: nome.trim(),
-      whatsapp: zap,
+      whatsapp: contato === 'whatsapp' ? zapComDdd(zap) : zap,
       contato,
       cidade: rede.cidade.trim(),
       bairro: rede.bairro,
@@ -442,6 +495,17 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
         </div>
       </div>
       <CampoLocal value={local} onChange={setLocal} input={input} />
+      {/* A cidade logo abaixo do local: é dele que ela sai */}
+      <div className="-mt-2">
+        <CidadeDoJogo
+          valor={rede}
+          muda={mudaRede}
+          onde={onde}
+          erroCidade={erroCidade}
+          corrigir={() => setOnde('manual')}
+          usarLocalizacao={usarLocalizacao}
+        />
+      </div>
       <label className="block">
         <span className="text-sm font-medium text-ink-200">Descrição (opcional)</span>
         <textarea
@@ -468,11 +532,13 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
       <div className="rounded-2xl bg-ink-900 px-3 pb-3">
         <CamposDaRede
           valor={rede}
-          muda={(p) => setRede((x) => ({ ...x, ...p }))}
+          muda={mudaRede}
+          semCidade
           vagasDoJogo={null}
           semLimite
           esporte={esporte}
           onde={onde}
+          erroCidade={erroCidade}
           corrigir={() => setOnde('manual')}
           gratis
           doSite
@@ -512,15 +578,19 @@ function FormDaAgenda({ agenda, jogo }: { agenda: MinhaAgenda; jogo?: JogoDaAgen
         <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} className={`${input} mt-1`} />
       </label>
       {contato === 'whatsapp' && (
-        <label className="block">
+        <label id="campo-zap" className="block">
           <span className="text-sm font-medium text-ink-200">Seu WhatsApp</span>
           <input
             value={zap}
-            onChange={(e) => setZap(e.target.value)}
+            onChange={(e) => {
+              setZap(e.target.value);
+              setErroZap('');
+            }}
             inputMode="tel"
             placeholder="(41) 99999-0000"
-            className={`${input} mt-1`}
+            className={`${input} mt-1 ${erroZap ? 'border border-red-400' : ''}`}
           />
+          {erroZap && <span className="mt-1 block text-[13px] text-red-300">{erroZap}</span>}
         </label>
       )}
 
@@ -678,4 +748,18 @@ function ListaDeGrupos({
       </div>
     </section>
   );
+}
+
+/** Só os números, sem o 55 do país: DDD + número */
+function zapComDdd(v: string): string {
+  const d = v.replace(/\D/g, '');
+  return (d.length === 12 || d.length === 13) && d.startsWith('55') ? d.slice(2) : d;
+}
+
+/** DDD (11 a 99) + fixo de 8 números ou celular de 9 começando com 9 */
+function whatsappValido(v: string): boolean {
+  const d = zapComDdd(v);
+  if (!/^[1-9][1-9]/.test(d)) return false;
+  if (d.length === 11) return d[2] === '9';
+  return d.length === 10;
 }

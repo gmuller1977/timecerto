@@ -20,7 +20,9 @@ export function CamposDaRede({
   semLimite = false,
   esporte = 'volei',
   onde = 'manual',
+  erroCidade,
   corrigir,
+  semCidade = false,
   gratis: gratisNoJogo,
   doSite = false,
 }: {
@@ -34,7 +36,11 @@ export function CamposDaRede({
   esporte?: SportId;
   /** De onde vem a cidade: achada pelo local, procurando, não achada ou escrita à mão */
   onde?: SituacaoDoOnde;
+  /** Erro da cidade, mostrado junto do campo (e não no fim da tela) */
+  erroCidade?: string;
   corrigir?: () => void;
+  /** A cidade vai em outro lugar da tela (logo abaixo do local, no site) */
+  semCidade?: boolean;
   /** Grátis no jogo (useGratisNoJogo do formulário); sem ele, o do grupo */
   gratis?: boolean;
   /** Publicado pela agenda do site (091): sem as notas que falam do app */
@@ -48,39 +54,8 @@ export function CamposDaRede({
   const niveis: SkillLevel[] = raquete ? [2, 3, 4] : [1, 2, 3, 4, 5];
   return (
     <>
-      {/* Cidade e bairro saem do local (pedido do Guilherme, 25/12/2026); o campo só aparece sem achar ou para corrigir */}
-      {onde === 'buscando' ? (
-        <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-300">
-          <MapPin size={16} className="shrink-0 text-brand-400" />
-          Procurando a cidade pelo local…
-        </p>
-      ) : onde === 'achou' && l.cidade.trim() ? (
-        <div className="mt-4 flex items-center gap-2">
-          <MapPin size={16} className="shrink-0 text-brand-400" />
-          <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-300">
-            Aparece na busca em{' '}
-            <span className="font-medium text-ink-50">{[l.bairro, l.cidade].filter(Boolean).join(' · ')}</span>
-          </p>
-          <button type="button" onClick={corrigir} className="toque shrink-0 text-[13px] font-medium text-brand-300">
-            Corrigir
-          </button>
-        </div>
-      ) : (
-        <label className="mt-4 block text-sm font-medium text-ink-200">
-          Cidade
-          {onde === 'nao' && (
-            <span className="mt-0.5 block text-[13px] font-normal leading-snug text-ink-400">
-              Não achamos a cidade pelo local. Escreva a cidade, é por ela que o atleta procura.
-            </span>
-          )}
-          <input
-            value={l.cidade}
-            onChange={(e) => muda({ cidade: e.target.value, bairro: null })}
-            maxLength={60}
-            placeholder="Ex.: Curitiba"
-            className="mt-1 h-12 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-base text-ink-50"
-          />
-        </label>
+      {!semCidade && (
+        <CidadeDoJogo valor={l} muda={muda} onde={onde} erroCidade={erroCidade} corrigir={corrigir} />
       )}
 
       {semLimite ? (
@@ -211,4 +186,72 @@ function Pilula({ ativo, onClick, children }: { ativo: boolean; onClick: () => v
       {children}
     </button>
   );
+}
+
+/**
+ * A cidade do jogo, que sai do local (pedido do Guilherme, 25/12/2026). Sem
+ * achar, o campo aparece; com `usarLocalizacao`, também o botão de pegar pela
+ * localização do celular (quadra pequena o mapa aberto não conhece pelo nome).
+ */
+export function CidadeDoJogo({
+  valor: l,
+  muda,
+  onde = 'manual',
+  erroCidade,
+  corrigir,
+  usarLocalizacao,
+}: {
+  valor: DadosDaRede;
+  muda: (p: Partial<DadosDaRede>) => void;
+  onde?: SituacaoDoOnde;
+  erroCidade?: string;
+  corrigir?: () => void;
+  usarLocalizacao?: () => void;
+}) {
+  return onde === 'buscando' ? (
+      <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-300">
+        <MapPin size={16} className="shrink-0 text-brand-400" />
+        Procurando a cidade pelo local…
+      </p>
+    ) : onde === 'achou' && l.cidade.trim() ? (
+      <div className="mt-4 flex items-center gap-2">
+        <MapPin size={16} className="shrink-0 text-brand-400" />
+        <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-300">
+          Aparece na busca em{' '}
+          <span className="font-medium text-ink-50">{[l.bairro, l.cidade].filter(Boolean).join(' · ')}</span>
+        </p>
+        <button type="button" onClick={corrigir} className="toque shrink-0 text-[13px] font-medium text-brand-300">
+          Corrigir
+        </button>
+      </div>
+    ) : (
+      <label id="campo-cidade" className="mt-4 block text-sm font-medium text-ink-200">
+        Cidade
+        {onde === 'nao' && (
+          <span className="mt-0.5 block text-[13px] font-normal leading-snug text-ink-400">
+            Não achamos a cidade pelo local. Escreva a cidade, é por ela que o atleta procura.
+          </span>
+        )}
+        <input
+          value={l.cidade}
+          onChange={(e) => muda({ cidade: e.target.value, bairro: null })}
+          maxLength={60}
+          placeholder="Ex.: Curitiba"
+          className={cn(
+            'mt-1 h-12 w-full rounded-xl border bg-ink-950 px-3 text-base text-ink-50',
+            erroCidade ? 'border-red-400' : 'border-ink-700',
+          )}
+        />
+        {erroCidade && <span className="mt-1 block text-[13px] font-normal text-red-300">{erroCidade}</span>}
+        {usarLocalizacao && (
+          <button
+            type="button"
+            onClick={usarLocalizacao}
+            className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-500/50 text-[14px] font-semibold text-brand-200"
+          >
+            <MapPin size={16} /> Usar a minha localização
+          </button>
+        )}
+      </label>
+    );
 }

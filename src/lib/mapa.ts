@@ -75,7 +75,11 @@ export async function buscarLocais(q: string, signal?: AbortSignal): Promise<Sug
     const p = f.properties;
     const [lon, lat] = f.geometry.coordinates;
     const rua = [p.street, p.housenumber].filter(Boolean).join(', ');
-    const cidade = p.city ?? p.town ?? p.village ?? p.county;
+    // O próprio resultado pode ser a cidade (escreveram só "Joinville"): aí ela
+  // vem no nome, sem o campo city
+  const ehCidade = ['city', 'town', 'village', 'municipality'].includes(p.type ?? '') ||
+    ['city', 'town', 'village'].includes(p.osm_value ?? '');
+  const cidade = p.city ?? p.town ?? p.village ?? p.municipality ?? (ehCidade ? p.name : undefined) ?? p.county;
     const nome = p.name ?? rua;
     if (!nome) continue;
     const endereco = [p.name ? rua : '', p.district, cidade && p.state ? `${cidade} - ${p.state}` : cidade]
@@ -147,6 +151,14 @@ export function guardarOnde(place: string, onde: OndeFica): void {
  * digitado. Null quando não acha (sem internet, local que o mapa não conhece,
  * só o link curto do Compartilhar, que não diz o ponto).
  */
+/** Cidade e bairro de um ponto (a localização do celular, por exemplo) */
+export async function ondeDoPonto(lat: number, lon: number, signal?: AbortSignal): Promise<OndeFica | null> {
+  const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&limit=1`, { signal });
+  if (!r.ok) return null;
+  const j = (await r.json()) as { features?: FeaturePhoton[] };
+  return (j.features?.[0] && ondeDoPhoton(j.features[0].properties)) || null;
+}
+
 export async function acharOnde(place: string, signal?: AbortSignal): Promise<OndeFica | null> {
   const { nome, link } = separarLocal(place);
   const ponto = link ? coordenadasDoLink(link) : null;
