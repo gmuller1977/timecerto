@@ -20,3 +20,21 @@ export function hasSavedSession(): boolean {
     return false;
   }
 }
+
+/**
+ * E-mail da conta da sessão salva, sem carregar o Supabase. O site usa para
+ * não mostrar a ficha (e as inscrições) de outra conta que entrou antes no
+ * mesmo aparelho (Guilherme, 25/12/2026: "as duas contas ficam no mesmo usuário").
+ */
+export function emailDaSessaoSalva(): string | null {
+  if (!supabaseUrl) return null;
+  try {
+    const ref = new URL(supabaseUrl).hostname.split('.')[0];
+    const bruto = localStorage.getItem(`sb-${ref}-auth-token`);
+    if (!bruto) return null;
+    const email = JSON.parse(bruto)?.user?.email;
+    return typeof email === 'string' ? email.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}

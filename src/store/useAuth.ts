@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { useRede } from '@/lib/rede/demo';
 
 interface AuthState {
   session: Session | null;
@@ -45,6 +46,8 @@ export const useAuth = create<AuthState>()((set) => ({
   signOut: async () => {
     await supabase?.auth.signOut();
     set({ session: null });
+    // Conta única: a ficha e as inscrições do site também saem do aparelho
+    useRede.getState().sair();
   },
 }));
 

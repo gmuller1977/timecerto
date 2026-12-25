@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Sexo, SkillLevel, SportId } from '@/types';
-import { isCloudAvailable } from '@/lib/sessao';
+import { emailDaSessaoSalva, isCloudAvailable } from '@/lib/sessao';
 
 /**
  * Rede do jogo — DEMONSTRAÇÃO da v2 (22/12/2026, pedido do Guilherme: "pode",
@@ -481,7 +481,9 @@ export const useRede = create<RedeState>()(
                 [JOGO_PASSADO.id]: { situacao: 'confirmada', criadoEm: JOGO_PASSADO.quando, pago: true },
               },
             };
-          if (s.conta) {
+          // Mesma conta (editou o perfil): guarda o que tinha. Outra conta no
+          // mesmo aparelho começa do zero, sem as inscrições da anterior
+          if (s.conta && mesmaConta(s.conta.email, conta.email)) {
             const pedidos = { ...s.pedidos };
             delete pedidos[JOGO_PASSADO.id];
             const notasDadas = { ...s.notasDadas };
@@ -490,7 +492,9 @@ export const useRede = create<RedeState>()(
           }
           return { conta, pedidos: {}, notasDadas: {}, notasDoGrupo: {}, seguindo: [] };
         }),
-      sair: () => set({ conta: null }),
+      // Sair esquece a ficha e o que era dela: as inscrições voltam do banco
+      // na próxima entrada, e outra conta não herda nada
+      sair: () => set({ conta: null, pedidos: {}, notasDadas: {}, notasDoGrupo: {}, seguindo: [] }),
       setPedido: (jogoId, p) =>
         set((s) => {
           const pedidos = { ...s.pedidos };
@@ -507,9 +511,22 @@ export const useRede = create<RedeState>()(
         })),
       recomecar: () => set(INICIAL),
     }),
-    { name: 'timecerto:rede-demo:v1' },
+    {
+      name: 'timecerto:rede-demo:v1',
+      // A ficha guardada é de outra conta (ou a sessão acabou): esquece. Entrar
+      // com o Google volta ao site recarregando, então isto roda a cada troca
+      onRehydrateStorage: () => (st) => {
+        if (!isCloudAvailable || !st?.conta) return;
+        const email = emailDaSessaoSalva();
+        if (!email || !mesmaConta(st.conta.email, email)) st.sair();
+      },
+    },
   ),
 );
+
+function mesmaConta(a: string | undefined, b: string | undefined) {
+  return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+}
 
 /** O jogo com as regras que o organizador mudou na demonstração */
 export function regrasDe(j: JogoAberto, regras: Record<string, RegrasDoJogo>): RegrasDoJogo {

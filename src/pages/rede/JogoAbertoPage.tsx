@@ -494,11 +494,13 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         </section>
         )}
 
-        {/* Descrição */}
-        <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
-          <p className="font-semibold text-ink-50">Sobre o jogo</p>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-ink-300">{jogo.descricao}</p>
-        </section>
+        {/* Descrição (sem descrição, o cartão não aparece) */}
+        {jogo.descricao?.trim() && (
+          <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
+            <p className="font-semibold text-ink-50">Sobre o jogo</p>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-ink-300">{jogo.descricao}</p>
+          </section>
+        )}
 
         {/* Organizador */}
         <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
@@ -515,15 +517,23 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               </p>
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={() => (contato?.whatsapp ? falarComOrganizador() : porConversa ? abrirConversa() : setDuvida(true))}>
-              <MessageCircle size={16} /> Tirar dúvida
-            </Button>
-            <Button variant="secondary" onClick={() => seguir(jogo.grupo)}>
-              <Heart size={16} className={cn(seguindo.includes(jogo.grupo) && 'fill-brand-400 text-brand-400')} />
-              {seguindo.includes(jogo.grupo) ? 'Seguindo' : 'Seguir grupo'}
-            </Button>
-          </div>
+          {/* Inscrito já tem "Conversar"/WhatsApp no rodapé; no Grátis o jogo pode
+              nem ter grupo (agenda do site), então não há grupo para seguir */}
+          {(s !== 'inscrito' || !jogo.soContato) && (
+            <div className={cn('mt-3 grid gap-2', !jogo.soContato && s !== 'inscrito' && 'grid-cols-2')}>
+              {s !== 'inscrito' && (
+                <Button variant="secondary" onClick={() => (contato?.whatsapp ? falarComOrganizador() : porConversa ? abrirConversa() : setDuvida(true))}>
+                  <MessageCircle size={16} /> Tirar dúvida
+                </Button>
+              )}
+              {!jogo.soContato && (
+                <Button variant="secondary" onClick={() => seguir(jogo.grupo)}>
+                  <Heart size={16} className={cn(seguindo.includes(jogo.grupo) && 'fill-brand-400 text-brand-400')} />
+                  {seguindo.includes(jogo.grupo) ? 'Seguindo' : 'Seguir grupo'}
+                </Button>
+              )}
+            </div>
+          )}
           {duvida && (
             <p className="mt-2 text-xs text-ink-400">
               {jogo.soContato

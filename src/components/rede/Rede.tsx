@@ -233,6 +233,8 @@ export function TextoDeVagas({ jogo, pedido }: { jogo: JogoAberto; pedido?: Pedi
 
 export function NotaDoGrupo({ jogo }: { jogo: JogoAberto }) {
   // Grupo ainda sem avaliação de quem veio de fora
+  // No Grátis o jogo pode nem ter grupo (agenda do site, 091): sem selo
+  if (jogo.notaDoGrupo.total === 0 && jogo.soContato) return null;
   if (jogo.notaDoGrupo.total === 0) return <span className="text-xs text-ink-400">Grupo novo</span>;
   return (
     <span className="flex items-center gap-1 text-xs text-ink-300">

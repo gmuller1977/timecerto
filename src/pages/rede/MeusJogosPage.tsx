@@ -209,14 +209,17 @@ export function MeusJogosPage() {
 
         <button
           onClick={async () => {
-            sair();
             // Conta única: sair aqui sai também do app do organizador. O
-            // cliente do Supabase vem sob demanda, fora do pacote da rede
+            // cliente do Supabase vem sob demanda, fora do pacote da rede.
+            // Primeiro a sessão, depois a ficha: tirar a ficha antes levava à
+            // tela de entrar, que achava a sessão ainda viva e entrava de novo
+            // (o "Sair" pedia dois toques)
             if (isCloudAvailable) {
               const { useAuth } = await import('@/store/useAuth');
               await useAuth.getState().signOut();
             }
-            navigate('/buscar');
+            sair();
+            navigate('/buscar', { replace: true });
           }}
           className="mt-6 flex w-full items-center justify-center gap-2 py-3 text-sm text-ink-400"
         >
