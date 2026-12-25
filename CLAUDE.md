@@ -68,8 +68,10 @@ basquete saíram das escolhas (novo grupo, novo jogo, filtros, página de vendas
 por `ESPORTES_ATIVOS` em `lib/sports.ts`; código e dados ficam, grupos antigos
 seguem funcionando. Para voltar, recoloque os esportes ali. Cores: azul-marinho
 (`ink-*`) e laranja terracota, fosco (`brand-*`, 500 #d17c52; o laranja vivo cansava a leitura) em `index.css`, inspiradas na bola de vôlei.
-Logo: bola laranja com costuras brancas no quadrado azul (`public/favicon.svg`,
-ícones PNG e `components/ui/Logo.tsx`). O PDF do scout manteve as cores dele.
+Logo: bola laranja (#d17c52) com costuras brancas e três traços de movimento
+à esquerda, no quadrado azul ("Bola rápida", opção B escolhida pelo Guilherme
+em 25/12/2026 com o nome Time Fácil; `public/favicon.svg`, ícones PNG,
+`components/ui/Logo.tsx`; opções em mockups/logo-time-facil no projeto). O PDF do scout manteve as cores dele.
 
 O app roda offline, em `localStorage`. **Desde 25/09/2026 ele abre no login**, como o
 FairSet (pedido do Guilherme): as telas do organizador exigem conta

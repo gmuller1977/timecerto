@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils';
 
 /**
- * O símbolo do Time Fácil: bola de vôlei laranja no azul (opção A escolhida
- * pelo Guilherme em 11/12/2026). O mesmo desenho de public/favicon.svg e dos
+ * O símbolo do Time Fácil: bola de vôlei laranja com traços de movimento, no
+ * azul (opção B "Bola rápida", escolhida pelo Guilherme em 25/12/2026). O mesmo desenho de public/favicon.svg e dos
  * ícones do app (icon-192, icon-512, maskable, apple-touch).
  */
 export function LogoIcon({ className }: { className?: string }) {
@@ -17,7 +17,7 @@ export function LogoIcon({ className }: { className?: string }) {
 export function BolaDaLogo({ className, traco = 1.3 }: { className?: string; traco?: number }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" fill="#ff6f0f" />
+      <circle cx="12" cy="12" r="9" fill="#d17c52" />
       <g fill="none" stroke="#ffffff" strokeWidth={traco} strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 12a8 8 0 0 0 8 4" />
