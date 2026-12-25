@@ -43,8 +43,9 @@ export function PedirVagaPage() {
   const faseEspera =
     isCloudAvailable && !jogo.soContato && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > Date.now();
   const lotado = faseEspera || livres(jogo, pedidos[jogo.id]) === 0;
-  // Pedido de verdade (migração 067): ainda sem fila de espera pelo site
-  if (isCloudAvailable && lotado && !faseEspera) return <Navigate to={`/j/${jogo.id}`} replace />;
+  // 094: jogo com plano lotado entra na lista de espera do site; o Grátis
+  // (inscrição) lotado não recebe ninguém
+  if (isCloudAvailable && lotado && !faseEspera && jogo.soContato) return <Navigate to={`/j/${jogo.id}`} replace />;
 
   const pedir = async () => {
     if (isCloudAvailable) {
@@ -141,8 +142,15 @@ export function PedirVagaPage() {
               </>
             ) : lotado ? (
               <>
-                <li>Você entra na fila de espera, na ordem de chegada.</li>
-                <li>Se abrir vaga, você recebe o aviso e tem {prazoTexto(r.prazoPagamentoMin)} para pagar.</li>
+                <li>O jogo lotou. Você entra na lista de espera, na ordem de chegada, sem pagar agora.</li>
+                {isCloudAvailable ? (
+                  <li>
+                    Se abrir vaga, o primeiro da espera é chamado e tem {prazoTexto(r.prazoPagamentoMin)} para pagar o Pix e
+                    mandar o comprovante. Sem pagar no prazo, a vez passa para o próximo. Acompanhe aqui ou em Meus jogos.
+                  </li>
+                ) : (
+                  <li>Se abrir vaga, você recebe o aviso e tem {prazoTexto(r.prazoPagamentoMin)} para pagar.</li>
+                )}
               </>
             ) : r.entrada === 'aprovacao' ? (
               <>

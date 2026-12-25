@@ -229,8 +229,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         )}
       </>
     );
-  } else if (isCloudAvailable && l === 0 && !faseEspera && (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida')) {
-    // Pedido de verdade (067): sem vaga, sem fila de espera ainda
+  } else if (isCloudAvailable && l === 0 && !faseEspera && jogo.soContato && (!s || s === 'desistiu' || s === 'recusada' || s === 'vencida')) {
+    // Grátis lotado: sem lista de espera (094 vale só para jogo com plano)
     rodape = (
       <>
         {s === 'recusada' && (
@@ -324,7 +324,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
             {s === 'fila' &&
               (faseEspera
                 ? `Em ${quandoCurto(jogo.convidadosEntramEm!)}, se sobrar vaga, você recebe o Pix para pagar.`
-                : 'Se abrir vaga, você recebe o aviso para pagar.')}
+                : isCloudAvailable
+                  ? 'Se abrir vaga, você é chamado na ordem da espera para pagar. Fique de olho nesta página.'
+                  : 'Se abrir vaga, você recebe o aviso para pagar.')}
           </p>
         </div>
         {s === 'conferencia' ? (
@@ -618,7 +620,9 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
                 ? 'Sua inscrição sai da lista do organizador e a conversa fica só para ler. Se já combinou a vaga, avise antes por lá.'
                 : 'Sua inscrição sai da lista do organizador. Se já combinou a vaga com ele, avise pelo WhatsApp.'
               : s === 'fila'
-              ? 'Você sai da lista de espera e não recebe o Pix quando os convidados entrarem.'
+              ? faseEspera
+                ? 'Você sai da lista de espera e não recebe o Pix quando os convidados entrarem.'
+                : 'Você sai da lista de espera e não é chamado quando abrir vaga.'
               : s === 'confirmada'
               ? 'Seu nome sai da lista do jogo e a vaga fica livre. O valor pago fica com o organizador: ele combina com você se vira crédito para o próximo jogo ou se devolve.'
               : s === 'conferencia'

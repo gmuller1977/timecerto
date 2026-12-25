@@ -210,7 +210,7 @@ export function PedidosDoSite({ jogo }: { jogo: Jogo }) {
                   >
                     {p.situacao === 'contato' && `Inscrito em ${dia(p.criadoEm)} · recebeu o seu WhatsApp`}
                     {p.situacao === 'aprovacao' && 'Pediu a vaga · aprovar?'}
-                    {p.situacao === 'espera' && 'Na lista de espera · recebe o Pix quando os convidados entrarem'}
+                    {p.situacao === 'espera' && 'Na lista de espera do site · é chamado para pagar quando abrir vaga'}
                     {p.situacao === 'pagar' && `Aprovado · pagando ${reais(p.valorCents)} até ${hora(p.pagarAte!)}`}
                     {p.situacao === 'conferir' &&
                       (p.valorCents > 0 ? `Diz que pagou ${reais(p.valorCents)} · confira no extrato` : 'Jogo sem valor · confirmar?')}
