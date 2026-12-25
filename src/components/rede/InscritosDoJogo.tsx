@@ -35,6 +35,9 @@ export default function InscritosDoJogo({ jogoId }: { jogoId: string }) {
   // 098: o organizador vem primeiro, sem pedido; não conta como inscrito
   const organizador = lista?.find((i) => i.organizador);
   const inscritos = lista?.filter((i) => !i.organizador);
+  // O organizador conta na lista, já confirmado (Guilherme: "deveria ser 3")
+  const total = (inscritos?.length ?? 0) + (organizador ? 1 : 0);
+  const totalConfirmados = confirmados + (organizador ? 1 : 0);
   return (
     <section className="mt-4 rounded-2xl border border-brand-500/40 bg-ink-900 p-4">
       <p className="font-semibold text-ink-50">Inscritos</p>
@@ -43,7 +46,7 @@ export default function InscritosDoJogo({ jogoId }: { jogoId: string }) {
           ? 'Carregando…'
           : inscritos!.length === 0
             ? 'Ninguém se inscreveu ainda. Divulgue o jogo.'
-            : `${inscritos!.length} ${inscritos!.length === 1 ? 'inscrito' : 'inscritos'} · ${confirmados} ${confirmados === 1 ? 'confirmado' : 'confirmados'}. Converse e confirme quem vai jogar.`}
+            : `${total} ${total === 1 ? 'inscrito' : 'inscritos'} · ${totalConfirmados} ${totalConfirmados === 1 ? 'confirmado' : 'confirmados'}. Converse e confirme quem vai jogar.`}
       </p>
       {(organizador || (inscritos && inscritos.length > 0)) && (
         <ul className="mt-3 divide-y divide-ink-800">
