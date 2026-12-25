@@ -1,15 +1,14 @@
 import { lazy, Suspense, useState } from 'react';
 import { CampoNascimento } from '@/components/ui/CampoNascimento'
+import { CampoSexo, EsportesDoAtleta, esportesDoJogador } from '@/components/players/EsportesDoAtleta';
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
 import { avisoDeLimite } from '@/lib/plano';
 import { useEdita } from '@/store/usePlano';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, MessageCircle, Trash2, X } from 'lucide-react';
-import type { Player, PlayerKind, SkillLevel } from '@/types';
+import type { Player, PlayerKind, Sexo } from '@/types';
 import { Button } from '@/components/ui/Button';
-import { StarRating } from '@/components/ui/StarRating';
 import { useAppStore } from '@/store/useAppStore';
-import { SPORTS } from '@/lib/sports';
 import { ageOn } from '@/lib/pro';
 import { formatPhone, isValidPhone, maskPhoneInput, onlyDigits, whatsappTo } from '@/lib/phone';
 import { cn } from '@/lib/utils';
@@ -34,8 +33,13 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
   const [kind, setKind] = useState<PlayerKind>(player.kind ?? 'mensalista');
   const [birth, setBirth] = useState(player.birthDate ?? '');
   const [phone, setPhone] = useState(player.phone ? formatPhone(player.phone) : '');
-  const [position, setPosition] = useState(player.positions[sport] ?? '');
-  const [level, setLevel] = useState<SkillLevel>((player.skills[sport] ?? 3) as SkillLevel);
+  const [sexo, setSexo] = useState<Sexo | undefined>(player.sexo);
+  // Os mesmos campos da ficha do site (087): esportes, nível de cada um e
+  // posição só onde o esporte tem posição
+  const [skills, setSkills] = useState<Player['skills']>(
+    player.skills[sport] != null ? player.skills : { ...player.skills, [sport]: 3 },
+  );
+  const [positions, setPositions] = useState<Player['positions']>(player.positions);
   const [error, setError] = useState<string | null>(null);
 
   const age = birth ? ageOn(birth) : null;
@@ -44,6 +48,7 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
   function save() {
     if (name.trim().length < 2) return setError('Falta o nome.');
     if (fone && !isValidPhone(fone)) return setError('Telefone inválido — use DDD e número.');
+    if (esportesDoJogador({ skills }).length === 0) return setError('Marque pelo menos um esporte.');
     // Convidado virando mensalista entra na conta do plano grátis (migração 021)
     if (kind !== 'convidado' && player.kind === 'convidado' && !player.pending) {
       const atuais = useAppStore.getState().players.filter((x) => !x.pending && x.kind !== 'convidado').length;
@@ -56,8 +61,9 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
       kind,
       birthDate: birth || undefined,
       phone: fone || undefined,
-      skills: { ...player.skills, [sport]: level },
-      positions: { ...player.positions, [sport]: position },
+      sexo,
+      skills,
+      positions,
     });
     onClose();
   }
@@ -136,28 +142,21 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
           </div>
         </div>
 
-        {/* Raquete (25/12/2026) não tem posição */}
-        {SPORTS[sport].positions.length > 0 && <p className="mt-4 text-xs font-medium text-ink-400">Posição</p>}
-        <div className="mt-1 flex flex-wrap gap-2">
-          {SPORTS[sport].positions.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => setPosition(position === p.id ? '' : p.id)}
-              className={cn(
-                'rounded-xl border px-3 py-2 text-sm font-medium',
-                position === p.id
-                  ? 'border-brand-500 bg-brand-500/15 text-brand-300'
-                  : 'border-ink-800 bg-ink-950 text-ink-400',
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
+        <p className="mt-4 text-xs font-medium text-ink-400">Sexo</p>
+        <div className="mt-1">
+          <CampoSexo value={sexo} onChange={setSexo} />
         </div>
 
-        <p className="mt-4 text-xs font-medium text-ink-400">Nível (é o que o sorteio usa)</p>
-        <div className="mt-2">
-          <StarRating value={level} onChange={setLevel} size={26} nome="completo" />
+        <p className="mt-4 text-xs font-medium text-ink-400">Esportes que joga</p>
+        <div className="mt-1">
+          <EsportesDoAtleta
+            skills={skills}
+            positions={positions}
+            onChange={(sk, po) => {
+              setSkills(sk);
+              setPositions(po);
+            }}
+          />
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">

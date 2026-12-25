@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { SkillLevel } from '@/types';
-import type { ContaAtleta, EsportePreferido, Piso, Sexo } from '@/lib/rede/demo';
+import { useRede, type ContaAtleta, type EsportePreferido, type Piso, type Sexo } from '@/lib/rede/demo';
 import { SPORTS } from '@/lib/sports';
 
 /**
@@ -68,9 +68,22 @@ export async function lerMinhaFicha(email: string): Promise<Resultado<ContaAtlet
   if (!supabase) return { ok: false, semTabela: true, erro: 'Sem nuvem' };
   let { data, error } = await supabase.from('atletas').select(`${COLUNAS}, sexo, esportes`).maybeSingle();
   // Sem a 087: lê sem sexo e esportes
-  if (error && semColuna(error.code)) ({ data, error } = await supabase.from('atletas').select(COLUNAS).maybeSingle());
+  let sem087 = false;
+  if (error && semColuna(error.code)) {
+    sem087 = true;
+    ({ data, error } = await supabase.from('atletas').select(COLUNAS).maybeSingle());
+  }
   if (error) return { ok: false, semTabela: semTabela(error.code), erro: error.message };
-  return { ok: true, valor: data ? daLinha(data as Linha, email) : null };
+  if (!data) return { ok: true, valor: null };
+  const valor = daLinha(data as Linha, email);
+  // Sem a 087 no banco, sexo e esportes ficam só no aparelho: sem isto, a
+  // ficha voltaria incompleta a cada entrada e pediria os dois de novo
+  const local = useRede.getState().conta;
+  if (sem087 && local?.email === email) {
+    if (local.sexo) valor.sexo = local.sexo;
+    if (local.esportes?.length) valor.esportes = local.esportes;
+  }
+  return { ok: true, valor };
 }
 
 /** Cria ou atualiza a ficha da conta logada */

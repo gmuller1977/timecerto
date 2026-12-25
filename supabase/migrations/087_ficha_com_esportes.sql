@@ -68,3 +68,69 @@ revoke execute on function public.pedido_exige_ficha() from public, anon, authen
 drop trigger if exists pedido_exige_ficha on public.pedidos_de_vaga;
 create trigger pedido_exige_ficha before insert on public.pedidos_de_vaga
   for each row execute function public.pedido_exige_ficha();
+
+
+-- ---------------------------------------------------------------------------
+-- Cadastro feito pelo administrador com os mesmos campos da ficha do site
+-- (pedido do Guilherme, 25/12/2026). Esportes, nível e posição já moram em
+-- players.skills/positions (um por esporte); falta só o sexo.
+-- ---------------------------------------------------------------------------
+alter table public.players add column if not exists sexo text;
+alter table public.players drop constraint if exists players_sexo_check;
+alter table public.players add constraint players_sexo_check
+  check (sexo is null or sexo in ('feminino', 'masculino', 'nao_informado'));
+
+-- Igual à da 061, com o sexo
+create or replace function public.salvar_jogadores(p_group uuid, p_rows jsonb)
+returns void language plpgsql security invoker set search_path = public as $$
+begin
+  if not public.can_manage_group(p_group) then
+    raise exception 'Sem permissão neste grupo';
+  end if;
+
+  insert into public.players as p
+    (id, group_id, name, nickname, skills, positions, is_keeper, kind, pending,
+     birth_date, phone, age_group, naipe, height_cm, weight_kg, outras_posicoes, numero,
+     cpf, avaliacoes, sexo, active, deleted_at, updated_at)
+  select r.id, p_group, r.name, r.nickname,
+         coalesce(r.skills, '{}'::jsonb), coalesce(r.positions, '{}'::jsonb),
+         coalesce(r.is_keeper, false), coalesce(r.kind, 'mensalista'),
+         coalesce(r.pending, false), r.birth_date, r.phone,
+         r.age_group, r.naipe, r.height_cm, r.weight_kg,
+         coalesce(r.outras_posicoes, '{}'::text[]), r.numero,
+         nullif(r.cpf, ''), coalesce(r.avaliacoes, '[]'::jsonb), r.sexo,
+         r.deleted_at is null, r.deleted_at, r.updated_at
+    from jsonb_to_recordset(p_rows) as r(
+           id uuid, name text, nickname text, skills jsonb, positions jsonb,
+           is_keeper boolean, kind text, pending boolean, birth_date date,
+           phone text, age_group text, naipe text, height_cm int, weight_kg numeric,
+           outras_posicoes text[], numero smallint, cpf text, avaliacoes jsonb, sexo text, deleted_at timestamptz, updated_at timestamptz)
+  on conflict (id) do update set
+    name       = excluded.name,
+    nickname   = excluded.nickname,
+    skills     = excluded.skills,
+    positions  = excluded.positions,
+    is_keeper  = excluded.is_keeper,
+    kind       = excluded.kind,
+    pending    = excluded.pending,
+    birth_date = excluded.birth_date,
+    phone      = excluded.phone,
+    age_group  = excluded.age_group,
+    naipe      = excluded.naipe,
+    height_cm  = excluded.height_cm,
+    weight_kg  = excluded.weight_kg,
+    outras_posicoes = excluded.outras_posicoes,
+    numero     = excluded.numero,
+    cpf        = excluded.cpf,
+    avaliacoes = excluded.avaliacoes,
+    sexo       = excluded.sexo,
+    active     = excluded.active,
+    deleted_at = excluded.deleted_at,
+    updated_at = excluded.updated_at
+  where p.group_id = p_group
+    and (p.updated_at < excluded.updated_at
+         -- Pedido do link ainda pendente: a decisão do administrador (aprovar,
+         -- juntar, recusar) vence sempre, qualquer que seja o relógio do celular
+         or (p.pending and (excluded.deleted_at is not null or not excluded.pending)));
+end;
+$$;

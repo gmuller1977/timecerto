@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { SkillLevel, SportId } from '@/types';
+import type { Sexo, SkillLevel, SportId } from '@/types';
 import { isCloudAvailable } from '@/lib/sessao';
 
 /**
@@ -338,8 +338,8 @@ export function fichaCompleta(c: ContaAtleta | null | undefined): boolean {
   );
 }
 
-export type Sexo = 'feminino' | 'masculino' | 'nao_informado';
-export const SEXO: Record<Sexo, string> = { feminino: 'Feminino', masculino: 'Masculino', nao_informado: 'Prefiro não informar' };
+export type { Sexo } from '@/types';
+export { SEXO } from '@/lib/sexo';
 
 export interface EsportePreferido {
   esporte: SportId;

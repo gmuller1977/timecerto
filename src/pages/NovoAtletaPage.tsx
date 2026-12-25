@@ -4,12 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
 import { avisoDeLimite } from '@/lib/plano';
 import { useEdita } from '@/store/usePlano';
-import { StarRating } from '@/components/ui/StarRating';
+import { CampoNascimento } from '@/components/ui/CampoNascimento';
+import { CampoSexo, EsportesDoAtleta, esportesDoJogador } from '@/components/players/EsportesDoAtleta';
+import { isValidPhone, maskPhoneInput, onlyDigits } from '@/lib/phone';
 import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store/useAppStore';
-import { SPORTS } from '@/lib/sports';
 import { cn } from '@/lib/utils';
-import type { PlayerKind, SkillLevel } from '@/types';
+import type { Player, PlayerKind, Sexo } from '@/types';
 
 // Traz o Supabase junto: carrega só quando a tela abre
 const LinkDasContas = lazy(() =>
@@ -32,34 +33,62 @@ export function NovoAtletaPage() {
   const navigate = useNavigate();
   const sport = useAppStore((s) => s.sport);
   const allPlayers = useAppStore((s) => s.players);
-  const addPlayer = useAppStore((s) => s.addPlayer);
+  const addPlayerCompleto = useAppStore((s) => s.addPlayerCompleto);
   const premium = useEdita();
   const mensalistasAtuais = allPlayers.filter((p) => !p.pending && p.kind !== 'convidado').length;
 
   const [name, setName] = useState('');
-  const [skill, setSkill] = useState<SkillLevel>(3);
-  const [position, setPosition] = useState('');
   const [kind, setKind] = useState<PlayerKind>('mensalista');
+  // Os mesmos campos da ficha do site (087, pedido do Guilherme em
+  // 25/12/2026). Para o administrador só o nome é obrigatório: nascimento,
+  // WhatsApp e sexo ele muitas vezes não sabe na hora.
+  const [nickname, setNickname] = useState('');
+  const [birth, setBirth] = useState('');
+  const [phone, setPhone] = useState('');
+  const [sexo, setSexo] = useState<Sexo | undefined>();
+  const [skills, setSkills] = useState<Player['skills']>({ [sport]: 3 });
+  const [positions, setPositions] = useState<Player['positions']>({});
+  const [erro, setErro] = useState<string | null>(null);
   const [adicionados, setAdicionados] = useState<string[]>([]);
+
+  // Permite colar vários nomes separados por vírgula ou quebra de linha
+  const names = name
+    .split(/[,\n]/)
+    .map((n) => n.trim())
+    .filter(Boolean);
+  const varios = names.length > 1;
+  const fone = onlyDigits(phone);
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
-    // Permite colar vários nomes separados por vírgula ou quebra de linha
-    const names = name
-      .split(/[,\n]/)
-      .map((n) => n.trim())
-      .filter(Boolean);
+    if (names.length === 0) return;
+    if (esportesDoJogador({ skills }).length === 0) return setErro('Marque pelo menos um esporte.');
+    if (!varios && fone && !isValidPhone(fone)) return setErro('WhatsApp inválido — use DDD e número.');
     const aviso = kind === 'convidado' ? null : avisoDeLimite(premium, mensalistasAtuais, names.length);
     if (aviso) {
       window.alert(aviso);
       return;
     }
-    names.forEach((n) => addPlayer({ name: n, skill, position: position || undefined, kind }));
+    // Com vários nomes, valem só tipo, esportes, nível e posição; os dados
+    // pessoais são de uma pessoa só
+    const pessoais = varios
+      ? {}
+      : {
+          nickname: nickname.trim() || undefined,
+          birthDate: birth || undefined,
+          phone: fone || undefined,
+          sexo,
+        };
+    names.forEach((n) => addPlayerCompleto({ name: n, kind, skills, positions, ...pessoais }));
     setAdicionados((a) => [...a, ...names]);
     setName('');
-    setPosition('');
-    setSkill(3);
+    setNickname('');
+    setBirth('');
+    setPhone('');
+    setSexo(undefined);
+    setPositions({});
+    setSkills({ [sport]: 3 });
+    setErro(null);
   }
 
   return (
@@ -102,25 +131,59 @@ export function NovoAtletaPage() {
             </button>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <StarRating value={skill} onChange={setSkill} size={24} nome="curto" />
-          {/* Raquete (25/12/2026) não tem posição */}
-          {SPORTS[sport].positions.length > 0 && (
-            <select
-              value={position}
-              onChange={(e) => setPosition(e.target.value)}
-              className="rounded-lg bg-ink-800 px-2 py-1.5 text-xs text-ink-300 outline-none"
-            >
-              <option value="">Posição</option>
-              {SPORTS[sport].positions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          )}
+        {varios ? (
+          <p className="mt-3 text-xs leading-relaxed text-ink-400">
+            Com vários nomes, cada um entra com o tipo, os esportes e o nível escolhidos aqui. Apelido,
+            nascimento, WhatsApp e sexo ficam para a ficha de cada um.
+          </p>
+        ) : (
+          <>
+            <div className="mt-3 flex gap-3">
+              <div className="min-w-0 flex-1">
+                <label className="block text-xs font-medium text-ink-400">Apelido</label>
+                <input
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  maxLength={20}
+                  placeholder="opcional"
+                  className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 placeholder:text-ink-600 outline-none"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <label className="block text-xs font-medium text-ink-400">WhatsApp</label>
+                <input
+                  value={phone}
+                  onChange={(e) => setPhone(maskPhoneInput(e.target.value))}
+                  inputMode="tel"
+                  placeholder="opcional"
+                  className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 placeholder:text-ink-600 outline-none"
+                />
+              </div>
+            </div>
+            <div className="mt-3">
+              <label className="block text-xs font-medium text-ink-400">Nascimento (opcional)</label>
+              <CampoNascimento value={birth} onChange={setBirth} className="mt-1 w-full rounded-xl bg-ink-800 px-3 py-2.5 text-[15px] text-ink-50 placeholder:text-ink-600 outline-none" />
+            </div>
+            <p className="mt-3 text-xs font-medium text-ink-400">Sexo (opcional)</p>
+            <div className="mt-1">
+              <CampoSexo value={sexo} onChange={setSexo} />
+            </div>
+          </>
+        )}
+
+        <p className="mt-4 text-xs font-medium text-ink-400">Esportes que joga</p>
+        <div className="mt-1">
+          <EsportesDoAtleta
+            skills={skills}
+            positions={positions}
+            onChange={(sk, po) => {
+              setSkills(sk);
+              setPositions(po);
+            }}
+          />
         </div>
-        <Button type="submit" size="lg" className="mt-3 w-full" disabled={!name.trim()}>
+        {erro && <p className="mt-3 text-sm text-red-300">{erro}</p>}
+        <Button type="submit" size="lg" className="mt-3 w-full" disabled={names.length === 0}>
           <Plus size={18} strokeWidth={2.5} />
           Adicionar
         </Button>

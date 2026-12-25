@@ -35,6 +35,9 @@ export interface Position {
 /** Nível de habilidade 1–5 (estrelas) */
 export type SkillLevel = 1 | 2 | 3 | 4 | 5;
 
+/** Ficha do atleta (087): sexo, igual no site e no cadastro do grupo */
+export type Sexo = 'feminino' | 'masculino' | 'nao_informado';
+
 export interface Player {
   id: string;
   name: string;
@@ -66,6 +69,8 @@ export interface Player {
   nickname?: string;
   /** Só dígitos, com DDD. Só o administrador vê */
   phone?: string;
+  /** Migração 087: a mesma pergunta da ficha do site. Ausente = não informado */
+  sexo?: Sexo;
   /*
    * Do profissional (fase 2, 30/09/2026): o elenco do time mora neste mesmo
    * cadastro. Na pelada ficam vazios.

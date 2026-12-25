@@ -25,6 +25,7 @@ import type {
   TeamColor,
   AgeGroup,
   Avaliacao,
+  Sexo,
   Naipe,
 } from '@/types';
 
@@ -823,6 +824,8 @@ async function enviarAtletas(groupId: string) {
     cpf: p.cpf ?? null,
     // Migração 061 (ficha de habilidades); antes dela, o banco ignora o campo
     avaliacoes: p.avaliacoes ?? [],
+    // Migração 087 (ficha com esportes); antes dela, o banco ignora o campo
+    sexo: p.sexo ?? null,
     deleted_at: null,
     updated_at: p.updatedAt,
   });
@@ -863,10 +866,11 @@ const PLAYER_SYNC_COLS =
   'added_via_link, active, deleted_at, updated_at, synced_at, created_at';
 
 /**
- * Igual a `lerEventos`: o CPF nasce na migração 053 e as avaliações na 061;
+ * Igual a `lerEventos`: o CPF nasce na migração 053, as avaliações na 061 e o
+ * sexo na 087;
  * sem a coluna no banco, lê sem ela.
  */
-let colunasExtras: string[] = [', cpf, avaliacoes', ', cpf', ''];
+let colunasExtras: string[] = [', cpf, avaliacoes, sexo', ', cpf, avaliacoes', ', cpf', ''];
 async function lerJogadores<T>(
   consulta: (cols: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
 ): Promise<T | null> {
@@ -901,6 +905,8 @@ interface LinhaJogador {
   cpf?: string | null;
   /** Migração 061. Ausente = a coluna ainda não existe */
   avaliacoes?: Avaliacao[] | null;
+  /** Migração 087. Ausente = a coluna ainda não existe */
+  sexo?: Sexo | null;
   added_via_link: boolean | null;
   active: boolean;
   deleted_at: string | null;
@@ -929,6 +935,7 @@ const doJogador = (r: LinhaJogador) => ({
   numero: r.numero ?? undefined,
   ...(r.cpf !== undefined ? { cpf: r.cpf ?? undefined } : {}),
   ...(r.avaliacoes !== undefined ? { avaliacoes: r.avaliacoes?.length ? r.avaliacoes : undefined } : {}),
+  ...(r.sexo !== undefined ? { sexo: r.sexo ?? undefined } : {}),
   remoteId: r.id,
   updatedAt: r.updated_at,
   enviadoEm: r.updated_at,
