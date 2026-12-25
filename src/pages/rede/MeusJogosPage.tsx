@@ -57,7 +57,15 @@ export function MeusJogosPage() {
     const s = situacaoAtual(pedidos[j.id]);
     return s && s !== 'desistiu';
   });
-  const proximos = meus.filter((j) => !passou(j)).sort((a, b) => a.quando.localeCompare(b.quando));
+  // Os jogos que a conta organiza (agenda do site) também são dela: entram
+  // junto, marcados "Você organiza" (Guilherme: "aqui não aparece meus jogos")
+  const organizo = new Set(resumo?.jogosDaAgenda ?? []);
+  const proximos = [
+    ...meus.filter((j) => !organizo.has(j.id)),
+    ...TODOS_OS_JOGOS.filter((j) => organizo.has(j.id)),
+  ]
+    .filter((j) => !passou(j))
+    .sort((a, b) => a.quando.localeCompare(b.quando));
   const feitos = meus.filter((j) => passou(j) && situacaoAtual(pedidos[j.id]) === 'confirmada');
 
   return (
@@ -106,7 +114,7 @@ export function MeusJogosPage() {
           <Search size={19} /> Buscar jogos
         </button>
         {/* Próximos */}
-        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Jogos em que me inscrevi</h2>
+        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Meus próximos jogos</h2>
         {proximos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center">
             <p className="text-sm text-ink-400">Nenhum jogo marcado.</p>
@@ -121,7 +129,13 @@ export function MeusJogosPage() {
                 <span className="block text-[13px] font-semibold text-brand-300">{quandoCurto(j.quando)}</span>
                 <span className="block font-bold text-ink-50">{j.titulo}</span>
                 <span className="block text-sm text-ink-400">{j.local}</span>
-                <SeloDoPedido pedido={pedidos[j.id]} className="mt-2" />
+                {organizo.has(j.id) ? (
+                  <span className="mt-2 inline-block rounded-md bg-brand-500/15 px-2 py-1 text-xs font-semibold text-brand-300">
+                    Você organiza
+                  </span>
+                ) : (
+                  <SeloDoPedido pedido={pedidos[j.id]} className="mt-2" />
+                )}
                 {(pedidos[j.id]?.naoLidas ?? 0) > 0 && (
                   <span className="ml-2 mt-2 inline-block rounded-md bg-brand-500 px-2 py-1 text-xs font-semibold text-white">
                     Nova mensagem
