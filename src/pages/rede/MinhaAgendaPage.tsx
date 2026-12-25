@@ -131,7 +131,7 @@ export function MinhaAgendaPage() {
                         {j.status === 'cancelado'
                           ? 'Cancelado'
                           : j.resultado
-                            ? `${j.resultado.placarA} × ${j.resultado.placarB}`
+                            ? `${j.resultado.placarA} × ${j.resultado.placarB} ${unidadeDoPlacar(j.esporte).nome}`
                             : '✓ Finalizado'}
                       </span>
                     </li>
@@ -376,6 +376,7 @@ function FinalizarComPlacar({
     pronto();
   }
 
+  const unidade = unidadeDoPlacar(j.esporte);
   const placar = 'w-16 rounded-xl bg-ink-950 px-2 py-2.5 text-center text-2xl font-extrabold text-ink-50 outline-none';
   return (
     <div className="mt-3 rounded-xl bg-ink-800 p-3">
@@ -385,7 +386,8 @@ function FinalizarComPlacar({
       ) : (
         <>
           <p className="mt-1 text-sm text-ink-300">
-            Toque em A ou B para montar os times e digite o placar. A vitória ou a derrota aparece no perfil de cada um.
+            Toque em A ou B para montar os times e digite o placar em {unidade.nome}. A vitória ou a derrota aparece no
+            perfil de cada um.
           </p>
           {!jogadores && !erro && <p className="mt-3 text-sm text-ink-400">Carregando os inscritos…</p>}
           {jogadores && (
@@ -422,21 +424,24 @@ function FinalizarComPlacar({
               <span className="text-sm font-semibold text-brand-300">Time A</span>
               <input
                 inputMode="numeric"
-                aria-label="Placar do Time A"
+                aria-label={`${unidade.nome} do Time A`}
                 className={placar}
                 value={placarA}
-                onChange={(e) => setPlacarA(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                onChange={(e) => setPlacarA(e.target.value.replace(/\D/g, '').slice(0, unidade.max))}
               />
               <span className="text-lg font-bold text-ink-400">×</span>
               <input
                 inputMode="numeric"
-                aria-label="Placar do Time B"
+                aria-label={`${unidade.nome} do Time B`}
                 className={placar}
                 value={placarB}
-                onChange={(e) => setPlacarB(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                onChange={(e) => setPlacarB(e.target.value.replace(/\D/g, '').slice(0, unidade.max))}
               />
               <span className="text-sm font-semibold text-sky-300">Time B</span>
             </div>
+          )}
+          {jogadores && (
+            <p className="mt-1 text-center text-xs text-ink-400">Placar em {unidade.nome}</p>
           )}
         </>
       )}
@@ -462,6 +467,13 @@ function FinalizarComPlacar({
       )}
     </div>
   );
+}
+
+/** Vôlei e raquete contam sets; futebol, gols; basquete, pontos (Guilherme, 25/12/2026) */
+function unidadeDoPlacar(esporte: SportId): { nome: string; max: number } {
+  if (esporte === 'futebol') return { nome: 'gols', max: 2 };
+  if (esporte === 'basquete') return { nome: 'pontos', max: 3 };
+  return { nome: 'sets', max: 1 };
 }
 
 // ── Publicar / editar ─────────────────────────────────────────
