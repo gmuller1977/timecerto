@@ -56,7 +56,7 @@ export function MeusJogosPage() {
           onClick={() => {
             const meus = (conta.esportes ?? []).map((e) => e.esporte);
             if (meus.length) useRede.getState().setFiltros({ ...FILTROS_PADRAO, esportes: meus });
-            navigate('/jogos');
+            navigate('/jogos?filtros=1');
           }}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
         >

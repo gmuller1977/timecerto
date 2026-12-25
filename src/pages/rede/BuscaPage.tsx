@@ -72,7 +72,8 @@ export function BuscaPage() {
   const navigate = useNavigate();
   const [texto, setTexto] = useState(filtros.cidade);
   const [modo, setModo] = useState<'lista' | 'mapa'>('lista');
-  const [folha, setFolha] = useState(false);
+  // "Buscar jogos" da tela da conta abre já nos filtros (Guilherme, 25/12/2026)
+  const [folha, setFolha] = useState(() => /[?&]filtros=1/.test(location.hash));
   const [verLotados, setVerLotados] = useState(false);
   const [aviso, setAviso] = useState(false);
 
