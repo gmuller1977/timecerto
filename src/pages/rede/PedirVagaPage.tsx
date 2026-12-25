@@ -41,7 +41,7 @@ export function PedirVagaPage() {
   const r = regrasDe(jogo, regras);
   // 076: lista só dos mensalistas: o pedido entra na espera, sem pagar
   const faseEspera =
-    isCloudAvailable && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > Date.now();
+    isCloudAvailable && !jogo.soContato && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > Date.now();
   const lotado = faseEspera || livres(jogo, pedidos[jogo.id]) === 0;
   // Pedido de verdade (migração 067): ainda sem fila de espera pelo site
   if (isCloudAvailable && lotado && !faseEspera) return <Navigate to={`/j/${jogo.id}`} replace />;

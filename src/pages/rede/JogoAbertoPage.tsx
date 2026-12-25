@@ -165,7 +165,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
   ) : null;
   // 076: lista só dos mensalistas: o convidado entra na espera, sem pagar
   const faseEspera =
-    isCloudAvailable && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > agora;
+    isCloudAvailable && !jogo.soContato && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > agora;
   let rodape: React.ReactNode;
   if (jaFoi) {
     rodape = proximoDoGrupo ? (
@@ -418,7 +418,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
               <>
                 {jogo.valorCents > 0 ? reais(jogo.valorCents) : 'Valor'}{' '}
                 <span className="text-ink-400">
-                  {jogo.valorCents > 0 ? (jogo.avulso ? 'por pessoa' : 'para convidados') : 'a combinar'}
+                  {jogo.valorCents > 0 ? 'por pessoa' : 'a combinar'}
                 </span>
                 <span className="block text-[13px] text-ink-400">
                   Nada é pago pelo site: o pagamento é combinado com o organizador

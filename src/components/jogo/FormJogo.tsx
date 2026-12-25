@@ -351,7 +351,7 @@ export function FormJogo({
   // Convocação: o técnico escolhe quem joga, não há vagas. Lista aberta no
   // amador também não pede vagas (pedido do Guilherme, 22/12/2026): todos
   // entram pela ordem, sem limite
-  const semVagas = (pro && entrada === 'convocacao') || (!pro && !comEspera);
+  const semVagas = (pro && entrada === 'convocacao') || (!pro && (gratis || !comEspera));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -606,7 +606,8 @@ export function FormJogo({
                 : 'Cobrado só dos convidados. Mensalista não paga a mais.'}
             </span>
           </label>
-          <div>
+          {/* Grátis: sem mensalista nem convidado, todos iguais, sem lista de espera (Guilherme, 25/12/2026) */}
+          {!gratis && <div>
             <span className="text-sm font-medium text-ink-200">Lista</span>
             <Escolha
               rotulo="Lista"
@@ -624,7 +625,7 @@ export function FormJogo({
                 ? 'Mensalista confirma primeiro; convidado entra na espera até a data abaixo.'
                 : 'Todos entram pela ordem de inscrição, sem limite de vagas.'}
             </span>
-          </div>
+          </div>}
         </>
       )}
       {comPromocao && (

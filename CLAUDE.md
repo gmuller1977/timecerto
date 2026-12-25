@@ -695,6 +695,10 @@ não tem "Só o grupo" (o jogo vai sempre ao site), nem "Tipo do jogo" (todo
 jogo é avulso, "Valor por pessoa"), nem entrada e prazo do Pix (Guilherme,
 25/12/2026: "publicação é apenas no site"; "Gratuito sempre precisa montar a
 agenda e cobrar individual").
+Sem mensalista nem convidado no Grátis (Guilherme, 25/12/2026: "todos os
+atletas são iguais", "só faz a ponte"): o formulário não tem "Lista" (sem
+lista de espera, sem vagas: o site mostra "Vagas abertas"); no site, com
+`soContato`, o preço é "por pessoa" e o aviso e a fase de espera somem.
 
 ### Jornada do administrador de vôlei (11/12/2026)
 

@@ -243,7 +243,7 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-base font-bold text-ink-50">{reais(jogo.valorCents)}</span>
-          <span className="block text-[11px] text-ink-400">{jogo.avulso ? 'por pessoa' : 'convidado'}</span>
+          <span className="block text-[11px] text-ink-400">{jogo.avulso || jogo.soContato ? 'por pessoa' : 'convidado'}</span>
           <NotaDoGrupo jogo={jogo} />
         </span>
       </span>
@@ -283,7 +283,8 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
 
 /** 075: convidados em lista de espera (fase dos mensalistas ou lista fechada) */
 export function AvisoDeEspera({ jogo, compacto, className }: { jogo: JogoAberto; compacto?: boolean; className?: string }) {
-  if (!jogo.convidadosEntramEm && !jogo.listaFechada) return null;
+  // Grátis: todos iguais, sem lista de espera
+  if (jogo.soContato || (!jogo.convidadosEntramEm && !jogo.listaFechada)) return null;
   const quando = jogo.convidadosEntramEm ? new Date(jogo.convidadosEntramEm) : null;
   const dia = quando ? quandoCurto(quando.toISOString()) : '';
   return (

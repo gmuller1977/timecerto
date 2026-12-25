@@ -82,7 +82,7 @@ export function CamposDaRede({
 
       {semLimite ? (
         <p className="mt-4 text-xs leading-relaxed text-ink-400">
-          {gratis ? 'Lista aberta: o site mostra "Vagas abertas", sem limite.' : 'Lista aberta: quem vem pelo site entra sem limite de vagas, pela ordem do pedido.'}
+          {gratis ? 'O site mostra "Vagas abertas": todos se inscrevem do mesmo jeito.' : 'Lista aberta: quem vem pelo site entra sem limite de vagas, pela ordem do pedido.'}
         </p>
       ) : (
       <>
