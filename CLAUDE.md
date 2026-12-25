@@ -725,6 +725,30 @@ ficou no grátis não precisa guardar").
   grupo; mostra "Procurar jogos" e o convite. Vendas e planos usam
   `/entrar?volta=/grupos/novo`.
 
+### Ajustes da agenda do site (migração 093, 25/12/2026)
+
+Guilherme: "Pode fazer tudo" (lista do que faltava no Grátis).
+- **Avisos no celular na agenda**: "Minha agenda" tem o cartão `AvisosDoAdmin`
+  com `grupoId` = a agenda (`rede_minha_agenda` devolve `agenda.id`).
+  Inscrição nova (`aviso_do_pedido`, só `so_agenda`) e mensagem do atleta
+  avisam; o gatilho `avisos_da_agenda` troca o endereço do app pelo do site
+  (`/minha-agenda` ou `/conversa/<pedido>`).
+- **Lotou**: "Lotou: parar as inscrições"/"Reabrir as inscrições" no cartão
+  do jogo (`rede_lotar_jogo_da_agenda`, grava `events.list_closed`). O gatilho
+  `pedido_no_jogo_lotado` recusa inscrição nova; no site `livres()` dá 0 com
+  `soContato` e `listaFechada` ("Lotado"). Quem já está continua.
+- **Convite do Amador como aviso**: uma vez por agenda, no primeiro jogo
+  finalizado, para quem não administra grupo (`convite_do_amador`).
+- **A agenda nunca ganha plano**: `groups_agenda_sem_plano` zera `pago_ate`,
+  `teste_ate` e `cortesia` (o `aplicar_contrato` estendia).
+- **Página do jogo aberta**: `/j/:id` sem `ExigeFicha`; a conta e a ficha são
+  pedidas no "Quero jogar" (`/j/:id/vaga`).
+- **Organizador no próprio jogo**: pelo resumo da conta (`jogosDaAgenda`,
+  `gruposQueAdministro`, de `lerMinhaAgenda`), o rodapé vira "Você organiza
+  este jogo" com "Ver inscritos e conversas" (agenda) ou "Abrir o grupo no
+  app"; sem "Tirar dúvida".
+Sem a 093, o botão "Lotou" e o cartão de avisos não aparecem.
+
 ### Excluir a conta pelo perfil (migração 092, 25/12/2026)
 
 Pedido do Guilherme: "um botão dentro do perfil de excluir perfil". No fim do

@@ -3,7 +3,8 @@ import { compartilharImagemDoJogo, prepararImagemDoJogo } from '@/lib/rede/image
 import { compartilharImagemDaLista, prepararImagemDaLista } from '@/lib/imagemDaLista';
 import { dadosDaListaDoLink } from '@/lib/listaDoLink';
 import type { DadosDaLista } from '@/lib/listaDoJogo';
-import { isCloudAvailable } from '@/lib/sessao';
+import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
+import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
 import { abrirWhatsappComTexto } from '@/lib/whatsapp';
 import { useJogoDaRede, useJogosDaRede } from '@/lib/rede/jogos';
 import { useMensalistaDoJogo, usePedidoDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
@@ -131,6 +132,14 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
     setGerando(false);
   };
 
+  // A conta publicou este jogo (agenda do site) ou administra o grupo dele.
+  // O site só sabe o nome do grupo; o resumo da conta vem de lerMinhaAgenda
+  const resumo = useResumoDaConta();
+  const souOrganizador: 'agenda' | 'grupo' | null = resumo?.jogosDaAgenda?.includes(jogo.id)
+    ? 'agenda'
+    : resumo?.gruposQueAdministro?.includes(jogo.grupo)
+      ? 'grupo'
+      : null;
   const pedir = () => navigate(conta ? `/j/${jogo.id}/vaga` : `/rede/entrar?volta=/j/${jogo.id}/vaga`);
   // 086: inscrito num jogo de grupo no Grátis fala com o organizador. O número
   // só chega com o pedido da própria conta, nunca na página pública
@@ -167,7 +176,17 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
   const faseEspera =
     isCloudAvailable && !jogo.soContato && !!jogo.convidadosEntramEm && new Date(jogo.convidadosEntramEm).getTime() > agora;
   let rodape: React.ReactNode;
-  if (jaFoi) {
+  if (souOrganizador && !jaFoi) {
+    // Quem publicou não se inscreve no próprio jogo: vai ao painel dele
+    rodape = (
+      <>
+        <p className="mb-2 text-center text-xs text-ink-300">Você organiza este jogo. É assim que os atletas o veem.</p>
+        <Button size="lg" className="w-full" onClick={() => navigate(souOrganizador === 'agenda' ? '/minha-agenda' : '/modo')}>
+          {souOrganizador === 'agenda' ? 'Ver inscritos e conversas' : 'Abrir o grupo no app'}
+        </Button>
+      </>
+    );
+  } else if (jaFoi) {
     rodape = proximoDoGrupo ? (
       <Button size="lg" className="w-full" onClick={() => navigate(`/j/${proximoDoGrupo.id}`)}>
         Próximo jogo deste grupo · {quandoCurto(proximoDoGrupo.quando)}
@@ -519,7 +538,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
           </div>
           {/* Inscrito já tem "Conversar"/WhatsApp no rodapé; no Grátis o jogo pode
               nem ter grupo (agenda do site), então não há grupo para seguir */}
-          {(s !== 'inscrito' || !jogo.soContato) && (
+          {!souOrganizador && (s !== 'inscrito' || !jogo.soContato) && (
             <div className={cn('mt-3 grid gap-2', !jogo.soContato && s !== 'inscrito' && 'grid-cols-2')}>
               {s !== 'inscrito' && (
                 <Button variant="secondary" onClick={() => (contato?.whatsapp ? falarComOrganizador() : porConversa ? abrirConversa() : setDuvida(true))}>
@@ -691,4 +710,11 @@ function CompartilharAListaDoSite({ jogoId }: { jogoId: string }) {
       </p>
     </div>
   );
+}
+
+/** O resumo da conta guardado no aparelho, e de novo quando o topo o atualiza */
+function useResumoDaConta() {
+  const [r, setR] = useState(() => (hasSavedSession() ? lerResumoDaConta() : null));
+  useEffect(() => ouvirResumoDaConta(() => setR(hasSavedSession() ? lerResumoDaConta() : null)), []);
+  return r;
 }

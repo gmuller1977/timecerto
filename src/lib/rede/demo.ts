@@ -558,6 +558,8 @@ export function ocupadas(j: JogoAberto, p: Pedido | undefined): number {
 }
 
 export function livres(j: JogoAberto, p: Pedido | undefined): number {
+  // Grátis: o organizador marcou que lotou (093, events.list_closed)
+  if (j.soContato && j.listaFechada) return 0;
   return Math.max(0, j.vagas - ocupadas(j, p));
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { CalendarPlus, Check, ChevronRight, MapPin, MessageCircle, Sparkles, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import {
   fecharJogoDaAgenda,
   lerMinhaAgenda,
+  lotarJogoDaAgenda,
   publicarJogoDaAgenda,
   type GrupoDaConta,
   type JogoDaAgenda,
@@ -22,6 +23,10 @@ import {
 } from '@/lib/rede/agendaNuvem';
 import { conversasDoJogo, type ContatoDoSite, type ResumoDaConversa } from '@/lib/rede/conversaNuvem';
 import type { SportId } from '@/types';
+
+// Avisos no celular (093): o mesmo cartão do app, ligado à agenda. Traz o
+// pedaço dos avisos só para quem abre a agenda
+const AvisosDoAdmin = lazy(() => import('@/components/cloud/Avisos').then((m) => ({ default: m.AvisosDoAdmin })));
 
 /*
  * Agenda do site (migração 091), o plano Grátis sem grupo. Guilherme,
@@ -80,6 +85,15 @@ export function MinhaAgendaPage() {
             </Link>
 
             {a?.agenda?.jaJogou && !a.temGrupo && <ConviteDoAmador />}
+
+            {a?.agenda?.id && (
+              <Suspense fallback={null}>
+                <AvisosDoAdmin
+                  grupoId={a.agenda.id}
+                  explicacao="Você fica sabendo na hora quando alguém se inscreve no seu jogo ou manda mensagem na conversa."
+                />
+              </Suspense>
+            )}
 
             <h2 className="mt-7 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
             {proximos.length === 0 ? (
@@ -172,6 +186,15 @@ function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; conta
       vivo = false;
     };
   }, [j.id, contato]);
+  const [lotando, setLotando] = useState(false);
+  async function lotar() {
+    setLotando(true);
+    const e = await lotarJogoDaAgenda(j.id, !j.lotado);
+    setLotando(false);
+    if (e) return setErro(e);
+    setErro('');
+    mudou();
+  }
   async function fechar(cancelar: boolean) {
     const e = await fecharJogoDaAgenda(j.id, cancelar);
     if (e) return setErro(e);
@@ -180,7 +203,10 @@ function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; conta
   }
   return (
     <li className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
-      <p className="text-[13px] font-semibold text-brand-300">{quandoCurto(j.quando)}</p>
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-brand-300">
+        {quandoCurto(j.quando)}
+        {j.lotado && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-bold text-red-300">Lotado</span>}
+      </p>
       <p className="mt-0.5 text-base leading-snug font-bold text-ink-50">
         {SPORTS[j.esporte]?.emoji} {j.titulo || SPORTS[j.esporte]?.name}
       </p>
@@ -222,6 +248,21 @@ function CartaoDaAgenda({ jogo: j, contato, mudou }: { jogo: JogoDaAgenda; conta
           ))}
         </ul>
       )}
+
+      {/* "Lotou" (093): o site para de aceitar inscrição; quem já está continua */}
+      {j.lotado !== undefined && (
+        <button
+          onClick={lotar}
+          disabled={lotando}
+          className={cn(
+            'mt-3 flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold disabled:opacity-60',
+            j.lotado ? 'border border-ink-700 text-ink-100' : 'bg-ink-800 text-ink-100',
+          )}
+        >
+          {j.lotado ? 'Reabrir as inscrições' : 'Lotou: parar as inscrições'}
+        </button>
+      )}
+      {!confirmar && erro && <p className="mt-2 text-sm text-red-300">{erro}</p>}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Link to={`/j/${j.id}`} className="flex h-11 items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100">

@@ -25,6 +25,8 @@ export interface JogoDaAgenda {
   rede: Pick<DadosDaRede, 'cidade' | 'bairro' | 'nivel' | 'piso' | 'publico' | 'formato'> | null;
   inscritos: number;
   naoLidas: number;
+  /** 093: o organizador marcou que lotou (sem a 093, ausente) */
+  lotado?: boolean;
 }
 
 /** Um grupo da conta: administra ou está no cadastro como atleta */
@@ -42,6 +44,8 @@ export interface MinhaAgenda {
   /** Sem a versão nova da 091, vem vazio */
   grupos?: GrupoDaConta[];
   agenda: {
+    /** 093: para ligar os avisos no celular */
+    id?: string;
     nome: string | null;
     whatsapp: string | null;
     contato: ContatoDoSite;
@@ -93,6 +97,8 @@ export async function lerMinhaAgenda(): Promise<Resultado<MinhaAgenda>> {
     grupos: (v.grupos ?? []).length,
     agenda: Boolean(v.agenda),
     administra: (v.grupos ?? []).some((g) => g.papel !== 'atleta') || v.temGrupo,
+    jogosDaAgenda: v.jogos.map((j) => j.id),
+    gruposQueAdministro: (v.grupos ?? []).filter((g) => g.papel !== 'atleta').map((g) => g.nome),
   });
   return { ok: true, v };
 }
@@ -107,5 +113,13 @@ export async function publicarJogoDaAgenda(p: JogoParaPublicar): Promise<Resulta
 export async function fecharJogoDaAgenda(id: string, cancelar: boolean): Promise<string | null> {
   if (!supabase) return 'Sem nuvem';
   const { error } = await supabase.rpc('rede_fechar_jogo_da_agenda', { p_event: id, p_cancelar: cancelar });
+  return error ? mensagem(error) : null;
+}
+
+/** "Lotou" (093): o site deixa de aceitar inscrição nova; quem já está continua */
+export async function lotarJogoDaAgenda(id: string, lotado: boolean): Promise<string | null> {
+  if (!supabase) return 'Sem nuvem';
+  const { error } = await supabase.rpc('rede_lotar_jogo_da_agenda', { p_event: id, p_lotado: lotado });
+  if (error && semFuncao(error.code)) return 'Falta rodar a migração 093 no banco.';
   return error ? mensagem(error) : null;
 }

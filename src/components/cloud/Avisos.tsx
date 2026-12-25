@@ -240,10 +240,15 @@ export function AvisoDoAtleta({ code, playerId }: { code: string; playerId: stri
  * Em Ajustes, para o administrador: alguém saiu, aceitou ou recusou a vaga,
  * e vaga aberta sem ninguém na espera.
  */
-export function AvisosDoAdmin() {
+/**
+ * `grupoId`: a agenda do site (093), que não é o grupo do app. Os avisos
+ * "admins" vão a todos os celulares da conta, de qualquer grupo que ela
+ * administra; o grupo só confere a permissão de ligar.
+ */
+export function AvisosDoAdmin({ grupoId, explicacao }: { grupoId?: string; explicacao?: string } = {}) {
   const ready = useAuth((s) => s.ready);
   const session = useAuth((s) => s.session);
-  const [grupo, setGrupo] = useState<string | null | undefined>(undefined);
+  const [grupo, setGrupo] = useState<string | null | undefined>(grupoId);
   const [estado, setEstado] = useInterruptor('admin', grupo ?? null, async (nova, antigo) => {
     if (!grupo) return;
     await inscreverAdmin(grupo, nova);
@@ -254,7 +259,7 @@ export function AvisosDoAdmin() {
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!ready || !session) return;
+    if (!ready || !session || grupoId) return;
     let vivo = true;
     findMyGroup('amador')
       .then((g) => vivo && setGrupo(g?.id ?? null))
@@ -262,7 +267,7 @@ export function AvisosDoAdmin() {
     return () => {
       vivo = false;
     };
-  }, [ready, session]);
+  }, [ready, session, grupoId]);
 
   if (!avisosConfigurados() || !ready || !session || !grupo) return null;
 
@@ -315,7 +320,10 @@ export function AvisosDoAdmin() {
           busy={busy}
           erro={erro}
           textoAtivar="Ativar avisos neste celular"
-          explicacao="Você fica sabendo quando alguém pede vaga pelo site ou manda o comprovante do Pix, quando alguém sai da lista fechada, quando o chamado da fila de espera aceita ou recusa, e quando sobra vaga sem ninguém esperando."
+          explicacao={
+            explicacao ??
+            "Você fica sabendo quando alguém pede vaga pelo site ou manda o comprovante do Pix, quando alguém sai da lista fechada, quando o chamado da fila de espera aceita ou recusa, e quando sobra vaga sem ninguém esperando."
+          }
           onAtivar={ativar}
           onDesativar={desativar}
         />

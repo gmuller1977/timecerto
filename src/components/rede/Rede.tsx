@@ -217,7 +217,7 @@ export function BolinhasDeVagas({ jogo, pedido, max = 16 }: { jogo: JogoAberto; 
 
 export function TextoDeVagas({ jogo, pedido }: { jogo: JogoAberto; pedido?: Pedido }) {
   const l = livres(jogo, pedido);
-  if (jogo.semLimite) return <span className="flex items-center gap-1 text-xs font-semibold text-brand-300">Vagas abertas</span>;
+  if (jogo.semLimite && l > 0) return <span className="flex items-center gap-1 text-xs font-semibold text-brand-300">Vagas abertas</span>;
   return (
     <span
       className={cn(
@@ -297,7 +297,7 @@ export function CartaoJogoAberto({ jogo }: { jogo: JogoAberto }) {
           <BolinhasDeVagas jogo={jogo} pedido={pedido} max={12} />
         </span>
         {s && <SeloDoPedido pedido={pedido} className="mt-2" />}
-        {!s && lotado && <span className="mt-2 block text-xs text-ink-400">Entrar na fila de espera</span>}
+        {!s && lotado && !jogo.soContato && <span className="mt-2 block text-xs text-ink-400">Entrar na fila de espera</span>}
       </span>
     </Link>
   );
