@@ -78,7 +78,12 @@ export function FormJogo({
   const [redeNaNuvem, setRedeNaNuvem] = useState<DadosDaRede | null | 'sem' | undefined>(
     !jogo?.remoteId || jogo.redePendente ? null : undefined,
   );
-  const [naRede, setNaRede] = useState(Boolean(jogo?.redePendente?.aberto));
+  const [naRedeEscolhido, setNaRede] = useState(Boolean(jogo?.redePendente?.aberto));
+  // Grátis (086): o jogo é divulgado no site; lista no app e a data para os
+  // convidados entrarem depois dos mensalistas são do plano Amador.
+  // No Grátis a publicação é só no site (Guilherme, 25/12/2026): sem "Só o grupo"
+  const gratis = useGratisNoJogo(jogo) && !pro;
+  const naRede = gratis || naRedeEscolhido;
   const [rede, setRede] = useState<DadosDaRede>(
     () => jogo?.redePendente ?? dadosIniciais(jogo?.place, jogo?.vagas ?? 4, jogo?.sport ?? (pro ? 'volei' : sportDoApp)),
   );
@@ -202,7 +207,10 @@ export function FormJogo({
    * confirmados). O valor nasce com o da diária de Ajustes; em branco, o jogo
    * não cobra.
    */
-  const [avulso, setAvulso] = useState(Boolean(jogo?.avulso));
+  const [avulsoEscolhido, setAvulso] = useState(Boolean(jogo?.avulso));
+  // No Grátis todo jogo é avulso (Guilherme, 25/12/2026: "Gratuito sempre
+  // precisa montar a agenda e cobrar individual")
+  const avulso = gratis || avulsoEscolhido;
   const [valor, setValor] = useState(() =>
     jogo?.valorCents != null ? centavosParaCampo(jogo.valorCents) : '',
   );
@@ -247,9 +255,6 @@ export function FormJogo({
     jogo ? Boolean(jogo.promoverEm) : usaPromocao(promoGrupo),
   );
   const [esperaTocada, setEsperaTocada] = useState(false);
-  // Grátis (086): o jogo é divulgado no site; lista no app e a data para os
-  // convidados entrarem depois dos mensalistas são do plano Amador
-  const gratis = useGratisNoJogo(jogo) && !pro;
   const comPromocao = !pro && comEspera && !gratis;
   const paraCampo = (iso: string) => {
     const d = new Date(iso);
@@ -567,19 +572,21 @@ export function FormJogo({
       </label>
       {!pro && (
         <>
-          <div>
-            <span className="text-sm font-medium text-ink-200">Tipo do jogo</span>
-            <Escolha
-              rotulo="Tipo do jogo"
-              opcoes={[
-                ['Semanal', !avulso, () => setAvulso(false)],
-                ['Avulso', avulso, () => setAvulso(true)],
-              ]}
-            />
-          </div>
+          {!gratis && (
+            <div>
+              <span className="text-sm font-medium text-ink-200">Tipo do jogo</span>
+              <Escolha
+                rotulo="Tipo do jogo"
+                opcoes={[
+                  ['Semanal', !avulso, () => setAvulso(false)],
+                  ['Avulso', avulso, () => setAvulso(true)],
+                ]}
+              />
+            </div>
+          )}
           <label>
             <span className="text-sm font-medium text-ink-200">
-              {avulso ? 'Valor avulso (R$)' : 'Valor dos convidados (R$)'}
+              {gratis ? 'Valor por pessoa (R$)' : avulso ? 'Valor avulso (R$)' : 'Valor dos convidados (R$)'}
             </span>
             <input
               value={valor}
@@ -593,7 +600,7 @@ export function FormJogo({
             />
             <span className="mt-1 block text-[13px] leading-snug text-ink-300">
               {gratis
-                ? 'Aparece no site. No Grátis você combina o pagamento com quem se inscrever, pelo WhatsApp ou pela conversa no site; cobrar pelo app é do plano Amador.'
+                ? 'Aparece no site como valor por pessoa. No Grátis você cobra cada um direto, pelo WhatsApp ou pela conversa no site; cobrar pelo app é do plano Amador.'
                 : avulso
                 ? 'Cobrado de todos os confirmados, mensalistas também, ao finalizar o jogo.'
                 : 'Cobrado só dos convidados. Mensalista não paga a mais.'}
@@ -654,7 +661,7 @@ export function FormJogo({
       {redeNoForm && redeNaNuvem !== 'sem' && (
         <div>
           <span className="text-sm font-medium text-ink-200">Publicar jogo no site</span>
-          <Escolha
+          {!gratis && <Escolha
             rotulo="Publicar jogo no site"
             opcoes={[
               ['Só o grupo', !naRede, () => setNaRede(false)],
@@ -667,7 +674,7 @@ export function FormJogo({
                   }));
                 }],
             ]}
-          />
+          />}
           <span className="mt-1 block text-[13px] leading-snug text-ink-300">
             {redeNaNuvem === undefined
               ? 'Conferindo se o jogo já está no site…'
@@ -717,7 +724,7 @@ export function FormJogo({
           Cada jogo tem o próprio link.
         </p>
       )}
-      {!jogo && !pro && (
+      {!jogo && !pro && !gratis && (
         <p className="text-[13px] leading-relaxed text-ink-300">
           Mensalista que confirma sempre joga. Convidado entra numa fila e joga se sobrar
           vaga, por ordem de chegada. Os links do WhatsApp mostram sempre o próximo jogo.

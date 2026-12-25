@@ -18,8 +18,8 @@ export function AvisoDoGratis() {
       <Sparkles size={16} className="mt-0.5 shrink-0 text-brand-400" />
       <span className="min-w-0 text-xs leading-relaxed text-ink-300">
         <span className="block text-sm font-semibold text-ink-50">Grupo no plano Grátis</span>
-        Você cria os jogos e divulga as vagas no site; quem se inscreve recebe o seu WhatsApp e a gestão é
-        manual, por lá. Atletas, lista de presença, confirmação, sorteio, placar e financeiro são do plano
+        Você monta a agenda com jogos avulsos e divulga as vagas no site; quem se inscreve fala com você pelo
+        WhatsApp ou pela conversa no site, e você combina e cobra cada um direto. Atletas, lista de presença, confirmação, sorteio, placar e financeiro são do plano
         Amador.{' '}
         <span className="font-semibold text-brand-300">Ver a assinatura</span>
       </span>

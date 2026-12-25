@@ -549,7 +549,7 @@ function CartaoJogo({
         )}
         {gratis && jogo.status === 'aberto' ? (
           <span className="mt-1.5 block text-xs text-ink-400">
-            Divulgação no site · os inscritos chamam você no WhatsApp
+            Divulgação no site · os inscritos falam direto com você
           </span>
         ) : (
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-400">

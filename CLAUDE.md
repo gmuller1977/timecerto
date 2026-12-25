@@ -690,6 +690,11 @@ cartão só quem escreveu (o app segue sem a lista de inscritos). Mensagem do
 atleta avisa no celular dos administradores (`/#/pedido/<jogo>?g=…&conversa=`).
 Inscrição cancelada ou jogo de antes de ontem: só leitura. Sem a 090, o
 cartão não mostra a escolha e tudo segue pelo WhatsApp.
+No Grátis o formulário do jogo (`FormJogo`, `gratis` = `useGratisNoJogo`)
+não tem "Só o grupo" (o jogo vai sempre ao site), nem "Tipo do jogo" (todo
+jogo é avulso, "Valor por pessoa"), nem entrada e prazo do Pix (Guilherme,
+25/12/2026: "publicação é apenas no site"; "Gratuito sempre precisa montar a
+agenda e cobrar individual").
 
 ### Jornada do administrador de vôlei (11/12/2026)
 

@@ -80,7 +80,7 @@ export function PlanoDoGrupo() {
                 ? `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o time fica só para consulta e a lista pelo link fecha. Pague abaixo para não travar.`
                 : `Venceu em ${data(sit.vencidoEm!)}. Tudo continua liberado por mais ${sit.dias === 1 ? '1 dia' : `${sit.dias} dias`}, até ${data(sit.ate!)}. Depois o grupo passa para o Grátis: você segue criando jogos e divulgando as vagas no site, e o resto vira manual pelo WhatsApp; atletas, lista de presença, confirmação, sorteio, placar e financeiro param no app.`
               : sit.edita
-                ? `${sit.vencidoEm ? `O plano venceu em ${data(sit.vencidoEm)}. ` : ''}Você segue criando jogos e divulgando as vagas no site, e quem se inscreve recebe o seu WhatsApp: a gestão é manual, por lá. Atletas, inscritos, lista de presença, confirmação, sorteio, placar, financeiro, mais administradores, nota do convidado e logo são do plano Amador. Nada se perdeu: pagou, volta tudo.`
+                ? `${sit.vencidoEm ? `O plano venceu em ${data(sit.vencidoEm)}. ` : ''}Você segue criando jogos e divulgando as vagas no site, e quem se inscreve fala com você pelo WhatsApp ou pela conversa no site: a gestão é manual. Atletas, inscritos, lista de presença, confirmação, sorteio, placar, financeiro, mais administradores, nota do convidado e logo são do plano Amador. Nada se perdeu: pagou, volta tudo.`
                 : `${sit.vencidoEm ? `Venceu em ${data(sit.vencidoEm)}. ` : ''}O time está só para consulta: ninguém edita e a lista pelo link está fechada. Nada se perdeu — pagou, volta tudo como estava.`;
 
   const quem = pro ? 'atletas' : 'mensalistas';
