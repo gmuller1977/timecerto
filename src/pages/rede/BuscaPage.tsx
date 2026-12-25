@@ -6,6 +6,7 @@ import { Bell, List, LocateFixed, Map as MapaIcone, Search, SlidersHorizontal } 
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
 import { NIVEIS } from '@/lib/nivel';
+import { SPORTS } from '@/lib/sports';
 import { ESPORTES_DA_BUSCA, esporteDoJogo, nomeDoFormato } from '@/lib/rede/esportes';
 import type { SkillLevel } from '@/types';
 import {
@@ -103,6 +104,14 @@ export function BuscaPage() {
     setFiltros({ cidade: 'Curitiba', raioKm: 10 });
   };
 
+  // Os esportes do perfil (087) vêm primeiro nos botões e ganham o destaque
+  const meus = (conta?.esportes ?? []).map((e) => e.esporte).filter((id) => ESPORTES_DA_BUSCA.some((s) => s.id === id));
+  const esportesNaOrdem = [
+    ...ESPORTES_DA_BUSCA.filter((s) => meus.includes(s.id)),
+    ...ESPORTES_DA_BUSCA.filter((s) => !meus.includes(s.id)),
+  ];
+  const escolhidos = filtros.esportes ?? [];
+  const soOsMeus = meus.length > 0 && escolhidos.length === meus.length && meus.every((id) => escolhidos.includes(id));
   const quantosFiltros =
     filtros.dias.length + filtros.periodos.length + filtros.pisos.length + filtros.publicos.length +
     filtros.niveis.length + filtros.formatos.length + (filtros.esportes?.length ?? 0) + (filtros.raioKm != null ? 1 : 0) + (filtros.valorMax != null ? 1 : 0);
@@ -150,7 +159,7 @@ export function BuscaPage() {
             <SlidersHorizontal size={15} /> Filtros{quantosFiltros > 0 && ` · ${quantosFiltros}`}
           </Chip>
           {/* Esporte (085): um toque filtra só aquele; tocar de novo volta a todos */}
-          {ESPORTES_DA_BUSCA.map((sp) => (
+          {esportesNaOrdem.map((sp) => (
             <Chip
               key={sp.id}
               ativo={Boolean(filtros.esportes?.includes(sp.id))}
@@ -181,6 +190,24 @@ export function BuscaPage() {
             Misto
           </Chip>
         </div>
+
+        {/* Os esportes do perfil em destaque (087, pedido do Guilherme em 25/12/2026) */}
+        {meus.length > 0 && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-brand-500/40 bg-brand-500/10 px-4 py-3">
+            <p className="min-w-0 text-sm text-ink-100">
+              {soOsMeus ? 'Mostrando os seus esportes: ' : 'Seus esportes: '}
+              <strong className="text-ink-50">
+                {meus.map((id) => `${SPORTS[id].emoji} ${SPORTS[id].name}`).join(' · ')}
+              </strong>
+            </p>
+            <button
+              onClick={() => setFiltros({ esportes: soOsMeus ? [] : meus })}
+              className="toque shrink-0 text-sm font-semibold text-brand-300"
+            >
+              {soOsMeus ? 'Ver todos' : 'Só os meus'}
+            </button>
+          </div>
+        )}
 
         {/* Cabeçalho dos resultados */}
         <div className="mt-5 flex items-center justify-between gap-2">

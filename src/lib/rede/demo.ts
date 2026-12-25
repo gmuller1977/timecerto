@@ -310,6 +310,19 @@ export interface ContaAtleta {
   /** null = não informou (071: opcional) */
   nivel: SkillLevel | null;
   pisos: Piso[];
+  /** 087: ausente nas fichas de antes */
+  sexo?: Sexo | null;
+  /** 087: esportes de preferência, cada um com o nível (opcional) */
+  esportes?: EsportePreferido[];
+}
+
+export type Sexo = 'feminino' | 'masculino' | 'nao_informado';
+export const SEXO: Record<Sexo, string> = { feminino: 'Feminino', masculino: 'Masculino', nao_informado: 'Prefiro não informar' };
+
+export interface EsportePreferido {
+  esporte: SportId;
+  /** null = não informou; raquete de 2 a 4, vôlei de 1 a 5 */
+  nivel: SkillLevel | null;
 }
 
 export type SituacaoPedido =
