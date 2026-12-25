@@ -700,6 +700,31 @@ atletas são iguais", "só faz a ponte"): o formulário não tem "Lista" (sem
 lista de espera, sem vagas: o site mostra "Vagas abertas"); no site, com
 `soContato`, o preço é "por pessoa" e o aviso e a fase de espera somem.
 
+### Agenda do site (migração 091, 25/12/2026)
+
+Visão do Guilherme para o Grátis: "não precisa criar um grupo, somente uma
+agenda / grupo é para os assinantes". Qualquer conta publica um jogo avulso no
+site (`/publicar`, `PublicarJogoPage`) e acompanha em `/minha-agenda`
+(`MinhaAgendaPage`: inscritos, conversas, editar, finalizar, cancelar). Por
+baixo é um grupo marcado `groups.so_agenda` (sem teste, sempre Grátis),
+escondido de `meusGrupos` e de `findMyGroup`, mexido só por
+`rede_minha_agenda`, `rede_salvar_jogo_da_agenda` e
+`rede_fechar_jogo_da_agenda`. Quem administra grupo também publica ali, e o
+jogo nunca cai num grupo dele. Depois do jogo, quem não tem grupo vê o convite
+do Amador (30 dias), que leva a `/grupos/novo`: grupo novo, do zero ("o que
+ficou no grátis não precisa guardar").
+- **Topo do site**: "Meus grupos" só para quem administra um grupo ou está no
+  cadastro de um como atleta (`players.user_id`); sem grupo, "Agendar". O
+  resumo fica no aparelho (`lib/rede/resumoDaConta.ts`), atualizado por
+  `lerMinhaAgenda`. `/meus-grupos` (`MeusGruposDoSitePage`) separa "Que eu
+  administro" (abre no app) e "Em que eu jogo", com "Criar jogo" (no grupo,
+  `/amador?novo=1`, ou avulso).
+- **Meus jogos**: "Criar jogo sem grupo" (assinante) ou "Criar jogo"
+  (atleta), e "Jogos que publiquei".
+- **Conta sem grupo no app** (`/modo`): não vai mais sozinha ao cadastro do
+  grupo; mostra "Procurar jogos" e o convite. Vendas e planos usam
+  `/entrar?volta=/grupos/novo`.
+
 ### Jornada do administrador de vôlei (11/12/2026)
 
 Correções pedidas pelo Guilherme depois de uma jornada completa como
