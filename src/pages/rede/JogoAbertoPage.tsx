@@ -578,7 +578,13 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
 
         {outrosDoGrupo.length > 0 && (
           <section className="mt-6">
-            <p className="mb-2 font-semibold text-ink-50">Mais jogos deste grupo</p>
+            <p className="mb-2 font-semibold text-ink-50">
+              {souOrganizador === 'agenda'
+                ? 'Outros jogos que você criou'
+                : jogo.soContato
+                  ? `Mais jogos de ${jogo.grupo}`
+                  : 'Mais jogos deste grupo'}
+            </p>
             <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
               {outrosDoGrupo.map((j) => (
                 <CartaoJogoAberto key={j.id} jogo={j} />
