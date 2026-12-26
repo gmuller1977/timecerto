@@ -6,7 +6,8 @@ import { CampoData, CampoHorario } from '@/components/ui/Seletores';
 import { CampoLocal } from '@/components/jogo/CampoLocal';
 import { CamposDaRede, CidadeDoJogo, type SituacaoDoOnde } from '@/components/jogo/CamposDaRede';
 import { Pagina, TopoDaRede } from '@/components/rede/Rede';
-import { useRede, quandoCurto } from '@/lib/rede/demo';
+import { faltamConfirmar, useRede, quandoCurto } from '@/lib/rede/demo';
+import { useTodosOsJogos } from '@/lib/rede/jogos';
 import { SPORTS, esportesParaEscolher } from '@/lib/sports';
 import { centavosParaCampo, reaisParaCentavos } from '@/lib/financeiro';
 import { camposDaRedePorEsporte, cidadeDoLocal, dadosIniciais, type DadosDaRede } from '@/lib/redeDoJogo';
@@ -187,6 +188,9 @@ function ConviteDoAmador() {
  *  (Guilherme, 25/12/2026: "tem 2 páginas de jogos"; uma página só por jogo) */
 function CartaoDaAgenda({ jogo: j, contato }: { jogo: JogoDaAgenda; contato: ContatoDoSite }) {
   const { nome: local } = separarLocal(j.local);
+  // Quantos vão e quem falta confirmar, pela página pública do jogo (099)
+  const doSite = useTodosOsJogos().find((x) => x.id === j.id);
+  const confirmar = faltamConfirmar(j.inscritos, doSite);
   return (
     <li>
       <Link to={`/j/${j.id}`} className="flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 p-4 active:scale-[0.99]">
@@ -205,6 +209,16 @@ function CartaoDaAgenda({ jogo: j, contato }: { jogo: JogoDaAgenda; contato: Con
             <span className="flex items-center gap-1">
               <Users size={15} className="text-brand-400" /> {j.inscritos} {j.inscritos === 1 ? 'inscrito' : 'inscritos'}
             </span>
+            {doSite && (
+              <span>
+                {doSite.confirmados.length} {doSite.confirmados.length === 1 ? 'vai' : 'vão'} · {j.lotado ? 'lotado' : 'vagas abertas'}
+              </span>
+            )}
+            {confirmar > 0 && (
+              <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-200">
+                {confirmar} para confirmar
+              </span>
+            )}
             {contato === 'chat' && j.naoLidas > 0 && (
               <span className="flex items-center gap-1 font-semibold text-brand-300">
                 <MessageCircle size={15} /> {j.naoLidas} {j.naoLidas === 1 ? 'mensagem nova' : 'mensagens novas'}

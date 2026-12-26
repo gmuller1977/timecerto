@@ -4,16 +4,18 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
-import { Heart } from 'lucide-react';
+import { Heart, MessageCircle, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import type { JogoDaAgenda } from '@/lib/rede/agendaNuvem';
 import {
+  faltamConfirmar,
   JOGO_PASSADO,
   passou,
   quandoCurto,
   situacaoAtual,
   useRede,
 } from '@/lib/rede/demo';
-import { Pagina, SeloDoPedido, TopoDaRede } from '@/components/rede/Rede';
+import { Pagina, SeloDoPedido, TextoDeVagas, TopoDaRede } from '@/components/rede/Rede';
 
 /**
  * A conta do atleta (v2, demonstração): próximos jogos, histórico com a
@@ -26,6 +28,23 @@ export function MeusJogosPage() {
   useMeusPedidosDaNuvem();
   const [resumo, setResumo] = useState(lerResumoDaConta);
   useEffect(() => ouvirResumoDaConta(() => setResumo(lerResumoDaConta())), []);
+  // Os jogos que a conta organiza: inscritos e mensagens novas, para o cartão
+  // dizer o que precisa dela (Guilherme, 26/12/2026)
+  const [daAgenda, setDaAgenda] = useState<Record<string, JogoDaAgenda>>({});
+  const organizaAlgum = (resumo?.jogosDaAgenda?.length ?? 0) > 0;
+  useEffect(() => {
+    if (!isCloudAvailable || !organizaAlgum) return;
+    let vivo = true;
+    void import('@/lib/rede/agendaNuvem')
+      .then((m) => m.lerMinhaAgenda())
+      .then((r) => {
+        if (vivo && r.ok) setDaAgenda(Object.fromEntries(r.v.jogos.map((j) => [j.id, j])));
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [organizaAlgum]);
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
   // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
@@ -64,25 +83,50 @@ export function MeusJogosPage() {
           </div>
         ) : (
           <div className="space-y-2">
-            {proximos.map((j) => (
-              <Link key={j.id} to={`/j/${j.id}`} className="block rounded-2xl border border-ink-800 bg-ink-900 p-4">
-                <span className="block text-[13px] font-semibold text-brand-300">{quandoCurto(j.quando)}</span>
-                <span className="block font-bold text-ink-50">{j.titulo}</span>
-                <span className="block text-sm text-ink-400">{j.local}</span>
-                {organizo.has(j.id) ? (
-                  <span className="mt-2 inline-block rounded-md bg-brand-500/15 px-2 py-1 text-xs font-semibold text-brand-300">
-                    Você organiza
+            {proximos.map((j) => {
+              const meu = organizo.has(j.id);
+              const ag = daAgenda[j.id];
+              const confirmar = meu && ag ? faltamConfirmar(ag.inscritos, j) : 0;
+              const novas = meu ? (ag?.naoLidas ?? 0) : (pedidos[j.id]?.naoLidas ?? 0);
+              return (
+                <Link key={j.id} to={`/j/${j.id}`} className="block rounded-2xl border border-ink-800 bg-ink-900 p-4">
+                  <span className="block text-[13px] font-semibold text-brand-300">{quandoCurto(j.quando)}</span>
+                  <span className="block font-bold text-ink-50">{j.titulo}</span>
+                  <span className="block text-sm text-ink-400">{j.local}</span>
+                  {/* Vagas e quantos vão (no Grátis: organizador + confirmados) */}
+                  <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-200">
+                    <TextoDeVagas jogo={j} pedido={pedidos[j.id]} />
+                    <span className="flex items-center gap-1">
+                      <Users size={14} className="text-ink-400" /> {j.confirmados.length} {j.confirmados.length === 1 ? 'vai' : 'vão'}
+                    </span>
+                    {meu && ag && (
+                      <span>
+                        {ag.inscritos} {ag.inscritos === 1 ? 'inscrito' : 'inscritos'}
+                      </span>
+                    )}
                   </span>
-                ) : (
-                  <SeloDoPedido pedido={pedidos[j.id]} className="mt-2" />
-                )}
-                {(pedidos[j.id]?.naoLidas ?? 0) > 0 && (
-                  <span className="ml-2 mt-2 inline-block rounded-md bg-brand-500 px-2 py-1 text-xs font-semibold text-white">
-                    Nova mensagem
+                  <span className="mt-2 flex flex-wrap gap-2">
+                    {meu ? (
+                      <span className="inline-block rounded-md bg-brand-500/15 px-2 py-1 text-xs font-semibold text-brand-300">
+                        Você organiza
+                      </span>
+                    ) : (
+                      <SeloDoPedido pedido={pedidos[j.id]} />
+                    )}
+                    {confirmar > 0 && (
+                      <span className="inline-block rounded-md bg-amber-400/15 px-2 py-1 text-xs font-semibold text-amber-200">
+                        {confirmar} para confirmar
+                      </span>
+                    )}
+                    {novas > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-brand-500 px-2 py-1 text-xs font-semibold text-white">
+                        <MessageCircle size={13} /> {novas === 1 ? 'Nova mensagem' : `${novas} mensagens novas`}
+                      </span>
+                    )}
                   </span>
-                )}
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         )}
 

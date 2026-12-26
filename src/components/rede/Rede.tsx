@@ -333,7 +333,7 @@ const SELOS = {
   confirmada: ['Você está confirmado', 'bg-brand-500/15 text-brand-300'],
   fila: ['Você está na fila de espera', 'bg-ink-700 text-ink-200'],
   recusada: ['Pedido recusado', 'bg-red-500/15 text-red-300'],
-  inscrito: ['Inscrito · combine com o organizador', 'bg-brand-500/15 text-brand-300'],
+  inscrito: ['Inscrito · aguardando o organizador confirmar', 'bg-amber-400/15 text-amber-200'],
   desistiu: ['Você desistiu', 'bg-ink-700 text-ink-300'],
 } as const;
 
