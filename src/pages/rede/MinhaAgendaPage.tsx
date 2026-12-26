@@ -7,11 +7,9 @@ import {
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   CalendarPlus,
-  Check,
   ChevronRight,
   MapPin,
   MessageCircle,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -23,6 +21,7 @@ import {
   type SituacaoDoOnde,
 } from "@/components/jogo/CamposDaRede";
 import { Pagina, TopoDaRede } from "@/components/rede/Rede";
+import { ConviteDoAmador } from "@/components/rede/ConviteDoAmador";
 import { faltamConfirmar, useRede, quandoCurto } from "@/lib/rede/demo";
 import { useTodosOsJogos } from "@/lib/rede/jogos";
 import { SPORTS, esportesParaEscolher } from "@/lib/sports";
@@ -193,48 +192,6 @@ export function MinhaAgendaPage() {
   );
 }
 
-/** Depois do jogo: o convite para o Amador (Guilherme: "o adm entenda que se assinar, a gestão ficará mais fácil").
- *  Aceitar é criar um grupo do zero, com os 30 dias de teste ("o que ficou no grátis não precisa guardar") */
-function ConviteDoAmador() {
-  return (
-    <section className="mt-5 overflow-hidden rounded-2xl border border-brand-500/40 bg-gradient-to-br from-brand-500/25 via-brand-500/10 to-transparent p-4">
-      <p className="flex items-center gap-1.5 text-xs font-bold tracking-widest text-brand-300 uppercase">
-        <Sparkles size={14} /> Seu jogo aconteceu
-      </p>
-      <h2 className="mt-1 text-lg leading-snug font-extrabold text-ink-50">
-        Quer que o próximo dê menos trabalho?
-      </h2>
-      <p className="mt-1 text-sm text-ink-300">
-        Com um grupo no plano Amador, o app faz a gestão por você:
-      </p>
-      <ul className="mt-2 space-y-1.5 text-sm text-ink-100">
-        {[
-          "Lista de presença: cada um confirma sozinho, sem você anotar",
-          "Vagas, fila e lista de espera que andam sozinhas",
-          "Pix e cobrança de quem vai, com quem pagou e quem deve",
-          "Mensalistas e convidados, com aviso no celular",
-          "Sorteio dos times equilibrado e placar",
-        ].map((t) => (
-          <li key={t} className="flex gap-2">
-            <Check size={16} className="mt-0.5 shrink-0 text-brand-400" /> {t}
-          </li>
-        ))}
-      </ul>
-      <Link
-        to="/grupos/novo"
-        className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
-      >
-        Criar meu grupo e testar 30 dias grátis
-      </Link>
-      <p className="mt-2 text-center text-xs text-ink-400">
-        Sem cartão. Depois, R$ 19,90 por mês.{" "}
-        <Link to="/planos/amador" className="font-semibold text-brand-300">
-          Ver o plano
-        </Link>
-      </p>
-    </section>
-  );
-}
 
 /** Linha do próximo jogo: abre a página do jogo, onde estão inscritos, conversas e as ações
  *  (Guilherme, 25/12/2026: "tem 2 páginas de jogos"; uma página só por jogo) */
@@ -844,7 +801,7 @@ function FormDaAgenda({
     });
     setEnviando(false);
     if (!r.ok) return setErro(r.erro);
-    navigate("/minha-agenda", { replace: true });
+    navigate("/meus-jogos", { replace: true });
   }
 
   return (
@@ -1133,24 +1090,7 @@ export function MeusGruposDoSitePage() {
                 onToque={() => navigate("/jogos")}
               />
             )}
-            {a?.agenda && (
-              <Link
-                to="/minha-agenda"
-                className="mt-6 flex items-center gap-3 rounded-2xl border border-ink-800 bg-ink-900 px-4 py-3.5"
-              >
-                <CalendarPlus size={20} className="shrink-0 text-brand-300" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink-50">
-                    Meus jogos
-                  </span>
-                  <span className="block text-xs text-ink-400">
-                    Os jogos que você publicou no site
-                  </span>
-                </span>
-                <ChevronRight size={18} className="shrink-0 text-ink-500" />
-              </Link>
-            )}
-            {!grupos.length && !a?.agenda && (
+            {!grupos.length && (
               <p className="mt-6 rounded-2xl border border-dashed border-ink-700 p-5 text-center text-sm leading-relaxed text-ink-400">
                 Você ainda não faz parte de nenhum grupo. Quando o organizador
                 de um grupo colocar você no cadastro, ele aparece aqui.

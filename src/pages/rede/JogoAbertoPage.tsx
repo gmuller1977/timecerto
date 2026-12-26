@@ -184,9 +184,12 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
     rodape = (
       <>
         <p className="mb-2 text-center text-xs text-ink-300">Você organiza este jogo.</p>
-        <Button size="lg" className="w-full" onClick={() => navigate(souOrganizador === 'agenda' ? '/minha-agenda' : '/modo')}>
-          {souOrganizador === 'agenda' ? 'Meus jogos' : 'Abrir o grupo no app'}
-        </Button>
+        {/* No jogo do site as ações ficam no cartão "Seu jogo" desta página */}
+        {souOrganizador !== 'agenda' && (
+          <Button size="lg" className="w-full" onClick={() => navigate('/modo')}>
+            Abrir o grupo no app
+          </Button>
+        )}
       </>
     );
   } else if (jaFoi) {

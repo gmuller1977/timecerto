@@ -16,6 +16,7 @@ import {
   useRede,
 } from '@/lib/rede/demo';
 import { Pagina, SeloDoPedido, TextoDeVagas, TopoDaRede } from '@/components/rede/Rede';
+import { ConviteDoAmador } from '@/components/rede/ConviteDoAmador';
 
 /**
  * A conta do atleta (v2, demonstração): próximos jogos, histórico com a
@@ -31,6 +32,8 @@ export function MeusJogosPage() {
   // Os jogos que a conta organiza: inscritos e mensagens novas, para o cartão
   // dizer o que precisa dela (Guilherme, 26/12/2026)
   const [daAgenda, setDaAgenda] = useState<Record<string, JogoDaAgenda>>({});
+  // Depois do primeiro jogo da agenda, o convite do Amador (era em Meus jogos)
+  const [convite, setConvite] = useState(false);
   const organizaAlgum = (resumo?.jogosDaAgenda?.length ?? 0) > 0;
   useEffect(() => {
     if (!isCloudAvailable || !organizaAlgum) return;
@@ -38,7 +41,9 @@ export function MeusJogosPage() {
     void import('@/lib/rede/agendaNuvem')
       .then((m) => m.lerMinhaAgenda())
       .then((r) => {
-        if (vivo && r.ok) setDaAgenda(Object.fromEntries(r.v.jogos.map((j) => [j.id, j])));
+        if (!vivo || !r.ok) return;
+        setDaAgenda(Object.fromEntries(r.v.jogos.map((j) => [j.id, j])));
+        setConvite(Boolean(r.v.agenda?.jaJogou) && !r.v.temGrupo);
       })
       .catch(() => {});
     return () => {
@@ -79,6 +84,7 @@ export function MeusJogosPage() {
             inscreveu, e também os que ela organiza; o perfil, com jogos,
             vitórias e derrotas, foi para /perfil */}
         <h1 className="text-2xl font-extrabold text-ink-50">Agenda</h1>
+        {convite && <ConviteDoAmador />}
         {/* Próximos */}
         <h2 className="mt-4 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
         {proximos.length === 0 ? (

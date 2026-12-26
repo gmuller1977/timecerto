@@ -20,5 +20,5 @@ export default function GerenciarJogoDaAgenda({ jogoId }: { jogoId: string }) {
     void ler();
   }, [ler]);
   if (!jogo) return null;
-  return <AcoesDoJogoDaAgenda jogo={jogo} mudou={() => void ler()} saiu={() => navigate('/minha-agenda', { replace: true })} />;
+  return <AcoesDoJogoDaAgenda jogo={jogo} mudou={() => void ler()} saiu={() => navigate('/meus-jogos', { replace: true })} />;
 }

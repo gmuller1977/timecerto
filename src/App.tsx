@@ -106,9 +106,6 @@ const PerfilRedePage = rede("PerfilRedePage");
 const MeusGruposDoSitePage = lazy(() =>
   import("@/pages/rede/MinhaAgendaPage").then((m) => ({ default: m.MeusGruposDoSitePage })),
 );
-const MinhaAgendaPage = lazy(() =>
-  import("@/pages/rede/MinhaAgendaPage").then((m) => ({ default: m.MinhaAgendaPage })),
-);
 const PublicarJogoPage = lazy(() =>
   import("@/pages/rede/MinhaAgendaPage").then((m) => ({ default: m.PublicarJogoPage })),
 );
@@ -283,7 +280,8 @@ export default function App() {
             <Route path="/rede/organizador" element={<OrganizadorDemoPage />} />
             <Route path="/meus-jogos" element={<MeusJogosPage />} />
             <Route path="/perfil" element={<PerfilRedePage />} />
-            <Route path="/minha-agenda" element={<MinhaAgendaPage />} />
+            {/* Meus jogos saiu: está tudo na Agenda (Guilherme, 26/12/2026); os avisos antigos ainda apontam para cá */}
+            <Route path="/minha-agenda" element={<Navigate to="/meus-jogos" replace />} />
             <Route path="/meus-grupos" element={<MeusGruposDoSitePage />} />
             <Route path="/publicar" element={<PublicarJogoPage />} />
             <Route path="/publicar/:id" element={<PublicarJogoPage />} />

@@ -469,7 +469,7 @@ function BarraDaConta() {
     { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
     // Meus grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
     // sentido porque já está na agenda"; para o atleta, os grupos em que joga)
-    { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' || pathname === '/minha-agenda' },
+    { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' },
     { to: '/perfil', nome: 'Perfil', Icone: UserRound, ativo: perfil },
   ];
   return (
