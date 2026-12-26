@@ -1,6 +1,4 @@
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -57,14 +55,6 @@ import {
 } from "@/lib/rede/agendaNuvem";
 import type { ContatoDoSite } from "@/lib/rede/conversaNuvem";
 import type { SportId } from "@/types";
-
-// Avisos no celular (093): o mesmo cartão do app, ligado à agenda. Traz o
-// pedaço dos avisos só para quem abre a agenda
-const AvisosDoAdmin = lazy(() =>
-  import("@/components/cloud/Avisos").then((m) => ({
-    default: m.AvisosDoAdmin,
-  })),
-);
 
 /*
  * Agenda do site (migração 091), o plano Grátis sem grupo. Guilherme,
@@ -134,15 +124,6 @@ export function MinhaAgendaPage() {
         ) : (
           <>
             {a?.agenda?.jaJogou && !a.temGrupo && <ConviteDoAmador />}
-
-            {a?.agenda?.id && (
-              <Suspense fallback={null}>
-                <AvisosDoAdmin
-                  grupoId={a.agenda.id}
-                  explicacao="Você fica sabendo na hora quando alguém se inscreve no seu jogo ou manda mensagem na conversa."
-                />
-              </Suspense>
-            )}
 
             <h2 className="mt-7 mb-2 font-semibold text-ink-50">
               Próximos jogos

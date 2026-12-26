@@ -1,5 +1,5 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { LogOut, Pencil } from 'lucide-react';
 import { isCloudAvailable } from '@/lib/sessao';
 import type { Retrospecto } from '@/lib/rede/agendaNuvem';
@@ -9,6 +9,10 @@ import { SPORTS } from '@/lib/sports';
 import { JOGO_PASSADO, passou, situacaoAtual, useRede } from '@/lib/rede/demo';
 import { useTodosOsJogos } from '@/lib/rede/jogos';
 import { Pagina, TopoDaRede } from '@/components/rede/Rede';
+
+// Avisos no celular (093) da agenda do site: o mesmo cartão do app, que
+// traz o cliente do Supabase só para quem abre o perfil
+const AvisosDoAdmin = lazy(() => import('@/components/cloud/Avisos').then((m) => ({ default: m.AvisosDoAdmin })));
 
 /**
  * Perfil da conta no site (Guilherme, 26/12/2026: "jogos, vitórias e derrotas
@@ -27,6 +31,20 @@ export function PerfilRedePage() {
     void import('@/lib/rede/agendaNuvem')
       .then((m) => m.lerMeuRetrospecto())
       .then((r) => vivo && setRetro(r))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [email]);
+  // A agenda do site da conta: os avisos de inscrição e de mensagem são dela
+  // (Guilherme, 26/12/2026: "avisos no celular colocar no perfil")
+  const [agendaId, setAgendaId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isCloudAvailable || !email) return;
+    let vivo = true;
+    void import('@/lib/rede/agendaNuvem')
+      .then((m) => m.lerMinhaAgenda())
+      .then((r) => vivo && r.ok && setAgendaId(r.v.agenda?.id ?? null))
       .catch(() => {});
     return () => {
       vivo = false;
@@ -76,6 +94,15 @@ export function PerfilRedePage() {
             Vitórias e derrotas contam quando o organizador finaliza o jogo com o placar.
           </p>
         </section>
+
+        {agendaId && (
+          <Suspense fallback={null}>
+            <AvisosDoAdmin
+              grupoId={agendaId}
+              explicacao="Você fica sabendo na hora quando alguém se inscreve nos jogos que você criou ou manda mensagem na conversa."
+            />
+          </Suspense>
+        )}
 
         <Link
           to="/rede/entrar?editar=1&volta=/perfil"
