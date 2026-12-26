@@ -109,7 +109,7 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
                 { to: '/jogos?filtros=1', nome: 'Buscar' },
                 { to: '/meus-jogos', nome: 'Agenda' },
                 { to: '/publicar', nome: 'Criar jogo' },
-                { to: '/minha-agenda', nome: 'Meus jogos' },
+                { to: '/meus-grupos', nome: 'Grupos' },
               ].map((i) => (
                 <Link key={i.to} to={i.to} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-ink-200 hover:bg-ink-800">
                   {i.nome}
@@ -118,8 +118,8 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
             </nav>
           )}
           {conta && temGrupo && (
-            <Link to="/meus-grupos" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
-              Meus grupos
+            <Link to="/meus-grupos" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950 lg:hidden">
+              Grupos
             </Link>
           )}
           {conta ? (
@@ -433,7 +433,7 @@ export function Pagina({ children, rodape, rodapeSoNoCelular }: {
               <div className="mx-auto max-w-lg">{rodape}</div>
             </div>
           )}
-          {barra && <BarraDaConta tipo={barra} />}
+          {barra && <BarraDaConta />}
         </div>
       )}
     </div>
@@ -460,17 +460,16 @@ function useBarraDaConta(): null | 'gratis' | 'grupo' {
   return (resumo?.grupos ?? 0) > 0 ? 'grupo' : 'gratis';
 }
 
-function BarraDaConta({ tipo }: { tipo: 'gratis' | 'grupo' }) {
+function BarraDaConta() {
   const { pathname } = useLocation();
   const perfil = pathname === '/perfil' || pathname === '/rede/entrar';
   const itens = [
     { to: '/jogos?filtros=1', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/buscar' },
     { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
     { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
-    // Quem tem grupo (Guilherme, 26/12/2026, "Barra com Meus grupos"): o 4º leva aos grupos
-    tipo === 'grupo'
-      ? { to: '/meus-grupos', nome: 'Meus grupos', Icone: Users, ativo: pathname === '/meus-grupos' }
-      : { to: '/minha-agenda', nome: 'Meus jogos', Icone: Users, ativo: pathname === '/minha-agenda' || /^\/publicar\/./.test(pathname) },
+    // Meus grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
+    // sentido porque já está na agenda"; para o atleta, os grupos em que joga)
+    { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' || pathname === '/minha-agenda' },
     { to: '/perfil', nome: 'Perfil', Icone: UserRound, ativo: perfil },
   ];
   return (
