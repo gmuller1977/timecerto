@@ -18,6 +18,7 @@ import {
 import { Pagina, SeloDoPedido, TextoDeVagas, TopoDaRede } from '@/components/rede/Rede';
 import { SPORTS } from '@/lib/sports';
 import { ConviteDoAmador } from '@/components/rede/ConviteDoAmador';
+import { JogosDosMeusGrupos } from '@/components/rede/JogosDosMeusGrupos';
 
 /**
  * A conta do atleta (v2, demonstração): próximos jogos, histórico com a
@@ -35,6 +36,9 @@ export function MeusJogosPage() {
   const [daAgenda, setDaAgenda] = useState<Record<string, JogoDaAgenda>>({});
   // Depois do primeiro jogo da agenda, o convite do Amador (era em Meus jogos)
   const [convite, setConvite] = useState(false);
+  // Jogos dos grupos em que é mensalista (100): com eles, "Nenhum jogo" some
+  const [idsDosGrupos, setIdsDosGrupos] = useState<string[]>([]);
+  const dosGrupos = idsDosGrupos.length;
   const organizaAlgum = (resumo?.jogosDaAgenda?.length ?? 0) > 0;
   useEffect(() => {
     if (!isCloudAvailable || !organizaAlgum) return;
@@ -74,7 +78,7 @@ export function MeusJogosPage() {
     ...meus.filter((j) => !outrosDaAgenda.has(j.id)),
     ...TODOS_OS_JOGOS.filter((j) => organizo.has(j.id)),
   ]
-    .filter((j) => !passou(j))
+    .filter((j) => !passou(j) && !idsDosGrupos.includes(j.id))
     .sort((a, b) => a.quando.localeCompare(b.quando));
 
   // O jogo da agenda que já aconteceu e não foi finalizado fica aqui, só para
@@ -109,15 +113,22 @@ export function MeusJogosPage() {
             </div>
           </>
         )}
+        <JogosDosMeusGrupos onIds={setIdsDosGrupos} />
         {/* Próximos */}
-        <h2 className="mt-4 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
+        {(proximos.length > 0 || dosGrupos === 0) && (
+          <h2 className="mt-4 mb-2 font-semibold text-ink-50">
+            {dosGrupos > 0 ? 'Outros jogos' : 'Próximos jogos'}
+          </h2>
+        )}
         {proximos.length === 0 ? (
+          dosGrupos > 0 ? null : (
           <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center">
             <p className="text-sm text-ink-400">Nenhum jogo marcado.</p>
             <Button className="mt-3" onClick={() => navigate('/jogos')}>
               Procurar um jogo
             </Button>
           </div>
+          )
         ) : (
           <div className="space-y-2">
             {proximos.map((j) => {

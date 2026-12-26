@@ -182,3 +182,24 @@ export async function listaDoJogoNoSite(jogoId: string): Promise<GuestGroup | nu
   if (error) return null; // sem a 079: o botão não aparece
   return (data as GuestGroup | null) ?? null;
 }
+
+/** 100: os próximos jogos dos grupos em que a conta é mensalista (Agenda) */
+export interface JogoDoMeuGrupo {
+  id: string;
+  grupo: string;
+  titulo: string | null;
+  quando: string;
+  local: string;
+  esporte: string | null;
+  vagas: number | null;
+  vao: number;
+  noSite: boolean;
+  eu: Mensalista;
+}
+
+export async function jogosDosMeusGrupos(): Promise<JogoDoMeuGrupo[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc('rede_jogos_dos_meus_grupos');
+  if (error || !Array.isArray(data)) return []; // sem a 100: a seção não aparece
+  return data as JogoDoMeuGrupo[];
+}
