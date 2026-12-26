@@ -194,7 +194,11 @@ export interface JogoDoMeuGrupo {
   vagas: number | null;
   vao: number;
   noSite: boolean;
-  eu: Mensalista;
+  /** 101: o grupo e se a conta o administra (botão Editar); sem a 101, ausentes */
+  grupoId?: string;
+  admin?: boolean;
+  /** Nulo para o administrador que não é mensalista do grupo (sem Vou/Não vou) */
+  eu: Mensalista | null;
 }
 
 export async function jogosDosMeusGrupos(): Promise<JogoDoMeuGrupo[]> {

@@ -20,6 +20,8 @@ export function AbrirPedidoPage() {
   const grupo = params.get('g');
   // 090: aviso de mensagem nova abre a conversa
   const conversa = params.get('conversa');
+  // 101: o "Editar" da Agenda do site abre a edição do jogo
+  const etapa = params.get('etapa') === 'editar' ? 'editar' : 'lista';
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const [pronto, setPronto] = useState(false);
@@ -59,8 +61,8 @@ export function AbrirPedidoPage() {
   useEffect(() => {
     if (!jogo) return;
     navigate(`/jogo/${jogo.id}`, { replace: true });
-    navigate(conversa ? `/conversa/${conversa}` : `/jogo/${jogo.id}?etapa=lista`);
-  }, [jogo, navigate, conversa]);
+    navigate(conversa ? `/conversa/${conversa}` : `/jogo/${jogo.id}?etapa=${etapa}`);
+  }, [jogo, navigate, conversa, etapa]);
 
   if (jogo) return <Carregando />;
   if (desistiu || (hydrated && !evento)) return <Navigate to="/amador" replace />;

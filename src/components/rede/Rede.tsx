@@ -466,7 +466,7 @@ function BarraDaConta() {
   const itens = [
     { to: '/jogos/filtros', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/jogos/filtros' || pathname === '/buscar' },
     { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
-    { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
+    { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' || pathname.startsWith('/agenda/') },
     // Meus grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
     // sentido porque já está na agenda"; para o atleta, os grupos em que joga)
     { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' },

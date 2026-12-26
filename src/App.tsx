@@ -85,6 +85,7 @@ const rede = <K extends string>(nome: K) =>
   lazy(() => import("@/pages/rede").then((m) => ({ default: m[nome as keyof typeof m] })));
 const BuscaPage = rede("BuscaPage");
 const FiltrosRedePage = rede("FiltrosRedePage");
+const JogoDoMeuGrupoPage = rede("JogoDoMeuGrupoPage");
 const InicioRedePage = rede("InicioRedePage");
 const JogoAbertoPage = rede("JogoAbertoPage");
 const PedirVagaPage = rede("PedirVagaPage");
@@ -281,6 +282,7 @@ export default function App() {
             <Route path="/g/:code" element={<ContasDoGrupoPage />} />
             <Route path="/rede/organizador" element={<OrganizadorDemoPage />} />
             <Route path="/meus-jogos" element={<MeusJogosPage />} />
+            <Route path="/agenda/jogo/:id" element={<JogoDoMeuGrupoPage />} />
             <Route path="/perfil" element={<PerfilRedePage />} />
             {/* Meus jogos saiu: está tudo na Agenda (Guilherme, 26/12/2026); os avisos antigos ainda apontam para cá */}
             <Route path="/minha-agenda" element={<Navigate to="/meus-jogos" replace />} />

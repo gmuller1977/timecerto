@@ -9,3 +9,4 @@ export { PlanosPage } from './PlanosPage';
 export { InicioRedePage } from './InicioRedePage';
 export { ExigeFicha } from '@/components/rede/ExigeFicha';
 export { PerfilRedePage } from './PerfilRedePage';
+export { JogoDoMeuGrupoPage } from './JogoDoMeuGrupoPage';
