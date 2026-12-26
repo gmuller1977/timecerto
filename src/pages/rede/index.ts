@@ -1,4 +1,4 @@
-export { BuscaPage } from './BuscaPage';
+export { BuscaPage, FiltrosRedePage } from './BuscaPage';
 export { JogoAbertoPage } from './JogoAbertoPage';
 export { PedirVagaPage } from './PedirVagaPage';
 export { PagarVagaPage } from './PagarVagaPage';

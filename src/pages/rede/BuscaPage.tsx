@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { isCloudAvailable } from '@/lib/sessao';
 import { useJogosDaRede } from '@/lib/rede/jogos';
 import { Bell, List, LocateFixed, Map as MapaIcone, Search, SlidersHorizontal } from 'lucide-react';
@@ -24,7 +24,7 @@ import {
   type Piso,
   type Publico,
 } from '@/lib/rede/demo';
-import { CartaoJogoAberto, Chip, Folha, Pagina, TopoDaRede } from '@/components/rede/Rede';
+import { CartaoJogoAberto, Chip, Pagina, TopoDaRede } from '@/components/rede/Rede';
 
 /**
  * Página inicial da rede (v2, demonstração): quem chega pelo Google, pelas
@@ -66,17 +66,10 @@ function passa(j: JogoAberto, f: Filtros): boolean {
 
 const alterna = <T,>(lista: T[], v: T) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
 
-export function BuscaPage() {
-  const { filtros, setFiltros, pedidos, regras, conta } = useRede();
+/** Os jogos da busca e a conta dos filtros, iguais na busca e na página de filtros */
+function useBuscaDosJogos() {
+  const { pedidos, regras } = useRede();
   const { jogos: JOGOS, carregando } = useJogosDaRede();
-  const navigate = useNavigate();
-  const [texto, setTexto] = useState(filtros.cidade);
-  const [modo, setModo] = useState<'lista' | 'mapa'>('lista');
-  // "Buscar jogos" da tela da conta abre já nos filtros (Guilherme, 25/12/2026)
-  const [folha, setFolha] = useState(() => /[?&]filtros=1/.test(location.hash));
-  const [verLotados, setVerLotados] = useState(false);
-  const [aviso, setAviso] = useState(false);
-
   // Jogo fechado (só da turma) e jogo que já passou não aparecem na busca
   const abertos = JOGOS.filter(
     (j) => regrasDe(j, regras).aberto && new Date(j.quando).getTime() > Date.now() - 3600_000,
@@ -89,6 +82,18 @@ export function BuscaPage() {
     const lotados = todos.filter((j) => !comVaga.includes(j));
     return { comVaga, lotados };
   };
+  return { JOGOS, carregando, calcular };
+}
+
+export function BuscaPage() {
+  const { filtros, setFiltros, pedidos, regras, conta } = useRede();
+  const { JOGOS, carregando, calcular } = useBuscaDosJogos();
+  const navigate = useNavigate();
+  const [texto, setTexto] = useState(filtros.cidade);
+  const [modo, setModo] = useState<'lista' | 'mapa'>('lista');
+  const [verLotados, setVerLotados] = useState(false);
+  const [aviso, setAviso] = useState(false);
+
   const { comVaga, lotados } = useMemo(() => calcular(filtros), [filtros, pedidos, regras, JOGOS]); // eslint-disable-line react-hooks/exhaustive-deps
   const mostrarLotados = !filtros.soComVaga || verLotados;
   const lista = mostrarLotados ? [...comVaga, ...lotados] : comVaga;
@@ -116,6 +121,9 @@ export function BuscaPage() {
   const quantosFiltros =
     filtros.dias.length + filtros.periodos.length + filtros.pisos.length + filtros.publicos.length +
     filtros.niveis.length + filtros.formatos.length + (filtros.esportes?.length ?? 0) + (filtros.raioKm != null ? 1 : 0) + (filtros.valorMax != null ? 1 : 0);
+
+  // O "Buscar" de antes abria a folha por ?filtros=1: hoje os filtros são uma página
+  if (/[?&]filtros=1/.test(location.hash)) return <Navigate to="/jogos/filtros" replace />;
 
   return (
     <Pagina>
@@ -154,7 +162,7 @@ export function BuscaPage() {
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           <Chip
             ativo={quantosFiltros > 0}
-            onClick={() => setFolha(true)}
+            onClick={() => navigate('/jogos/filtros')}
             className="flex items-center gap-1.5"
           >
             <SlidersHorizontal size={15} /> Filtros{quantosFiltros > 0 && ` · ${quantosFiltros}`}
@@ -297,10 +305,6 @@ export function BuscaPage() {
         </Link>
       </main>
 
-      {folha && <FolhaDeFiltros aberta onFechar={() => setFolha(false)} contar={(f) => {
-        const r = calcular(f);
-        return f.soComVaga ? r.comVaga.length : r.comVaga.length + r.lotados.length;
-      }} />}
     </Pagina>
   );
 }
@@ -343,18 +347,22 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
 
 const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-function FolhaDeFiltros({ aberta, onFechar, contar }: { aberta: boolean; onFechar: () => void; contar: (f: Filtros) => number }) {
+/**
+ * Filtros da busca numa página, com a barra de baixo (Guilherme, 26/12/2026:
+ * "Aqui precisa ser uma página com o menu"; antes era uma folha sobre a lista).
+ * Começa dos filtros em uso; "Ver N jogos" grava e abre os resultados.
+ */
+export function FiltrosRedePage() {
   const { filtros, setFiltros } = useRede();
-  // Montada só quando abre: começa sempre dos filtros em uso
+  const { calcular } = useBuscaDosJogos();
+  const navigate = useNavigate();
   const [f, setF] = useState<Filtros>(filtros);
   const muda = (p: Partial<Filtros>) => setF((x) => ({ ...x, ...p }));
-  const n = contar(f);
+  const r = calcular(f);
+  const n = f.soComVaga ? r.comVaga.length : r.comVaga.length + r.lotados.length;
 
   return (
-    <Folha
-      aberta={aberta}
-      onFechar={onFechar}
-      titulo="Filtros"
+    <Pagina
       rodape={
         <div className="flex gap-2">
           <Button variant="ghost" onClick={() => setF({ ...FILTROS_PADRAO, cidade: f.cidade })}>
@@ -365,7 +373,7 @@ function FolhaDeFiltros({ aberta, onFechar, contar }: { aberta: boolean; onFecha
             className="flex-1"
             onClick={() => {
               setFiltros(f);
-              onFechar();
+              navigate('/jogos');
             }}
           >
             Ver {n} {n === 1 ? 'jogo' : 'jogos'}
@@ -373,12 +381,15 @@ function FolhaDeFiltros({ aberta, onFechar, contar }: { aberta: boolean; onFecha
         </div>
       }
     >
+      <TopoDaRede voltar="/jogos" />
+      <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-24">
+        <h1 className="mb-4 text-xl font-extrabold text-ink-50 md:pt-4 md:text-3xl">Buscar jogos</h1>
       <Grupo titulo="Onde">
         <input
           value={f.cidade}
           onChange={(e) => muda({ cidade: e.target.value })}
           placeholder="Estado, cidade ou bairro"
-          className="h-11 w-full rounded-xl border border-ink-700 bg-ink-950 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none"
+          className="h-11 w-full rounded-xl border border-ink-700 bg-ink-900 px-3 text-[15px] text-ink-50 placeholder:text-ink-500 focus:outline-none"
         />
         {[5, 10, 20, null].map((r) => (
           <Chip key={String(r)} ativo={f.raioKm === r} onClick={() => muda({ raioKm: r })}>
@@ -444,7 +455,7 @@ function FolhaDeFiltros({ aberta, onFechar, contar }: { aberta: boolean; onFecha
           </Chip>
         ))}
       </Grupo>
-      <label className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-950 px-4 py-3">
+      <label className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-ink-800 bg-ink-900 px-4 py-3">
         <span className="text-[15px] text-ink-100">Só jogos com vaga</span>
         <input
           type="checkbox"
@@ -453,6 +464,7 @@ function FolhaDeFiltros({ aberta, onFechar, contar }: { aberta: boolean; onFecha
           className="size-5 accent-[var(--color-brand-500)]"
         />
       </label>
-    </Folha>
+      </main>
+    </Pagina>
   );
 }

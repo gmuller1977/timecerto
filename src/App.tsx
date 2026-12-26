@@ -84,6 +84,7 @@ const ApresentacaoPage = lazy(() =>
 const rede = <K extends string>(nome: K) =>
   lazy(() => import("@/pages/rede").then((m) => ({ default: m[nome as keyof typeof m] })));
 const BuscaPage = rede("BuscaPage");
+const FiltrosRedePage = rede("FiltrosRedePage");
 const InicioRedePage = rede("InicioRedePage");
 const JogoAbertoPage = rede("JogoAbertoPage");
 const PedirVagaPage = rede("PedirVagaPage");
@@ -269,6 +270,7 @@ export default function App() {
             <Route path="/conheca" element={<ApresentacaoPage />} />
             <Route path="/buscar" element={<InicioRedePage />} />
             <Route path="/jogos" element={<ExigeFicha><BuscaPage /></ExigeFicha>} />
+            <Route path="/jogos/filtros" element={<ExigeFicha><FiltrosRedePage /></ExigeFicha>} />
             {/* A página do jogo é aberta (Guilherme, 25/12/2026: "Pode fazer tudo"): quem chega pelo link vê o jogo; a conta e a ficha são pedidas no "Quero jogar" */}
             <Route path="/j/:id" element={<JogoAbertoPage />} />
             <Route path="/j/:id/vaga" element={<ExigeFicha><PedirVagaPage /></ExigeFicha>} />

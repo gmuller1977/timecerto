@@ -106,7 +106,7 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           {conta && (
             <nav className="hidden items-center gap-1 lg:flex">
               {[
-                { to: '/jogos?filtros=1', nome: 'Buscar' },
+                { to: '/jogos/filtros', nome: 'Buscar' },
                 { to: '/publicar', nome: 'Criar jogo' },
                 { to: '/meus-jogos', nome: 'Agenda' },
                 { to: '/meus-grupos', nome: 'Grupos' },
@@ -464,7 +464,7 @@ function BarraDaConta() {
   const { pathname } = useLocation();
   const perfil = pathname === '/perfil' || pathname === '/rede/entrar';
   const itens = [
-    { to: '/jogos?filtros=1', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/buscar' },
+    { to: '/jogos/filtros', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/jogos/filtros' || pathname === '/buscar' },
     { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
     { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
     // Meus grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
