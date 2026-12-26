@@ -3,9 +3,8 @@ import { useMeusPedidosDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
-import { lerGruposGuardados } from '@/lib/grupoAtivo';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
-import { CalendarPlus, Heart } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
   JOGO_PASSADO,
@@ -25,10 +24,8 @@ export function MeusJogosPage() {
   const { conta, pedidos, seguindo } = useRede();
   const TODOS_OS_JOGOS = useTodosOsJogos();
   useMeusPedidosDaNuvem();
-  // Assinante (administra grupo) lê "Criar jogo sem grupo"; atleta, "Criar jogo"
   const [resumo, setResumo] = useState(lerResumoDaConta);
   useEffect(() => ouvirResumoDaConta(() => setResumo(lerResumoDaConta())), []);
-  const administra = resumo?.administra ?? lerGruposGuardados().length > 0;
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
   // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
@@ -112,23 +109,6 @@ export function MeusJogosPage() {
               })}
             </div>
           </>
-        )}
-
-        {isCloudAvailable && (
-          <div className="mt-6 grid grid-cols-2 gap-2">
-            <Link
-              to="/publicar"
-              className="flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-700 font-semibold text-ink-100 active:scale-[0.98]"
-            >
-              <CalendarPlus size={19} /> {administra ? 'Criar jogo sem grupo' : 'Criar jogo'}
-            </Link>
-            <Link
-              to="/minha-agenda"
-              className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100"
-            >
-              Meus jogos (criados)
-            </Link>
-          </div>
         )}
 
       </main>
