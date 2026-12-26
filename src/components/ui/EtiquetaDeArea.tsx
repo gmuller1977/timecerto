@@ -7,10 +7,16 @@ import { cn } from '@/lib/utils';
  * área do administrador, com a etiqueta cheia; o site é a área do atleta, com
  * a etiqueta de contorno.
  */
-export function EtiquetaDeArea({ area, className }: { area: 'admin' | 'atleta'; className?: string }) {
+export function EtiquetaDeArea({ area, className, grande }: { area: 'admin' | 'atleta'; className?: string; grande?: boolean }) {
   return area === 'admin' ? (
-    <span className={cn('inline-flex items-center gap-1 rounded-md bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-ink-950 uppercase', className)}>
-      <ShieldCheck size={11} strokeWidth={2.6} />
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-md bg-brand-500 font-bold tracking-wide text-ink-950 uppercase',
+        grande ? 'gap-1.5 rounded-xl px-3 py-2 text-xs' : 'px-1.5 py-0.5 text-[10px]',
+        className,
+      )}
+    >
+      <ShieldCheck size={grande ? 15 : 11} strokeWidth={2.6} />
       Administrador
     </span>
   ) : (
