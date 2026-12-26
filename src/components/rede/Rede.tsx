@@ -106,9 +106,9 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           {conta && (
             <nav className="hidden items-center gap-1 lg:flex">
               {[
+                { to: '/meus-grupos', nome: 'Grupos' },
                 { to: '/jogos/filtros', nome: 'Buscar' },
                 { to: '/meus-jogos', nome: 'Agenda' },
-                { to: '/meus-grupos', nome: 'Grupos' },
               ].map((i) => (
                 <Link key={i.to} to={i.to} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-ink-200 hover:bg-ink-800">
                   {i.nome}
@@ -463,12 +463,13 @@ function BarraDaConta() {
   const { pathname } = useLocation();
   const perfil = pathname === '/perfil' || pathname === '/rede/entrar';
   const itens = [
+    // Grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
+    // sentido porque já está na agenda"; para o atleta, os grupos em que joga),
+    // na frente (mesmo dia: "grupo vai para frente")
+    { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' },
     { to: '/jogos/filtros', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/jogos/filtros' || pathname === '/buscar' },
     // "Criar jogo" saiu da barra (Guilherme, 26/12/2026): virou "Novo jogo" na Agenda
     { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' || pathname === '/publicar' || pathname.startsWith('/agenda/') },
-    // Meus grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
-    // sentido porque já está na agenda"; para o atleta, os grupos em que joga)
-    { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' },
     { to: '/perfil', nome: 'Perfil', Icone: UserRound, ativo: perfil },
   ];
   return (
