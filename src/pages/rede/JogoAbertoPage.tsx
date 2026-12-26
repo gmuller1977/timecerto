@@ -493,7 +493,8 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
         {souOrganizador === 'agenda' && isCloudAvailable && (
           <Suspense fallback={null}>
             <InscritosDoJogo jogoId={jogo.id} />
-            {!jaFoi && <GerenciarJogoDaAgenda jogoId={jogo.id} />}
+            {/* Também depois do horário: é aqui que se finaliza com o placar */}
+            <GerenciarJogoDaAgenda jogoId={jogo.id} />
           </Suspense>
         )}
         {/* Quem vai. No Grátis (086) não há lista no app: só o nível da turma */}

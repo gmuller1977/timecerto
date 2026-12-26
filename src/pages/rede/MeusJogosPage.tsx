@@ -16,6 +16,7 @@ import {
   useRede,
 } from '@/lib/rede/demo';
 import { Pagina, SeloDoPedido, TextoDeVagas, TopoDaRede } from '@/components/rede/Rede';
+import { SPORTS } from '@/lib/sports';
 import { ConviteDoAmador } from '@/components/rede/ConviteDoAmador';
 
 /**
@@ -76,6 +77,12 @@ export function MeusJogosPage() {
     .filter((j) => !passou(j))
     .sort((a, b) => a.quando.localeCompare(b.quando));
 
+  // O jogo da agenda que já aconteceu e não foi finalizado fica aqui, só para
+  // quem organiza, até pôr times e placar ou cancelar (os finalizados saem)
+  const faltaFinalizar = Object.values(daAgenda)
+    .filter((j) => j.status === 'programado' && j.passou && !proximos.some((p) => p.id === j.id))
+    .sort((a, b) => a.quando.localeCompare(b.quando));
+
   return (
     <Pagina>
       <TopoDaRede voltar="/buscar" />
@@ -85,6 +92,23 @@ export function MeusJogosPage() {
             vitórias e derrotas, foi para /perfil */}
         <h1 className="text-2xl font-extrabold text-ink-50">Agenda</h1>
         {convite && <ConviteDoAmador />}
+        {faltaFinalizar.length > 0 && (
+          <>
+            <h2 className="mt-4 mb-2 font-semibold text-ink-50">Falta finalizar</h2>
+            <div className="space-y-2">
+              {faltaFinalizar.map((j) => (
+                <Link key={j.id} to={`/j/${j.id}`} className="block rounded-2xl border border-amber-400/40 bg-ink-900 p-4">
+                  <span className="block text-[13px] font-semibold text-brand-300">{quandoCurto(j.quando)}</span>
+                  <span className="block font-bold text-ink-50">{j.titulo || `${SPORTS[j.esporte]?.emoji ?? ''} ${SPORTS[j.esporte]?.name ?? 'Jogo'}`}</span>
+                  <span className="block text-sm text-ink-400">{j.local.split(' https://')[0]}</span>
+                  <span className="mt-2 inline-block rounded-md bg-amber-400/15 px-2 py-1 text-xs font-semibold text-amber-200">
+                    O jogo já aconteceu: ponha times e placar
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
         {/* Próximos */}
         <h2 className="mt-4 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
         {proximos.length === 0 ? (

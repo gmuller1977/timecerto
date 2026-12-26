@@ -292,12 +292,15 @@ export function AcoesDoJogoDaAgenda({
   return (
     <section className="mt-4 rounded-2xl border border-ink-800 bg-ink-900 p-4">
       <h2 className="font-semibold text-ink-50">Seu jogo</h2>
-      {j.lotado && (
+      {j.passou && (
+        <p className="mt-1 text-sm text-amber-200">O jogo já aconteceu. Finalize com os times e o placar para contar nos jogos, vitórias e derrotas de cada um.</p>
+      )}
+      {j.lotado && !j.passou && (
         <p className="mt-1 text-sm text-red-300">
           Lotado: o site não aceita inscrição nova. Quem já está continua.
         </p>
       )}
-      {!confirmar && j.lotado !== undefined && (
+      {!confirmar && j.lotado !== undefined && !j.passou && (
         <button
           onClick={lotar}
           disabled={lotando}
