@@ -84,13 +84,6 @@ export function MinhaAgendaPage() {
           <p className="mt-6 rounded-xl bg-red-500/10 px-3 py-3 text-sm text-red-300">{erro}</p>
         ) : (
           <>
-            <Link
-              to="/publicar"
-              className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
-            >
-              <CalendarPlus size={20} /> Publicar um jogo
-            </Link>
-
             {a?.agenda?.jaJogou && !a.temGrupo && <ConviteDoAmador />}
 
             {a?.agenda?.id && (
