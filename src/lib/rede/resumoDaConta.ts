@@ -15,6 +15,8 @@ export interface ResumoDaConta {
   administra?: boolean;
   /** Ids dos jogos que a conta publicou pela agenda: na página do jogo, ela é o organizador */
   jogosDaAgenda?: string[];
+  /** Só os ainda programados (sem finalizados e cancelados): a Agenda mostra estes */
+  programadosDaAgenda?: string[];
   /** Nomes dos grupos que administra (o site só sabe o nome do grupo do jogo) */
   gruposQueAdministro?: string[];
 }

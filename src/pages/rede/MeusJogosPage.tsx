@@ -56,9 +56,16 @@ export function MeusJogosPage() {
   });
   // Os jogos que a conta organiza (agenda do site) também são dela: entram
   // junto, marcados "Você organiza" (Guilherme: "aqui não aparece meus jogos")
-  const organizo = new Set(resumo?.jogosDaAgenda ?? []);
+  // Só os jogos ainda programados: o finalizado ou cancelado sai da Agenda,
+  // como em Meus jogos (Guilherme: "na agenda mostra 2 como sendo o organizador")
+  const organizo = new Set(
+    Object.keys(daAgenda).length
+      ? Object.values(daAgenda).filter((j) => j.status === 'programado').map((j) => j.id)
+      : (resumo?.programadosDaAgenda ?? resumo?.jogosDaAgenda ?? []),
+  );
+  const outrosDaAgenda = new Set(resumo?.jogosDaAgenda ?? []);
   const proximos = [
-    ...meus.filter((j) => !organizo.has(j.id)),
+    ...meus.filter((j) => !outrosDaAgenda.has(j.id)),
     ...TODOS_OS_JOGOS.filter((j) => organizo.has(j.id)),
   ]
     .filter((j) => !passou(j))

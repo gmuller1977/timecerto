@@ -122,6 +122,7 @@ export async function lerMinhaAgenda(): Promise<Resultado<MinhaAgenda>> {
     agenda: Boolean(v.agenda),
     administra: (v.grupos ?? []).some((g) => g.papel !== 'atleta') || v.temGrupo,
     jogosDaAgenda: v.jogos.map((j) => j.id),
+    programadosDaAgenda: v.jogos.filter((j) => j.status === 'programado').map((j) => j.id),
     gruposQueAdministro: (v.grupos ?? []).filter((g) => g.papel !== 'atleta').map((g) => g.nome),
   });
   return { ok: true, v };
