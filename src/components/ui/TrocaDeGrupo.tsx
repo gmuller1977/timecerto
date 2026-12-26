@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, Check, ChevronUp, ClipboardList, Plus, Shuffle, X } from 'lucide-react';
+import { Check, ClipboardList, Plus, Shuffle, X } from 'lucide-react';
 import { ativarGrupo } from '@/store/trocarGrupo';
 import { useGrupoAtivo, useGruposGuardados } from '@/store/useGrupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
@@ -24,28 +23,18 @@ const NOME_DO_TIPO: Record<AppMode, string> = { amador: 'Amador', profissional: 
  */
 export function FaixaDoGrupo({ className }: { className?: string }) {
   const ativo = useGrupoAtivo();
-  const [aberta, setAberta] = useState(false);
+  // Só o nome: a troca é pela aba Grupos (Guilherme, 26/12/2026)
   if (!ativo) return null;
   return (
-    <>
-      <button
-        onClick={() => setAberta(true)}
-        className={cn(
-          'mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left active:bg-ink-900 md:mx-3 md:h-auto md:min-h-11 md:py-2 md:w-auto md:max-w-none md:rounded-xl md:border md:border-ink-800 md:bg-ink-900 md:px-3 md:hover:border-ink-700',
-          className,
-        )}
-        aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
-      >
-        <ArrowLeftRight size={14} className="shrink-0 text-brand-400" />
-        {/* No menu lateral o nome quebra em até duas linhas: cortado, "Vôlei da Turma do ..." não diz qual grupo é */}
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-100 md:line-clamp-2 md:whitespace-normal md:leading-snug">{ativo.name ?? 'Grupo'}</span>
-        <span className="shrink-0 text-[11px] text-ink-500 md:hidden">trocar</span>
-        <ChevronUp size={14} className="shrink-0 text-ink-500" />
-      </button>
-      {/* No corpo da página: dentro da barra, o desfoque dela prenderia a folha
-          (backdrop-filter vira a referência de quem é "fixed" lá dentro) */}
-      {aberta && createPortal(<ListaDeGrupos onClose={() => setAberta(false)} />, document.body)}
-    </>
+    <div
+      className={cn(
+        'mx-auto flex h-9 w-full max-w-lg items-center gap-2 border-b border-ink-800/70 px-4 text-left md:mx-3 md:h-auto md:min-h-11 md:py-2 md:w-auto md:max-w-none md:rounded-xl md:border md:border-ink-800 md:bg-ink-900 md:px-3',
+        className,
+      )}
+    >
+      {/* No menu lateral o nome quebra em até duas linhas: cortado, "Vôlei da Turma do ..." não diz qual grupo é */}
+      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink-100 md:line-clamp-2 md:whitespace-normal md:leading-snug">{ativo.name ?? 'Grupo'}</span>
+    </div>
   );
 }
 
@@ -58,37 +47,25 @@ export function FaixaDoGrupo({ className }: { className?: string }) {
  */
 export function GrupoNoCabecalho() {
   const ativo = useGrupoAtivo();
-  const [aberta, setAberta] = useState(false);
-  // Profissional também (Guilherme, 11/12/2026): a troca fica em cima nos dois modos
+  // Profissional também (Guilherme, 11/12/2026). O "Trocar" saiu (Guilherme,
+  // 26/12/2026, escolha no cartão): a troca de grupo é pela aba Grupos
   if (!ativo) return null;
   return (
-    <>
-      {(
-        <button
-          onClick={() => setAberta(true)}
-          className="flex min-h-12 w-full basis-full items-center gap-3 rounded-2xl md:hidden border border-ink-700 bg-ink-900 px-3 py-2 text-left active:bg-ink-800"
-          aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
-        >
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-400">
-              Grupo
-              {/* Guilherme, 26/12/2026: "identificação para mostrar se estou no menu atleta ou administrador" */}
-              <EtiquetaDeArea area="admin" />
-            </span>
-            <span className="block truncate text-[15px] font-semibold text-ink-50">{ativo.name ?? 'Grupo'}</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-500/15 px-3 py-2 text-sm font-semibold text-brand-300">
-            <ArrowLeftRight size={16} />
-            Trocar
-          </span>
-        </button>
-      )}
-      {aberta && createPortal(<ListaDeGrupos onClose={() => setAberta(false)} />, document.body)}
-    </>
+    <div className="flex min-h-12 w-full basis-full items-center gap-3 rounded-2xl border border-ink-700 bg-ink-900 px-3 py-2 md:hidden">
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-400">
+          Grupo
+          {/* Guilherme, 26/12/2026: "identificação para mostrar se estou no menu atleta ou administrador" */}
+          <EtiquetaDeArea area="admin" />
+        </span>
+        <span className="block truncate text-[15px] font-semibold text-ink-50">{ativo.name ?? 'Grupo'}</span>
+      </span>
+    </div>
   );
 }
 
-function ListaDeGrupos({ onClose }: { onClose: () => void }) {
+/** A lista de grupos em folha; sem uso desde que o "Trocar" saiu (26/12/2026) */
+export function ListaDeGrupos({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const ativo = useGrupoAtivo();
   const grupos = useGruposGuardados();
