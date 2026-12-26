@@ -107,8 +107,8 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
             <nav className="hidden items-center gap-1 lg:flex">
               {[
                 { to: '/jogos?filtros=1', nome: 'Buscar' },
-                { to: '/meus-jogos', nome: 'Agenda' },
                 { to: '/publicar', nome: 'Criar jogo' },
+                { to: '/meus-jogos', nome: 'Agenda' },
                 { to: '/meus-grupos', nome: 'Grupos' },
               ].map((i) => (
                 <Link key={i.to} to={i.to} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-ink-200 hover:bg-ink-800">
@@ -465,8 +465,8 @@ function BarraDaConta() {
   const perfil = pathname === '/perfil' || pathname === '/rede/entrar';
   const itens = [
     { to: '/jogos?filtros=1', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/buscar' },
-    { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
     { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
+    { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
     // Meus grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
     // sentido porque já está na agenda"; para o atleta, os grupos em que joga)
     { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' },
