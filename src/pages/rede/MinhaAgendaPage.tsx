@@ -6,7 +6,7 @@ import {
 } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
-  CalendarPlus,
+  Plus,
   ChevronRight,
   MapPin,
   MessageCircle,
@@ -995,14 +995,12 @@ function FormDaAgenda({
  * "Meus grupos" do site (Guilherme, 25/12/2026: "se tiver grupo, aparece os
  * grupos que é atleta / e nesta pagina aparece criar jogo"). Lista os grupos
  * que a conta administra (abrem no app) e aqueles em que ela está no cadastro
- * como atleta. "Criar jogo" vai ao Novo jogo do grupo que ela administra; sem
- * grupo de administrador, à agenda grátis do site.
+ * como atleta. "Criar grupo" no alto leva ao cadastro do grupo (o jogo se cria
+ * pela Agenda).
  */
 export function MeusGruposDoSitePage() {
   const navigate = useNavigate();
   const { carregando, erro, semConta, a } = useAgenda();
-  const [escolhendo, setEscolhendo] = useState(false);
-  const [abrindo, setAbrindo] = useState(false);
   if (semConta)
     return <Navigate to="/rede/entrar?volta=/meus-grupos" replace />;
 
@@ -1010,31 +1008,28 @@ export function MeusGruposDoSitePage() {
   const administro = grupos.filter((g) => g.papel !== "atleta");
   const jogo = grupos.filter((g) => g.papel === "atleta");
 
-  async function abrirNoApp(g: GrupoDaConta, novoJogo: boolean) {
-    setAbrindo(true);
+  async function abrirNoApp(g: GrupoDaConta) {
     const { ativarGrupo } = await import("@/store/trocarGrupo");
     await ativarGrupo({ id: g.id, mode: g.modo, name: g.nome });
-    navigate(
-      g.modo === "profissional"
-        ? "/profissional/jogo"
-        : novoJogo
-          ? "/amador?novo=1"
-          : "/amador",
-    );
-  }
-
-  // Quem administra escolhe: no grupo (app) ou avulso, fora dos grupos
-  // (Guilherme, 25/12/2026); os outros vão direto ao jogo avulso
-  function criarJogo() {
-    if (administro.length) return setEscolhendo((v) => !v);
-    navigate("/publicar");
+    navigate(g.modo === "profissional" ? "/profissional/jogo" : "/amador");
   }
 
   return (
     <Pagina>
       <TopoDaRede voltar="/buscar" />
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-16 md:max-w-2xl md:px-6">
-        <h1 className="text-2xl font-extrabold text-ink-50">Grupos</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-extrabold text-ink-50">Grupos</h1>
+          {/* Guilherme, 26/12/2026: "na tela grupos, tem botão criar jogo, deve
+              ser criar grupo" (criar jogo fica na Agenda) */}
+          <Link
+            to="/grupos/novo"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-[15px] font-semibold text-ink-950 active:bg-brand-600"
+          >
+            <Plus size={18} strokeWidth={2.5} />
+            Criar grupo
+          </Link>
+        </div>
 
         {carregando ? (
           <p className="mt-6 text-sm text-ink-400">Carregando…</p>
@@ -1044,46 +1039,11 @@ export function MeusGruposDoSitePage() {
           </p>
         ) : (
           <>
-            {/* Criar jogo já está na barra; aqui só para quem administra escolher
-                entre o grupo e o jogo avulso */}
-            {administro.length > 0 && (
-              <button
-                disabled={abrindo}
-                onClick={criarJogo}
-                className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98] disabled:opacity-60"
-              >
-                <CalendarPlus size={20} /> Criar jogo
-              </button>
-            )}
-            {escolhendo && (
-              <div className="mt-2 flex flex-col gap-2 rounded-2xl border border-ink-800 bg-ink-900 p-3">
-                <p className="text-sm text-ink-300">Onde?</p>
-                {administro.map((g) => (
-                  <button
-                    key={g.id}
-                    disabled={abrindo}
-                    onClick={() => abrirNoApp(g, true)}
-                    className="flex h-11 items-center justify-between rounded-xl border border-ink-700 px-3 text-left text-[15px] font-semibold text-ink-50"
-                  >
-                    <span className="truncate">{g.nome}</span>
-                    <ChevronRight size={18} className="shrink-0 text-ink-500" />
-                  </button>
-                ))}
-                <Link
-                  to="/publicar"
-                  className="flex h-11 items-center justify-between rounded-xl border border-ink-700 px-3 text-[15px] font-semibold text-ink-50"
-                >
-                  <span className="truncate">Jogo avulso, fora dos grupos</span>
-                  <ChevronRight size={18} className="shrink-0 text-ink-500" />
-                </Link>
-              </div>
-            )}
-
             {administro.length > 0 && (
               <ListaDeGrupos
                 titulo="Que eu administro"
                 grupos={administro}
-                onToque={(g) => abrirNoApp(g, false)}
+                onToque={(g) => abrirNoApp(g)}
               />
             )}
             {jogo.length > 0 && (

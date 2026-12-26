@@ -1322,7 +1322,7 @@ para dentro do Menu; ele pediu de volta na barra).
 **Etiqueta de área** (Guilherme, 26/12/2026: "identificação para mostrar se
 estou no menu atleta ou administrador"; `EtiquetaDeArea`): no site, com
 conta, "ATLETA" (contorno) ao lado da logo; no app do grupo, "ADMINISTRADOR"
-(cheia, laranja) no cartão do grupo do celular e no menu lateral. O botão "Grupos" do cabeçalho do site saiu (Guilherme, 26/12/2026): Grupos fica só na barra de baixo (e nos atalhos do topo no computador).
+(cheia, laranja) no cartão do grupo do celular e no menu lateral. O botão "Grupos" do cabeçalho do site saiu (Guilherme, 26/12/2026): Grupos fica só na barra de baixo (e nos atalhos do topo no computador). A página Grupos (`/meus-grupos`) tem "+ Criar grupo" no alto (`/grupos/novo`), no lugar do "Criar jogo" (Guilherme, 26/12/2026); jogo se cria pela Agenda.
 
 ### Seletores de data e horário do app (11/12/2026)
 
