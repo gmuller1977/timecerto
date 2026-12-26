@@ -1001,6 +1001,25 @@ function FormDaAgenda({
 export function MeusGruposDoSitePage() {
   const navigate = useNavigate();
   const { carregando, erro, semConta, a } = useAgenda();
+  // "Criar grupo" só para quem tem plano (Guilherme, 26/12/2026): dono de
+  // grupo com teste, pago ou cortesia em dia. Sem plano, "Ver planos", que tem
+  // o "Testar 30 dias grátis" e leva ao cadastro do grupo. null = sem saber
+  const [temPlano, setTemPlano] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (semConta) return;
+    let vivo = true;
+    Promise.all([import("@/lib/cloud"), import("@/lib/plano")])
+      .then(([{ meusGrupos }, { situacaoDoPlano }]) =>
+        meusGrupos().then((lista) =>
+          lista.some((g) => g.papel === "dono" && g.plano && situacaoDoPlano(g.plano).tipo !== "gratis"),
+        ),
+      )
+      .then((sim) => vivo && setTemPlano(sim))
+      .catch(() => vivo && setTemPlano(false));
+    return () => {
+      vivo = false;
+    };
+  }, [semConta]);
   if (semConta)
     return <Navigate to="/rede/entrar?volta=/meus-grupos" replace />;
 
@@ -1022,13 +1041,15 @@ export function MeusGruposDoSitePage() {
           <h1 className="text-2xl font-extrabold text-ink-50">Grupos</h1>
           {/* Guilherme, 26/12/2026: "na tela grupos, tem botão criar jogo, deve
               ser criar grupo" (criar jogo fica na Agenda) */}
-          <Link
-            to="/grupos/novo"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-[15px] font-semibold text-ink-950 active:bg-brand-600"
-          >
-            <Plus size={18} strokeWidth={2.5} />
-            Criar grupo
-          </Link>
+          {temPlano !== null && (
+            <Link
+              to={temPlano ? "/grupos/novo" : "/planos"}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-[15px] font-semibold text-ink-950 active:bg-brand-600"
+            >
+              {temPlano && <Plus size={18} strokeWidth={2.5} />}
+              {temPlano ? "Criar grupo" : "Ver planos"}
+            </Link>
+          )}
         </div>
 
         {carregando ? (
