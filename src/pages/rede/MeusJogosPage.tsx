@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { lerGruposGuardados } from '@/lib/grupoAtivo';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
-import { CalendarPlus, Heart, Star } from 'lucide-react';
+import { CalendarPlus, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
   JOGO_PASSADO,
@@ -22,7 +22,7 @@ import { Pagina, SeloDoPedido, TopoDaRede } from '@/components/rede/Rede';
  */
 export function MeusJogosPage() {
   const navigate = useNavigate();
-  const { conta, pedidos, notasDadas, notasDoGrupo, seguindo } = useRede();
+  const { conta, pedidos, seguindo } = useRede();
   const TODOS_OS_JOGOS = useTodosOsJogos();
   useMeusPedidosDaNuvem();
   // Assinante (administra grupo) lê "Criar jogo sem grupo"; atleta, "Criar jogo"
@@ -47,7 +47,6 @@ export function MeusJogosPage() {
   ]
     .filter((j) => !passou(j))
     .sort((a, b) => a.quando.localeCompare(b.quando));
-  const feitos = meus.filter((j) => passou(j) && situacaoAtual(pedidos[j.id]) === 'confirmada');
 
   return (
     <Pagina>
@@ -89,47 +88,6 @@ export function MeusJogosPage() {
             ))}
           </div>
         )}
-
-        {/* Histórico e avaliação */}
-        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Jogos feitos</h2>
-        {feitos.length === 0 && <p className="text-sm text-ink-500">Os jogos que você fizer aparecem aqui.</p>}
-        <div className="space-y-2">
-          {feitos.map((j) => {
-            const minha = notasDadas[j.id];
-            const deles = notasDoGrupo.voce;
-            const ambos = minha && deles;
-            return (
-              <div key={j.id} className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
-                <Link to={`/j/${j.id}`} className="block">
-                  <span className="block text-[13px] text-ink-400">{quandoCurto(j.quando)}</span>
-                  <span className="block font-bold text-ink-50">{j.titulo}</span>
-                  {j.placar && <span className="block text-sm text-ink-300">{j.placar}</span>}
-                </Link>
-                {isCloudAvailable ? null : !minha ? (
-                  <Button className="mt-3 w-full" onClick={() => navigate(`/j/${j.id}/avaliar`)}>
-                    <Star size={16} /> Avaliar este jogo
-                  </Button>
-                ) : (
-                  <div className="mt-3 rounded-xl bg-ink-950/60 p-3 text-sm">
-                    <p className="text-ink-300">
-                      Você deu <Estrelas n={minha.nota} /> {minha.etiquetas.length > 0 && `· ${minha.etiquetas.join(', ')}`}
-                    </p>
-                    {ambos ? (
-                      <p className="mt-2 text-ink-300">
-                        O grupo te deu <Estrelas n={deles.nota} />{' '}
-                        {deles.etiquetas.length > 0 && `· ${deles.etiquetas.join(', ')}`}
-                      </p>
-                    ) : (
-                      <p className="mt-2 text-xs text-ink-500">
-                        A nota que o grupo te deu aparece quando os dois lados avaliarem, ou em 48 h.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
 
         {seguindo.length > 0 && (
           <>
@@ -175,14 +133,5 @@ export function MeusJogosPage() {
 
       </main>
     </Pagina>
-  );
-}
-function Estrelas({ n }: { n: number }) {
-  return (
-    <span className="inline-flex items-center gap-0.5 align-middle">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} size={13} className={i <= n ? 'fill-amber-400 text-amber-400' : 'text-ink-600'} />
-      ))}
-    </span>
   );
 }
