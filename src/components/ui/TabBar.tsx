@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import type { AppMode } from '@/types';
 import { FaixaDoGrupo } from '@/components/ui/TrocaDeGrupo';
+import { EtiquetaDeArea } from '@/components/ui/EtiquetaDeArea';
 import { CalendarDays, House, Menu, Users, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { MenuDoApp } from '@/components/ui/MenuDoApp';
@@ -166,6 +167,9 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
       <div className="hidden items-center gap-2 px-5 pt-6 pb-4 md:flex">
         <LogoIcon className="size-8" />
         <span className="text-lg font-bold tracking-tight text-ink-50">Time Fácil</span>
+      </div>
+      <div className="mx-5 mb-3 hidden md:block">
+        <EtiquetaDeArea area="admin" />
       </div>
       {/* O grupo, à mão em todas as abas (etapa 8) */}
       {/* No amador, o celular mostra o grupo no cabeçalho (GrupoNoCabecalho) */}

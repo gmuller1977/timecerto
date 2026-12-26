@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { EtiquetaDeArea } from '@/components/ui/EtiquetaDeArea';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CalendarCheck, Clock, Lock, MapPin, RotateCcw, Search, Star, UserRound, Users } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/Logo';
@@ -98,6 +99,8 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
               Time<span className="text-brand-400">Fácil</span>
             </span>
           </Link>
+          {/* Área do atleta (Guilherme, 26/12/2026); no app do grupo a etiqueta é "Administrador" */}
+          {conta && <EtiquetaDeArea area="atleta" className="ml-1.5" />}
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {/* Sem conta, só "Entrar"; sem grupo, nada além da bolinha: o

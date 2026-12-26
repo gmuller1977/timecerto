@@ -7,6 +7,7 @@ import { useGrupoAtivo, useGruposGuardados } from '@/store/useGrupoAtivo';
 import { hasSavedSession } from '@/lib/sessao';
 import type { AppMode } from '@/types';
 import { cn } from '@/lib/utils';
+import { EtiquetaDeArea } from '@/components/ui/EtiquetaDeArea';
 
 const INICIO: Record<AppMode, string> = { amador: '/amador', profissional: '/profissional/jogo' };
 const NOME_DO_TIPO: Record<AppMode, string> = { amador: 'Amador', profissional: 'Profissional' };
@@ -69,7 +70,11 @@ export function GrupoNoCabecalho() {
           aria-label={`Grupo: ${ativo.name ?? 'sem nome'}. Trocar de grupo`}
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium uppercase tracking-wide text-ink-400">Grupo</span>
+            <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-ink-400">
+              Grupo
+              {/* Guilherme, 26/12/2026: "identificação para mostrar se estou no menu atleta ou administrador" */}
+              <EtiquetaDeArea area="admin" />
+            </span>
             <span className="block truncate text-[15px] font-semibold text-ink-50">{ativo.name ?? 'Grupo'}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-500/15 px-3 py-2 text-sm font-semibold text-brand-300">

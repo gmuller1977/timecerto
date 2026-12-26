@@ -1319,6 +1319,10 @@ voltando para `/modo`.
 mudar para grupo"); abre `/meus-grupos` do site. A barra é Grupos, Agenda,
 Atletas, Financeiro e Menu (por alguns minutos Atletas e Financeiro foram
 para dentro do Menu; ele pediu de volta na barra).
+**Etiqueta de área** (Guilherme, 26/12/2026: "identificação para mostrar se
+estou no menu atleta ou administrador"; `EtiquetaDeArea`): no site, com
+conta, "ATLETA" (contorno) ao lado da logo; no app do grupo, "ADMINISTRADOR"
+(cheia, laranja) no cartão do grupo do celular e no menu lateral.
 
 ### Seletores de data e horário do app (11/12/2026)
 
