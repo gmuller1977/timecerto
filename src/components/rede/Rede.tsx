@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Clock, Lock, MapPin, RotateCcw, Star, Users } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, CalendarCheck, CalendarPlus, Clock, Lock, MapPin, RotateCcw, Search, Star, UserRound, Users } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/Logo';
 import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
@@ -406,14 +406,72 @@ export function Pagina({ children, rodape, rodapeSoNoCelular }: {
   /** No computador (lg) o rodapé vai para a coluna da página, não fica fixo */
   rodapeSoNoCelular?: boolean;
 }) {
+  const barra = useBarraDaConta();
   return (
     <div className="min-h-full w-full bg-ink-950">
       {children}
-      {rodape && (
-        <div className={cn('safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur', rodapeSoNoCelular && 'lg:hidden')}>
-          <div className="mx-auto max-w-lg">{rodape}</div>
+      {barra && <div aria-hidden className="h-20 lg:hidden" />}
+      {(rodape || barra) && (
+        <div className="fixed inset-x-0 bottom-0 z-30">
+          {rodape && (
+            <div className={cn('border-t border-ink-800 bg-ink-950/95 px-4 py-3 backdrop-blur', !barra && 'safe-bottom', rodapeSoNoCelular && 'lg:hidden')}>
+              <div className="mx-auto max-w-lg">{rodape}</div>
+            </div>
+          )}
+          {barra && <BarraDaConta />}
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Barra de baixo da conta gratuita no site (Guilherme, 26/12/2026: "para o
+ * gratuito, gostaria que tivesse os botões no rodapé"), na ordem que ele deu
+ * para Meus jogos: Buscar, Inscritos, Criar jogo, Jogos criados, Perfil. Só no
+ * celular, só com conta e sem grupo (o assinante segue com o app), e fora das
+ * telas de um passo só (pedir vaga, pagar, avaliar, ficha nova, excluir conta).
+ */
+function useBarraDaConta(): boolean {
+  const conta = useRede((s) => s.conta);
+  const { pathname, search } = useLocation();
+  const [resumo, setResumo] = useState(() => (hasSavedSession() ? lerResumoDaConta() : null));
+  useEffect(() => ouvirResumoDaConta(() => setResumo(hasSavedSession() ? lerResumoDaConta() : null)), []);
+  if (!conta || (resumo?.grupos ?? 0) > 0) return false;
+  if (/^\/j\/[^/]+\/./.test(pathname)) return false;
+  if (pathname === '/rede/excluir-conta') return false;
+  if (pathname === '/rede/entrar' && !new URLSearchParams(search).has('editar')) return false;
+  return true;
+}
+
+function BarraDaConta() {
+  const { pathname, search } = useLocation();
+  const perfil = pathname === '/rede/entrar';
+  const itens = [
+    { to: '/jogos?filtros=1', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/buscar' },
+    { to: '/meus-jogos', nome: 'Inscritos', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
+    { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
+    { to: '/minha-agenda', nome: 'Criados', Icone: Users, ativo: pathname === '/minha-agenda' || /^\/publicar\/./.test(pathname) },
+    { to: `/rede/entrar?editar=1&volta=${encodeURIComponent(pathname + search)}`, nome: 'Perfil', Icone: UserRound, ativo: perfil },
+  ];
+  return (
+    <nav className="safe-bottom border-t border-ink-800 bg-ink-950/95 backdrop-blur lg:hidden">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {itens.map(({ to, nome, Icone, ativo }) => (
+          <li key={nome}>
+            <Link
+              to={to}
+              className={cn(
+                'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold',
+                ativo ? 'text-brand-300' : 'text-ink-400',
+              )}
+            >
+              <Icone size={22} strokeWidth={ativo ? 2.4 : 2} />
+              {nome}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
