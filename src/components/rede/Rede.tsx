@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CalendarCheck, CalendarPlus, Clock, Lock, MapPin, RotateCcw, Search, Star, UserRound, Users } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Clock, Lock, MapPin, RotateCcw, Search, Star, UserRound, Users } from 'lucide-react';
 import { LogoIcon } from '@/components/ui/Logo';
 import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
@@ -107,7 +107,6 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
             <nav className="hidden items-center gap-1 lg:flex">
               {[
                 { to: '/jogos/filtros', nome: 'Buscar' },
-                { to: '/publicar', nome: 'Criar jogo' },
                 { to: '/meus-jogos', nome: 'Agenda' },
                 { to: '/meus-grupos', nome: 'Grupos' },
               ].map((i) => (
@@ -465,8 +464,8 @@ function BarraDaConta() {
   const perfil = pathname === '/perfil' || pathname === '/rede/entrar';
   const itens = [
     { to: '/jogos/filtros', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/jogos/filtros' || pathname === '/buscar' },
-    { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
-    { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' || pathname.startsWith('/agenda/') },
+    // "Criar jogo" saiu da barra (Guilherme, 26/12/2026): virou "Novo jogo" na Agenda
+    { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' || pathname === '/publicar' || pathname.startsWith('/agenda/') },
     // Meus grupos para todos (Guilherme, 26/12/2026: "Meus jogos não faz muito
     // sentido porque já está na agenda"; para o atleta, os grupos em que joga)
     { to: '/meus-grupos', nome: 'Grupos', Icone: Users, ativo: pathname === '/meus-grupos' },
@@ -474,7 +473,7 @@ function BarraDaConta() {
   ];
   return (
     <nav className="safe-bottom border-t border-ink-800 bg-ink-950/95 backdrop-blur lg:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg grid-cols-4">
         {itens.map(({ to, nome, Icone, ativo }) => (
           <li key={nome}>
             <Link

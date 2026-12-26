@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
-import { Heart, MessageCircle, Users } from 'lucide-react';
+import { Heart, MessageCircle, Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { JogoDaAgenda } from '@/lib/rede/agendaNuvem';
 import {
@@ -94,7 +94,17 @@ export function MeusJogosPage() {
         {/* Agenda (Guilherme, 26/12/2026): os jogos em que a pessoa se
             inscreveu, e também os que ela organiza; o perfil, com jogos,
             vitórias e derrotas, foi para /perfil */}
-        <h1 className="text-2xl font-extrabold text-ink-50">Agenda</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-extrabold text-ink-50">Agenda</h1>
+          {/* Guilherme, 26/12/2026: "na agenda colocar botão novo jogo" */}
+          <Link
+            to="/publicar"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-[15px] font-semibold text-ink-950 active:bg-brand-600"
+          >
+            <Plus size={18} strokeWidth={2.5} />
+            Novo jogo
+          </Link>
+        </div>
         {convite && <ConviteDoAmador />}
         {faltaFinalizar.length > 0 && (
           <>
