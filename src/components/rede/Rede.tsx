@@ -102,6 +102,21 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
         <div className="flex shrink-0 items-center gap-3">
           {/* Sem conta, só "Entrar"; sem grupo, nada além da bolinha: o
               "Criar jogo" fica em Meus jogos (Guilherme, 25/12/2026) */}
+          {/* No computador não há a barra de baixo: os mesmos atalhos no topo */}
+          {conta && (
+            <nav className="hidden items-center gap-1 lg:flex">
+              {[
+                { to: '/jogos?filtros=1', nome: 'Buscar' },
+                { to: '/meus-jogos', nome: 'Agenda' },
+                { to: '/publicar', nome: 'Criar jogo' },
+                { to: '/minha-agenda', nome: 'Meus jogos' },
+              ].map((i) => (
+                <Link key={i.to} to={i.to} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-ink-200 hover:bg-ink-800">
+                  {i.nome}
+                </Link>
+              ))}
+            </nav>
+          )}
           {conta && temGrupo && (
             <Link to="/meus-grupos" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950">
               Meus grupos

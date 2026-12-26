@@ -77,16 +77,6 @@ export function PerfilRedePage() {
           </p>
         </section>
 
-        {/* No computador não há a barra de baixo: os atalhos ficam aqui */}
-        <div className="mt-4 hidden grid-cols-2 gap-2 lg:grid">
-          <Link to="/meus-jogos" className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100">
-            Agenda
-          </Link>
-          <Link to="/minha-agenda" className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100">
-            Meus jogos
-          </Link>
-        </div>
-
         <Link
           to="/rede/entrar?editar=1&volta=/perfil"
           className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-ink-700 font-semibold text-ink-100"
