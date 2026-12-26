@@ -185,7 +185,7 @@ function Conteudo({ jogo }: { jogo: JogoAberto }) {
       <>
         <p className="mb-2 text-center text-xs text-ink-300">Você organiza este jogo.</p>
         <Button size="lg" className="w-full" onClick={() => navigate(souOrganizador === 'agenda' ? '/minha-agenda' : '/modo')}>
-          {souOrganizador === 'agenda' ? 'Jogos que criei' : 'Abrir o grupo no app'}
+          {souOrganizador === 'agenda' ? 'Meus jogos' : 'Abrir o grupo no app'}
         </Button>
       </>
     );

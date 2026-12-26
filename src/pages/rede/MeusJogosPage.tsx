@@ -3,14 +3,10 @@ import { useMeusPedidosDaNuvem } from '@/lib/rede/usePedidoDaNuvem';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
-import type { Retrospecto } from '@/lib/rede/agendaNuvem';
 import { lerGruposGuardados } from '@/lib/grupoAtivo';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
-import { CalendarPlus, Heart, LogOut, Search, Star } from 'lucide-react';
+import { CalendarPlus, Heart, Search, Star } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { initials } from '@/lib/utils';
-import { NIVEIS } from '@/lib/nivel';
-import { SPORTS } from '@/lib/sports';
 import {
   FILTROS_PADRAO,
   JOGO_PASSADO,
@@ -27,27 +23,13 @@ import { Pagina, SeloDoPedido, TopoDaRede } from '@/components/rede/Rede';
  */
 export function MeusJogosPage() {
   const navigate = useNavigate();
-  const { conta, pedidos, notasDadas, notasDoGrupo, seguindo, sair } = useRede();
+  const { conta, pedidos, notasDadas, notasDoGrupo, seguindo } = useRede();
   const TODOS_OS_JOGOS = useTodosOsJogos();
   useMeusPedidosDaNuvem();
   // Assinante (administra grupo) lê "Criar jogo sem grupo"; atleta, "Criar jogo"
   const [resumo, setResumo] = useState(lerResumoDaConta);
   useEffect(() => ouvirResumoDaConta(() => setResumo(lerResumoDaConta())), []);
   const administra = resumo?.administra ?? lerGruposGuardados().length > 0;
-  // 095: jogos, vitórias e derrotas pelo placar dado ao finalizar o jogo
-  const [retro, setRetro] = useState<Retrospecto | null>(null);
-  const email = conta?.email;
-  useEffect(() => {
-    if (!isCloudAvailable || !email) return;
-    let vivo = true;
-    void import('@/lib/rede/agendaNuvem')
-      .then((m) => m.lerMeuRetrospecto())
-      .then((r) => vivo && setRetro(r))
-      .catch(() => {});
-    return () => {
-      vivo = false;
-    };
-  }, [email]);
   if (!conta) return <Navigate to="/rede/entrar?volta=/meus-jogos" replace />;
 
   // Com conta de verdade, o sábado de exemplo nunca aparece (aparelho que
@@ -72,35 +54,10 @@ export function MeusJogosPage() {
     <Pagina>
       <TopoDaRede voltar="/buscar" />
       <main className="mx-auto w-full max-w-lg md:max-w-2xl md:px-6 px-4 pt-6 pb-16">
-        {/* Painel do perfil no alto (Guilherme, 25/12/2026) */}
-        <section className="rounded-2xl border border-ink-800 bg-ink-900 p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-500 text-lg font-bold text-ink-950">
-              {initials(conta.apelido || conta.nome)}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-lg font-bold text-ink-50">{conta.apelido || conta.nome}</p>
-              <p className="text-sm text-ink-400">
-                {/* 087: os esportes do perfil, cada um com o nível */}
-                {conta.esportes?.length
-                  ? conta.esportes.map((e) => (
-                      <span key={e.esporte} className="block">
-                        {`${SPORTS[e.esporte].emoji} ${SPORTS[e.esporte].name}${e.nivel ? ` · ${NIVEIS[e.nivel].nome}` : ''}`}
-                      </span>
-                    ))
-                  : [conta.posicao, conta.nivel ? NIVEIS[conta.nivel].nome : ''].filter(Boolean).join(' · ') || 'Sem posição e nível (opcionais)'}
-              </p>
-            </div>
-          </div>
-          {/* Sem avaliação na conta (Guilherme, 25/12/2026): jogos, vitórias e
-              derrotas. Vitória e derrota chegam com o placar ao finalizar */}
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <Numero valor={String(retro ? Math.max(retro.jogos, feitos.length) : feitos.length)} rotulo="jogos" />
-            <Numero valor={retro ? String(retro.vitorias) : '—'} rotulo="vitórias" />
-            <Numero valor={retro ? String(retro.derrotas) : '—'} rotulo="derrotas" />
-          </div>
-        </section>
-
+        {/* Agenda (Guilherme, 26/12/2026): os jogos em que a pessoa se
+            inscreveu, e também os que ela organiza; o perfil, com jogos,
+            vitórias e derrotas, foi para /perfil */}
+        <h1 className="text-2xl font-extrabold text-ink-50">Agenda</h1>
         {/* Tela central da conta (Guilherme, 25/12/2026): buscar, jogos
             inscritos, criar jogo, jogos criados, editar perfil e sair */}
         <button
@@ -114,7 +71,7 @@ export function MeusJogosPage() {
           <Search size={19} /> Buscar jogos
         </button>
         {/* Próximos */}
-        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Meus próximos jogos</h2>
+        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
         {proximos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center">
             <p className="text-sm text-ink-400">Nenhum jogo marcado.</p>
@@ -224,61 +181,15 @@ export function MeusJogosPage() {
               to="/minha-agenda"
               className="flex h-12 items-center justify-center rounded-xl border border-ink-700 font-semibold text-ink-100"
             >
-              Jogos que criei
+              Meus jogos (criados)
             </Link>
           </div>
         )}
 
-        <Link to="/planos" className="mt-4 block rounded-2xl border border-brand-500/40 bg-brand-500/10 p-4">
-          <span className="block font-semibold text-ink-50">Quer organizar o seu jogo?</span>
-          <span className="mt-0.5 block text-sm text-ink-300">
-            Com a mesma conta você cria um grupo e testa 30 dias grátis.
-          </span>
-        </Link>
-
-
-        {/* 091: jogo avulso, fora dos grupos, para todo mundo (Guilherme,
-            25/12/2026: "criar jogos fora dos grupos para quem é administrador
-            e para quem é atleta"). Os publicados ficam em Minha agenda */}
-        <Link
-          to="/rede/entrar?editar=1&volta=/meus-jogos"
-          className="mt-8 flex h-12 w-full items-center justify-center rounded-xl border border-ink-700 text-sm font-semibold text-ink-100"
-        >
-          Editar meu perfil
-        </Link>
-
-        <button
-          onClick={async () => {
-            // Conta única: sair aqui sai também do app do organizador. O
-            // cliente do Supabase vem sob demanda, fora do pacote da rede.
-            // Primeiro a sessão, depois a ficha: tirar a ficha antes levava à
-            // tela de entrar, que achava a sessão ainda viva e entrava de novo
-            // (o "Sair" pedia dois toques)
-            if (isCloudAvailable) {
-              const { useAuth } = await import('@/store/useAuth');
-              await useAuth.getState().signOut();
-            }
-            sair();
-            navigate('/buscar', { replace: true });
-          }}
-          className="mt-6 flex w-full items-center justify-center gap-2 py-3 text-sm text-ink-400"
-        >
-          <LogOut size={16} /> Sair da conta
-        </button>
       </main>
     </Pagina>
   );
 }
-
-function Numero({ valor, rotulo }: { valor: string; rotulo: string }) {
-  return (
-    <div className="rounded-xl bg-ink-950/60 py-2.5">
-      <p className="text-xl font-extrabold text-ink-50">{valor}</p>
-      <p className="text-[11px] text-ink-400">{rotulo}</p>
-    </div>
-  );
-}
-
 function Estrelas({ n }: { n: number }) {
   return (
     <span className="inline-flex items-center gap-0.5 align-middle">

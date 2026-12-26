@@ -146,7 +146,7 @@ export function PedirVagaPage() {
                 {isCloudAvailable ? (
                   <li>
                     Se abrir vaga, o primeiro da espera é chamado e tem {prazoTexto(r.prazoPagamentoMin)} para pagar o Pix e
-                    mandar o comprovante. Sem pagar no prazo, a vez passa para o próximo. Acompanhe aqui ou em Meus jogos.
+                    mandar o comprovante. Sem pagar no prazo, a vez passa para o próximo. Acompanhe aqui ou na Agenda.
                   </li>
                 ) : (
                   <li>Se abrir vaga, você recebe o aviso e tem {prazoTexto(r.prazoPagamentoMin)} para pagar.</li>

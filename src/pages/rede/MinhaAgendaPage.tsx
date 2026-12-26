@@ -71,7 +71,7 @@ export function MinhaAgendaPage() {
     <Pagina>
       <TopoDaRede voltar="/meus-jogos" />
       <main className="mx-auto w-full max-w-lg px-4 pt-6 pb-16 md:max-w-2xl md:px-6">
-        <h1 className="text-2xl font-extrabold text-ink-50">Minha agenda</h1>
+        <h1 className="text-2xl font-extrabold text-ink-50">Meus jogos</h1>
         <p className="mt-1 text-sm leading-relaxed text-ink-300">
           Publique o seu jogo e quem procura jogo perto de você se inscreve pelo site. Você combina a vaga e o pagamento
           direto com cada um. É grátis.
@@ -882,7 +882,7 @@ export function MeusGruposDoSitePage() {
               >
                 <CalendarPlus size={20} className="shrink-0 text-brand-300" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink-50">Minha agenda</span>
+                  <span className="block font-semibold text-ink-50">Meus jogos</span>
                   <span className="block text-xs text-ink-400">Os jogos que você publicou no site</span>
                 </span>
                 <ChevronRight size={18} className="shrink-0 text-ink-500" />

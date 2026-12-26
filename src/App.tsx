@@ -100,6 +100,7 @@ const ExcluirContaPage = lazy(() =>
   import("@/pages/rede/ExcluirContaPage").then((m) => ({ default: m.ExcluirContaPage })),
 );
 const MeusJogosPage = rede("MeusJogosPage");
+const PerfilRedePage = rede("PerfilRedePage");
 // Conversa pelo site (090): atleta e administrador, traz o cliente do Supabase
 // 091: a agenda do site (Grátis sem grupo); traz o Supabase, então fica à parte
 const MeusGruposDoSitePage = lazy(() =>
@@ -281,6 +282,7 @@ export default function App() {
             <Route path="/g/:code" element={<ContasDoGrupoPage />} />
             <Route path="/rede/organizador" element={<OrganizadorDemoPage />} />
             <Route path="/meus-jogos" element={<MeusJogosPage />} />
+            <Route path="/perfil" element={<PerfilRedePage />} />
             <Route path="/minha-agenda" element={<MinhaAgendaPage />} />
             <Route path="/meus-grupos" element={<MeusGruposDoSitePage />} />
             <Route path="/publicar" element={<PublicarJogoPage />} />

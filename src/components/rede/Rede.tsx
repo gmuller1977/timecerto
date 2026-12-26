@@ -109,9 +109,9 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
           )}
           {conta ? (
             <Link
-              to="/meus-jogos"
+              to="/perfil"
               className="flex size-8 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-ink-950"
-              aria-label="Meus jogos"
+              aria-label="Perfil"
             >
               {initials(conta.apelido || conta.nome)}
             </Link>
@@ -428,7 +428,8 @@ export function Pagina({ children, rodape, rodapeSoNoCelular }: {
 /**
  * Barra de baixo da conta gratuita no site (Guilherme, 26/12/2026: "para o
  * gratuito, gostaria que tivesse os botões no rodapé"), na ordem que ele deu
- * para Meus jogos: Buscar, Inscritos, Criar jogo, Jogos criados, Perfil. Só no
+ * depois (26/12): Buscar, Agenda (inscritos e os que organiza), Criar jogo,
+ * Meus jogos (os criados) e Perfil (com jogos, vitórias e derrotas). Só no
  * celular, só com conta (com grupo, o 4º botão é Meus grupos), e fora das
  * telas de um passo só (pedir vaga, pagar, avaliar, ficha nova, excluir conta).
  */
@@ -445,17 +446,17 @@ function useBarraDaConta(): null | 'gratis' | 'grupo' {
 }
 
 function BarraDaConta({ tipo }: { tipo: 'gratis' | 'grupo' }) {
-  const { pathname, search } = useLocation();
-  const perfil = pathname === '/rede/entrar';
+  const { pathname } = useLocation();
+  const perfil = pathname === '/perfil' || pathname === '/rede/entrar';
   const itens = [
     { to: '/jogos?filtros=1', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/buscar' },
-    { to: '/meus-jogos', nome: 'Inscritos', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
+    { to: '/meus-jogos', nome: 'Agenda', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
     { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
     // Quem tem grupo (Guilherme, 26/12/2026, "Barra com Meus grupos"): o 4º leva aos grupos
     tipo === 'grupo'
       ? { to: '/meus-grupos', nome: 'Meus grupos', Icone: Users, ativo: pathname === '/meus-grupos' }
-      : { to: '/minha-agenda', nome: 'Criados', Icone: Users, ativo: pathname === '/minha-agenda' || /^\/publicar\/./.test(pathname) },
-    { to: `/rede/entrar?editar=1&volta=${encodeURIComponent(pathname + search)}`, nome: 'Perfil', Icone: UserRound, ativo: perfil },
+      : { to: '/minha-agenda', nome: 'Meus jogos', Icone: Users, ativo: pathname === '/minha-agenda' || /^\/publicar\/./.test(pathname) },
+    { to: '/perfil', nome: 'Perfil', Icone: UserRound, ativo: perfil },
   ];
   return (
     <nav className="safe-bottom border-t border-ink-800 bg-ink-950/95 backdrop-blur lg:hidden">
