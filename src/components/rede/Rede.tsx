@@ -418,7 +418,7 @@ export function Pagina({ children, rodape, rodapeSoNoCelular }: {
               <div className="mx-auto max-w-lg">{rodape}</div>
             </div>
           )}
-          {barra && <BarraDaConta />}
+          {barra && <BarraDaConta tipo={barra} />}
         </div>
       )}
     </div>
@@ -429,29 +429,32 @@ export function Pagina({ children, rodape, rodapeSoNoCelular }: {
  * Barra de baixo da conta gratuita no site (Guilherme, 26/12/2026: "para o
  * gratuito, gostaria que tivesse os botões no rodapé"), na ordem que ele deu
  * para Meus jogos: Buscar, Inscritos, Criar jogo, Jogos criados, Perfil. Só no
- * celular, só com conta e sem grupo (o assinante segue com o app), e fora das
+ * celular, só com conta (com grupo, o 4º botão é Meus grupos), e fora das
  * telas de um passo só (pedir vaga, pagar, avaliar, ficha nova, excluir conta).
  */
-function useBarraDaConta(): boolean {
+function useBarraDaConta(): null | 'gratis' | 'grupo' {
   const conta = useRede((s) => s.conta);
   const { pathname, search } = useLocation();
   const [resumo, setResumo] = useState(() => (hasSavedSession() ? lerResumoDaConta() : null));
   useEffect(() => ouvirResumoDaConta(() => setResumo(hasSavedSession() ? lerResumoDaConta() : null)), []);
-  if (!conta || (resumo?.grupos ?? 0) > 0) return false;
-  if (/^\/j\/[^/]+\/./.test(pathname)) return false;
-  if (pathname === '/rede/excluir-conta') return false;
-  if (pathname === '/rede/entrar' && !new URLSearchParams(search).has('editar')) return false;
-  return true;
+  if (!conta) return null;
+  if (/^\/j\/[^/]+\/./.test(pathname)) return null;
+  if (pathname === '/rede/excluir-conta') return null;
+  if (pathname === '/rede/entrar' && !new URLSearchParams(search).has('editar')) return null;
+  return (resumo?.grupos ?? 0) > 0 ? 'grupo' : 'gratis';
 }
 
-function BarraDaConta() {
+function BarraDaConta({ tipo }: { tipo: 'gratis' | 'grupo' }) {
   const { pathname, search } = useLocation();
   const perfil = pathname === '/rede/entrar';
   const itens = [
     { to: '/jogos?filtros=1', nome: 'Buscar', Icone: Search, ativo: pathname === '/jogos' || pathname === '/buscar' },
     { to: '/meus-jogos', nome: 'Inscritos', Icone: CalendarCheck, ativo: pathname === '/meus-jogos' },
     { to: '/publicar', nome: 'Criar jogo', Icone: CalendarPlus, ativo: pathname === '/publicar' },
-    { to: '/minha-agenda', nome: 'Criados', Icone: Users, ativo: pathname === '/minha-agenda' || /^\/publicar\/./.test(pathname) },
+    // Quem tem grupo (Guilherme, 26/12/2026, "Barra com Meus grupos"): o 4º leva aos grupos
+    tipo === 'grupo'
+      ? { to: '/meus-grupos', nome: 'Meus grupos', Icone: Users, ativo: pathname === '/meus-grupos' }
+      : { to: '/minha-agenda', nome: 'Criados', Icone: Users, ativo: pathname === '/minha-agenda' || /^\/publicar\/./.test(pathname) },
     { to: `/rede/entrar?editar=1&volta=${encodeURIComponent(pathname + search)}`, nome: 'Perfil', Icone: UserRound, ativo: perfil },
   ];
   return (
