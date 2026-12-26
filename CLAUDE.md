@@ -1315,12 +1315,10 @@ app instalado também abre ali (`main.tsx` sem a exceção do `standalone`;
 `AberturaPage` manda para `/buscar`) e o "Meus grupos" do topo do site leva à
 lista de grupos (`/modo`), que segue acendendo a aba Início. O login continua
 voltando para `/modo`.
-**Desde 26/12/2026 a barra do administrador tem 3 abas** (Guilherme: "Início
-joga para o menu do atleta, Agenda, Menu (3 linhas): atletas, financeiros";
-"Início mudar para grupo"): **Grupos** (a antiga Início, abre `/meus-grupos`
-do site), **Agenda** e **Menu** ☰. Atletas e Financeiro viraram os dois
-primeiros itens do `MenuDoApp`, acima das seções de Ajustes; as telas deles
-acendem o Menu. Vale nos dois modos e no menu lateral (md+).
+**Desde 26/12/2026 a aba Início se chama "Grupos"** (Guilherme: "Início
+mudar para grupo"); abre `/meus-grupos` do site. A barra é Grupos, Agenda,
+Atletas, Financeiro e Menu (por alguns minutos Atletas e Financeiro foram
+para dentro do Menu; ele pediu de volta na barra).
 
 ### Seletores de data e horário do app (11/12/2026)
 
