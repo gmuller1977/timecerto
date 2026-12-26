@@ -5,10 +5,9 @@ import { useEffect, useState } from 'react';
 import { isCloudAvailable } from '@/lib/sessao';
 import { lerGruposGuardados } from '@/lib/grupoAtivo';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
-import { CalendarPlus, Heart, Search, Star } from 'lucide-react';
+import { CalendarPlus, Heart, Star } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
-  FILTROS_PADRAO,
   JOGO_PASSADO,
   passou,
   quandoCurto,
@@ -58,20 +57,8 @@ export function MeusJogosPage() {
             inscreveu, e também os que ela organiza; o perfil, com jogos,
             vitórias e derrotas, foi para /perfil */}
         <h1 className="text-2xl font-extrabold text-ink-50">Agenda</h1>
-        {/* Tela central da conta (Guilherme, 25/12/2026): buscar, jogos
-            inscritos, criar jogo, jogos criados, editar perfil e sair */}
-        <button
-          onClick={() => {
-            const meus = (conta.esportes ?? []).map((e) => e.esporte);
-            if (meus.length) useRede.getState().setFiltros({ ...FILTROS_PADRAO, esportes: meus });
-            navigate('/jogos?filtros=1');
-          }}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 font-bold text-ink-950 active:scale-[0.98]"
-        >
-          <Search size={19} /> Buscar jogos
-        </button>
         {/* Próximos */}
-        <h2 className="mt-6 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
+        <h2 className="mt-4 mb-2 font-semibold text-ink-50">Próximos jogos</h2>
         {proximos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-700 p-5 text-center">
             <p className="text-sm text-ink-400">Nenhum jogo marcado.</p>
