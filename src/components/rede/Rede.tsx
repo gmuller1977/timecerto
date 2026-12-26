@@ -7,7 +7,6 @@ import { cn, initials } from '@/lib/utils';
 import { nomeDoNivel } from '@/lib/nivel';
 import { mostraPiso, nomeDoFormato, seloDoEsporte } from '@/lib/rede/esportes';
 import { hasSavedSession, isCloudAvailable } from '@/lib/sessao';
-import { lerGrupoAtivo, lerGruposGuardados } from '@/lib/grupoAtivo';
 import { lerResumoDaConta, ouvirResumoDaConta } from '@/lib/rede/resumoDaConta';
 import {
   PISO,
@@ -59,7 +58,7 @@ export function FaixaDemo() {
   );
 }
 
-/** Topo das páginas públicas: logo, "Meus grupos" (só com grupo) e entrar/meus jogos */
+/** Topo das páginas públicas: logo, etiqueta "Atleta", atalhos no computador e a bolinha do perfil */
 /** Uma leitura da nuvem por abertura do site basta para o topo */
 let resumoPedido = false;
 
@@ -67,18 +66,12 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
   const conta = useRede((s) => s.conta);
   const navigate = useNavigate();
   const [comSessao] = useState(hasSavedSession);
-  const [resumo, setResumo] = useState(lerResumoDaConta);
-  useEffect(() => ouvirResumoDaConta(() => setResumo(lerResumoDaConta())), []);
+  // O resumo da conta (grupos e agenda) alimenta a barra de baixo
   useEffect(() => {
     if (!comSessao || resumoPedido || !isCloudAvailable) return;
     resumoPedido = true;
     import('@/lib/rede/agendaNuvem').then((m) => m.lerMinhaAgenda()).catch(() => {});
   }, [comSessao]);
-  // "Meus grupos" só para quem faz parte de um grupo (administra ou é atleta);
-  // sem grupo, nada (o "Criar jogo" fica em Meus jogos). A resposta da nuvem vale;
-  // antes dela (ou sem a 091), a lista de grupos que o app guardou
-  const temGrupo =
-    comSessao && (resumo ? resumo.grupos > 0 : Boolean(lerGrupoAtivo()) || lerGruposGuardados().length > 0);
   return (
     <header className="safe-top sticky top-0 z-20 border-b border-ink-800/60 bg-ink-950/95 backdrop-blur">
       {!isCloudAvailable && <FaixaDemo />}
@@ -119,11 +112,7 @@ export function TopoDaRede({ voltar }: { voltar?: string | (() => void) }) {
               ))}
             </nav>
           )}
-          {conta && temGrupo && (
-            <Link to="/meus-grupos" className="rounded-lg bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-ink-950 lg:hidden">
-              Grupos
-            </Link>
-          )}
+          {/* O botão "Grupos" do cabeçalho saiu (Guilherme, 26/12/2026): já está na barra de baixo */}
           {conta ? (
             <Link
               to="/perfil"
