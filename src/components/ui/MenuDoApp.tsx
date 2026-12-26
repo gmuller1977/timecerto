@@ -1,7 +1,8 @@
 import { Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight, Users, Wallet, X } from 'lucide-react';
+import type { AppMode } from '@/types';
 import { hasSavedSession } from '@/lib/sessao';
 import { useGrupoAtivo } from '@/store/useGrupoAtivo';
 import { useSecoes } from '@/pages/ajustesSecoes';
@@ -17,7 +18,7 @@ const AtalhoDoPainel = lazy(() =>
  * baixo do celular e no menu lateral, e abre este painel com as seções que a
  * tela /ajustes tinha.
  */
-export function MenuDoApp({ onClose }: { onClose: () => void }) {
+export function MenuDoApp({ onClose, mode = 'amador' }: { onClose: () => void; mode?: AppMode }) {
   const navigate = useNavigate();
   const secoes = useSecoes();
   const grupo = useGrupoAtivo();
@@ -39,6 +40,29 @@ export function MenuDoApp({ onClose }: { onClose: () => void }) {
             <X size={22} />
           </button>
         </div>
+        {/* Atletas e Financeiro saíram da barra (Guilherme, 26/12/2026) */}
+        <nav className="mb-3 flex flex-col gap-1 border-b border-ink-800 pb-3" aria-label="Atalhos do grupo">
+          {[
+            { to: mode === 'profissional' ? '/profissional' : '/atleta', titulo: 'Atletas', resumo: 'Cadastro, pedidos e fichas', icone: Users },
+            { to: '/financeiro', titulo: 'Financeiro', resumo: 'Cobranças, pagamentos e caixa', icone: Wallet },
+          ].map((a) => (
+            <button
+              key={a.to}
+              onClick={() => ir(a.to)}
+              className="flex min-h-14 items-center gap-3 rounded-2xl px-2 py-2.5 text-left active:bg-ink-800 md:hover:bg-ink-800/60"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-300">
+                <a.icone size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-ink-50">{a.titulo}</span>
+                <span className="block truncate text-xs text-ink-500">{a.resumo}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-ink-600" />
+            </button>
+          ))}
+        </nav>
+        <p className="mb-1 px-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">Ajustes</p>
         <nav className="flex flex-col gap-1" aria-label="Seções do menu">
           {secoes.map((s) => (
             <button

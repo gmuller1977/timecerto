@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import type { AppMode } from '@/types';
 import { FaixaDoGrupo } from '@/components/ui/TrocaDeGrupo';
-import { CalendarDays, House, Menu, Users, Wallet } from 'lucide-react';
+import { CalendarDays, Menu, Users } from 'lucide-react';
 import { useState } from 'react';
 import { MenuDoApp } from '@/components/ui/MenuDoApp';
 import { cn } from '@/lib/utils';
@@ -42,7 +42,7 @@ type Aba = {
  * a aba abre Meus grupos do site (/meus-grupos): a barra só aparece dentro de
  * um grupo, então quem a vê é assinante.
  */
-const INICIO_ABA: Aba = { id: 'inicio', label: 'Início', icon: House, root: '/meus-grupos', prefixes: ['/modo', '/meus-grupos'] };
+const INICIO_ABA: Aba = { id: 'inicio', label: 'Grupos', icon: Users, root: '/meus-grupos', prefixes: ['/modo', '/meus-grupos'] };
 
 const AGENDA_AMADOR: Aba = {
   id: 'jogo',
@@ -52,20 +52,24 @@ const AGENDA_AMADOR: Aba = {
   prefixes: ['/amador', '/jogo', '/resultado', '/partida', '/historico'],
 };
 
+/*
+ * Barra do administrador com três abas (Guilherme, 26/12/2026: "Início joga
+ * para o menu do atleta, Agenda, Menu (3 linhas): atletas, financeiros").
+ * Atletas e Financeiro moram no Menu ☰ (MenuDoApp); as telas deles acendem o
+ * Menu.
+ */
 export const TABS: Aba[] = [
   INICIO_ABA,
   AGENDA_AMADOR,
-  {
-    id: 'elenco',
-    label: 'Atletas',
-    icon: Users,
-    root: '/atleta',
-    prefixes: ['/atleta', '/elenco', '/jogador'],
-  },
-  { id: 'financeiro', label: 'Financeiro', icon: Wallet, root: '/financeiro', prefixes: ['/financeiro'] },
   // Ajustes virou o menu ☰ (11/12/2026): continua na barra, como "Menu", e abre
   // o painel com as seções em vez de ir a uma tela
-  { id: 'ajustes', label: 'Menu', icon: Menu, root: '/ajustes', prefixes: ['/ajustes', '/plataforma'] },
+  {
+    id: 'ajustes',
+    label: 'Menu',
+    icon: Menu,
+    root: '/ajustes',
+    prefixes: ['/ajustes', '/plataforma', '/atleta', '/elenco', '/jogador', '/financeiro'],
+  },
 ];
 
 /**
@@ -86,14 +90,9 @@ const TABS_PRO: Aba[] = [
   INICIO_ABA,
   AGENDA_PRO,
   {
-    id: 'elenco',
-    label: 'Atletas',
-    icon: Users,
-    root: '/profissional',
-    prefixes: ['/profissional', '/convites'],
+    ...TABS[2],
+    prefixes: ['/ajustes', '/plataforma', '/profissional', '/convites', '/financeiro'],
   },
-  TABS[3],
-  TABS[4],
 ];
 
 export const abasDo = (mode: AppMode) => (mode === 'profissional' ? TABS_PRO : TABS);
@@ -193,7 +192,7 @@ export function TabBar({ active, current, mode }: { active: TabId | null; curren
           );
         })}
       </div>
-      {menu && <MenuDoApp onClose={() => setMenu(false)} />}
+      {menu && <MenuDoApp mode={mode} onClose={() => setMenu(false)} />}
     </nav>
   );
 }
